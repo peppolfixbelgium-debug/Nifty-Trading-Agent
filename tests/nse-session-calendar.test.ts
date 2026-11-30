@@ -14,6 +14,14 @@ test("2026 subsequent municipal election notice is included as a trading holiday
   );
 });
 
+test("documented weekend live sessions are included in the NSE calendar", () => {
+  assert.deepEqual(expectedNseDailySessions("2024-01-19", "2024-01-22"), ["2024-01-19", "2024-01-20", "2024-01-22"]);
+  assert.deepEqual(expectedNseDailySessions("2024-03-01", "2024-03-04"), ["2024-03-01", "2024-03-02", "2024-03-04"]);
+  assert.deepEqual(expectedNseDailySessions("2024-05-17", "2024-05-20"), ["2024-05-17", "2024-05-18", "2024-05-20"]);
+  assert.deepEqual(expectedNseDailySessions("2025-01-31", "2025-02-03"), ["2025-01-31", "2025-02-01", "2025-02-03"]);
+  assert.deepEqual(expectedNseDailySessions("2026-01-30", "2026-02-02"), ["2026-01-30", "2026-02-01", "2026-02-02"]);
+});
+
 test("official NSE calendar excludes scheduled holidays and weekends but includes Muhurat sessions", () => {
   assert.deepEqual(
     expectedNseDailySessions("2026-11-06", "2026-11-11"),
