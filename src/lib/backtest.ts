@@ -192,7 +192,11 @@ export async function runHistoricalBacktest(input: {
       providerSkippedRows: item.skippedRows
     },
     candles: item.candles
-  }, { minimumBars: item.symbol === "^NSEI" ? 205 : 200 }));
+  }, {
+    minimumBars: item.symbol === "^NSEI" ? 205 : 200,
+    // The strategy requires stock relative volume; Nifty index volume is not used.
+    requireVolume: item.symbol !== "^NSEI"
+  }));
 
   const qualityBySymbol = new Map(datasetReports.map((report) => [report.instrumentId, report]));
   const indexResult = fetched.find((item) => item.symbol === "^NSEI");
