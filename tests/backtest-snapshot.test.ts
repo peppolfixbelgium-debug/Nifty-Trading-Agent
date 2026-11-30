@@ -51,7 +51,7 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     assert.ok(snapshot);
     assert.equal(snapshot.format, "nifty-trading-agent/backtest-input-snapshot");
     assert.equal(snapshot.formatVersion, 1);
-    assert.equal(snapshot.contentFingerprint, result.runMetadata?.inputFingerprint);
+    assert.equal(snapshot.inputFingerprint, result.runMetadata?.inputFingerprint);
     assert.equal(snapshot.snapshotId, "snap_" + result.runMetadata?.inputFingerprint.slice(0, 20));
     assert.equal(snapshot.datasetCount, 26);
     assert.equal(snapshot.datasets.length, 26);
