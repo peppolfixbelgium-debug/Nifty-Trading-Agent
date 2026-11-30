@@ -758,7 +758,9 @@ function App() {
               <div>
                 <div className="section-kicker">SHORTLIST / CURRENT SETUP + VALIDATION</div>
                 <h3 id="recommended-title">{opportunityData.config.universe === "indices" ? "Recommended setups to review" : "Exploratory setups to review"}</h3>
-                <p>Separate from the full ranking. A candidate appears only with an active daily signal, positive validation expectancy and validation profit factor of at least 1.0. Candidates stay in validation-rank order; the final-test result is shown but does not decide which setups appear.</p>
+                <p>{opportunityData.config.universe === "indices"
+                  ? "Separate from the full ranking. A candidate appears only with an active daily signal, positive validation expectancy and validation profit factor of at least 1.0. Candidates stay in validation-rank order; the final-test result is shown but does not decide which setups appear."
+                  : "Signal-filtered research only. The fixed current stock list is being applied retrospectively, so historical constituent and delisted-stock coverage is incomplete. The order is exploratory, not ranking-grade, and must not be interpreted as a validated strategy shortlist."}</p>
               </div>
               <span className="recommended-count">{recommendedCandidates.length} / 5</span>
             </div>
@@ -766,7 +768,7 @@ function App() {
               ? <div className="recommendation-grid">
                   {recommendedCandidates.map((candidate) => <article className="recommendation-card" key={candidate.symbol + candidate.strategy + candidate.direction}>
                     <div className="recommendation-card-top">
-                      <span className="action-pill action-triggered">Passes shortlist rules</span>
+                      <span className="action-pill action-triggered">{opportunityData.config.universe === "indices" ? "Meets shortlist rules" : "Signal filters · exploratory"}</span>
                       <span className={`recommendation-direction ${candidate.direction === "LONG" ? "direction-long" : "direction-short"}`}>{candidate.direction}</span>
                     </div>
                     <h4>{candidate.symbol.replace(".NS", "")}</h4>
@@ -782,7 +784,7 @@ function App() {
                       <span>Target reference <b>{fixed(candidate.referenceTarget)}</b></span>
                     </div>
                     <div className="recommendation-test">Untouched test: {pct(candidate.finalTest.totalReturnPct)} · {candidate.finalTest.tradeCount} trades</div>
-                    <p className="recommendation-disclaimer">{candidate.executionStatus === "SHORT_THEORETICAL_ONLY" ? "Short-side hypothesis only; not execution-ready." : "Research candidate only; not a buy recommendation."}</p>
+                    <p className="recommendation-disclaimer">{(candidate.executionStatus === "SHORT_THEORETICAL_ONLY" ? "Short-side hypothesis only; not execution-ready." : "Research candidate only; not a buy recommendation.") + (opportunityData.config.universe === "indices" ? "" : " Historical universe membership is incomplete; candidate ordering is exploratory.")}</p>
                   </article>)}
                 </div>
               : <div className="no-recommendations">
