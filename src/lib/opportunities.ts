@@ -402,9 +402,12 @@ export async function runMarketOpportunityScan(input: {
     complete.push({ symbol: item.symbol, name: item.name, candles: [...item.candles].sort((a, b) => a.time - b.time) });
   }
 
-  const coverageStatus = complete.length === requestedSymbols.length
-    ? "PASS"
-    : complete.length > 0 ? "LIMITED" : "FAIL";
+  const hasPointInTimeStockUniverse = input.universe === "indices";
+  const coverageStatus = complete.length === 0
+    ? "FAIL"
+    : !hasPointInTimeStockUniverse || complete.length !== requestedSymbols.length
+      ? "LIMITED"
+      : "PASS";
   const strategies = input.strategy === "all" ? STRATEGIES : STRATEGIES.filter((item) => item.id === input.strategy);
   const directions: TradeDirection[] = input.direction === "both"
     ? ["LONG", "SHORT"]
@@ -492,6 +495,11 @@ export async function runMarketOpportunityScan(input: {
   candidates.forEach((candidate, index) => { candidate.rank = index + 1; });
 
   const coverageNotes: string[] = [];
+  if (!hasPointInTimeStockUniverse) {
+    coverageNotes.push(
+      "Point-in-time stock-universe membership is unavailable. Today's fixed stock list is applied retrospectively, so survivorship bias may affect historical results. Candidate order is exploratory only, not ranking-grade evidence."
+    );
+  }
   if (complete.length !== requestedSymbols.length) {
     coverageNotes.push(`Only ${complete.length} of ${requestedSymbols.length} requested instruments have sufficiently complete daily history for the full ${years}-year window. Only this validated subset was evaluated.`);
   }
@@ -504,6 +512,7 @@ export async function runMarketOpportunityScan(input: {
   const limitations = [
     "The index universe uses Yahoo Finance index symbols as daily OHLCV research proxies. Runtime history/coverage checks exclude unsupported or incomplete symbols. Index price-series results are not automatically executable futures/options strategies.",
     "Strategy thresholds are fixed in source and evaluated once; there is no parameter grid search. A 30-trade threshold is a minimum sample gate, not a guarantee of statistical significance.",
+    "Historical membership of the equity universe and delisted securities are not reconstructed. Stock backtests therefore carry survivorship-bias risk; use the resulting candidate order for exploration only until a point-in-time universe is supplied.",
     "The validation period sorts candidates; the final-test period is kept out of ranking. After selecting a candidate from many comparisons, confirm it on a later untouched period before relying on it.",
     "Yahoo Finance chart data is unofficial. Missing corporate-action adjustments, dividends, market impact, exact fees/taxes and realistic fills can change results.",
     "Each symbol/strategy/direction is simulated independently with its own starting capital and one position at a time. Results are not a combined portfolio or a promise that all top-ranked rows can be held concurrently.",
