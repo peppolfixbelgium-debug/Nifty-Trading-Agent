@@ -10,7 +10,7 @@
  * exchange notices. Subsequent exchange notices can add holidays or special
  * sessions; those amendments must be incorporated and regression-tested.
  */
-export const NSE_CM_CALENDAR_VERSION = "nse-cm-scheduled-calendar-2021-2026-v2";
+export const NSE_CM_CALENDAR_VERSION = "nse-cm-scheduled-calendar-2021-2026-v3";
 
 export const NSE_CM_CALENDAR_SOURCES = [
   "https://archives.nseindia.com/content/circulars/CMTR46623.pdf",
@@ -19,6 +19,9 @@ export const NSE_CM_CALENDAR_SOURCES = [
   "https://archives.nseindia.com/content/circulars/CMTR59722.pdf",
   "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf",
   "https://archives.nseindia.com/content/circulars/CMTR71775.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/CMTR50050.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/CMTR54023.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/CMTR59124.pdf",
   "https://nsearchives.nseindia.com/content/circulars/MSD59999.pdf",
   "https://nsearchives.nseindia.com/content/circulars/MSD60677.pdf",
   "https://nsearchives.nseindia.com/content/circulars/MSD61893.pdf",
