@@ -83,7 +83,10 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
     costBpsPerSide < 0 || costBpsPerSide > 200
   ) fail("Snapshot contains invalid backtest parameters.");
   if (typeof raw.createdAt !== "string" || !Number.isFinite(Date.parse(raw.createdAt))) {
-    fail("Snapshot retrieval timestamp is invalid.");
+    fail("Snapshot archive timestamp is invalid.");
+  }
+  if (typeof raw.retrievedAt !== "string" || !Number.isFinite(Date.parse(raw.retrievedAt))) {
+    fail("Snapshot source retrieval timestamp is invalid.");
   }
   if (typeof raw.inputFingerprint !== "string" || !/^[a-f0-9]{64}$/.test(raw.inputFingerprint)) {
     fail("Snapshot SHA-256 fingerprint is invalid.");
@@ -201,7 +204,7 @@ export function runBacktestFromSnapshot(rawSnapshot: unknown): BacktestResponse 
         instrumentId: dataset.instrumentId,
         interval: snapshot.source.interval,
         timezone: snapshot.source.timezone,
-        retrievedAt: snapshot.createdAt,
+        retrievedAt: snapshot.retrievedAt,
         priceAdjustment: snapshot.source.priceAdjustment,
         snapshotId: null,
         providerError: dataset.providerError,
@@ -263,7 +266,7 @@ export function runBacktestFromSnapshot(rawSnapshot: unknown): BacktestResponse 
   const expectedEndDate = snapshot.requestedPeriod.endDate;
   const marketFirstDate = indiaDate(indexCandles[0]!.time);
   const marketLastDate = indiaDate(indexCandles.at(-1)!.time);
-  const todayIndia = indiaDate(Date.parse(snapshot.createdAt));
+  const todayIndia = indiaDate(Date.parse(snapshot.retrievedAt));
   const sessionAuditEndDate = previousIsoDate(todayIndia) ?? expectedEndDate;
   const auditEndDate = sessionAuditEndDate < expectedEndDate ? sessionAuditEndDate : expectedEndDate;
   const marketSessionCoverage = auditNseDailySessionCoverage(
