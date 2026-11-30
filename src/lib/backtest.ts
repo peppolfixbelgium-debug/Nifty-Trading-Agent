@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { UNIVERSE } from "./universe.js";
 import type { Candle } from "./types.js";
 import { assessHistoricalDataset } from "./historical-data-quality.js";
-import { auditNseDailySessionCoverage, previousIsoDate, NSE_CM_CALENDAR_VERSION } from "./nse-session-calendar.js";
+import { auditNseDailySessionCoverage, previousIsoDate } from "./nse-session-calendar.js";
 import { simulateBacktest, type BacktestResponse, type BacktestStock } from "./backtest-engine.js";
 
 type YahooChartResponse = {

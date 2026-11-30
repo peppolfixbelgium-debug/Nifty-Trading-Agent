@@ -13,7 +13,7 @@ This repository is currently a market-research and screening application. The ap
 | Research UI, scanner and charts | READY for internal research | Present in main; data providers and outputs still require source-quality caveats |
 | Existing daily opportunity strategies | IN DEV | Four strategy families exist; currently daily timeframe; complete cross-horizon validation remains |
 | Existing historical backtester | IN DEV | Daily, long-only baseline with one open position, next-session entry, stop/target logic, cost estimate and accounting reconciliation; PR #25 adds source diagnostics and deterministic SHA-256 input fingerprints. Persistent dataset snapshots and broader execution modelling remain open |
-| Historical data integrity | IN TEST / GAP | PR #25 adds per-instrument source/adjustment reports, malformed-row counts, and a hard failure for missing stock volume required by the relative-volume strategy (Nifty index volume remains optional). Structural tests pass CI #152 on `b88fc8f`; Yahoo Finance remains unofficial and price adjustment is unknown. Persistent snapshots, corporate-action reconciliation, point-in-time universe and exchange-session coverage remain open |
+| Historical data integrity | IN TEST / GAP | PR #25 adds per-instrument source/adjustment reports and a hard failure for missing stock volume required by the relative-volume strategy. An NSE Capital Market scheduled-session calendar (2021–2026) is now wired into the Nifty history gate to detect missing index sessions. Latest CI #156 caught one unused import before tests ran; the import is removed in the current head and #157 is pending. Calendar completeness, special-session accuracy, persistent snapshots, corporate-action reconciliation and point-in-time universe still need validation. Yahoo Finance remains unofficial and price adjustment unknown |
 | Angel One options market data | IN DEV — DRAFT PR #11 | Existing branch work covers options chain/quotes/Greeks/history; not merged into main and does not place orders |
 | Premium terminal UI | IN REVIEW — PR #10 | Existing open UI PR; keep separate from trading safety work |
 | Futures simulation | PLANNED | Requires real contract history, expiry, lot-size, margin and rollover modelling |
@@ -29,7 +29,7 @@ This repository is currently a market-research and screening application. The ap
 | Phase | Workstream | Status |
 |---|---|---|
 | 0 | Specification, safety boundary and delivery tracking | IN REVIEW — `feature/trading-bot-research-foundation` |
-| 1 | Historical data foundation and data quality | IN DEV — structural-validation slice IN TEST (PR #25; CI #152 passed on `b88fc8f`); missing stock volume is now a hard failure for volume-dependent strategies. Persistent snapshots, point-in-time universe and exchange-session calendar remain planned |
+| 1 | Historical data foundation and data quality | IN TEST — missing-stock-volume validation is implemented; NSE scheduled-session calendar is integrated and needs CI #157 plus calendar-source review. Persistent snapshots, point-in-time universe and special-session/unscheduled-closure handling remain open |
 | 2 | Research-grade backtest engine | IN DEV — SHA-256 input fingerprint/run metadata implemented in PR #25; persisted datasets, adverse fills, detailed costs and multi-position simulation remain planned |
 | 3 | Strategy and regime research | IN DEV — partial daily equity baseline |
 | 4 | Portfolio accounting and central risk manager | PLANNED |
@@ -40,7 +40,7 @@ This repository is currently a market-research and screening application. The ap
 ## Current repository evidence
 
 - Default branch: `main`.
-- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 verification run **#152** passed against code head `b88fc8f9`; it covers the missing-stock-volume validation, fingerprint versioning, per-instrument data-quality UI and full type-check/test/build/dependency-audit workflow. The matching Vercel preview is still queued; this is not a production deployment and the PR remains unmerged.
+- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 verification run **#152** passed on code head `b88fc8f9` before the NSE session-calendar integration. PR #25 run **#156** failed at type-check due to one unused calendar import; that import is removed in the current head and the next verification run is pending. Vercel reports a preview build-rate-limit failure for this branch; it is a deployment quota issue, not a successful preview. The PR remains draft and unmerged, and production is unchanged.
 - Draft PR #11: Angel One SmartAPI options data integration; no order placement.
 - Open PR #10: premium market-terminal UI.
 - The previous main status document referenced an older main commit for its deployment check. Verify the exact deployed production SHA separately; do not infer production health from CI alone.
@@ -48,8 +48,8 @@ This repository is currently a market-research and screening application. The ap
 ## Immediate next actions
 
 1. Review PR #25; keep it separate from `main` until reviewed and approved.
-2. Add immutable/versioned historical dataset snapshots and a reliable market-session calendar.
-3. Verify corporate-action treatment and point-in-time universe membership.
+2. Verify the bundled NSE calendar against each source circular and pass the calendar-gap regression tests.
+3. Add immutable/versioned historical dataset snapshots, then verify corporate-action treatment and point-in-time universe membership.
 4. Expand the backtester with gap/slippage, liquidity, realistic costs and multi-position portfolio accounting.
 5. Add futures/options simulation only when contract-specific historical data is available.
 6. Build a shared portfolio risk manager before paper execution; keep live broker order placement disabled.
