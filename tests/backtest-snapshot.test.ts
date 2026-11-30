@@ -55,9 +55,10 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     assert.equal(snapshot.requestedYears, 3);
     assert.equal(snapshot.inputFingerprint.length, 64);
     assert.equal(snapshot.snapshotChecksum.length, 64);
+    assert.notEqual(snapshot.snapshotId, "snap_" + snapshot.inputFingerprint.slice(0, 20));
     assert.ok(Number.isFinite(Date.parse(snapshot.retrievedAt)));
     assert.equal(snapshot.inputFingerprint, result.runMetadata?.inputFingerprint);
-    assert.equal(snapshot.snapshotId, "snap_" + result.runMetadata?.inputFingerprint.slice(0, 20));
+    assert.match(snapshot.snapshotId, /^snap_[a-f0-9]{20}$/);
     assert.equal(snapshot.datasetCount, 26);
     assert.equal(snapshot.datasets.length, 26);
     assert.equal(snapshot.source.provider, "Yahoo Finance chart endpoint");
