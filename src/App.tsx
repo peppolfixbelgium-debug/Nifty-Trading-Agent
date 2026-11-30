@@ -5,7 +5,12 @@ import OptionsDesk from "./components/OptionsDesk";
 import LongTermInvestorDesk from "./components/LongTermInvestorDesk";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { BacktestDataSnapshot } from "./lib/backtest-snapshot.js";
-import { saveBacktestSnapshot } from "./lib/backtest-snapshot-store.js";
+import {
+  listBacktestSnapshots,
+  loadBacktestSnapshot,
+  saveBacktestSnapshot,
+  type BacktestSnapshotSummary
+} from "./lib/backtest-snapshot-store.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
@@ -121,6 +126,7 @@ function App() {
   const [backtestData, setBacktestData] = useState<BacktestResponse | null>(null);
   const [archiveBacktestInputs, setArchiveBacktestInputs] = useState(false);
   const [backtestSnapshotMessage, setBacktestSnapshotMessage] = useState<string | null>(null);
+  const [storedBacktestSnapshots, setStoredBacktestSnapshots] = useState<BacktestSnapshotSummary[]>([]);
   const [opportunityData, setOpportunityData] = useState<OpportunityScanResponse | null>(null);
   const [opportunityLoading, setOpportunityLoading] = useState(false);
   const [opportunityError, setOpportunityError] = useState<string | null>(null);
@@ -136,6 +142,9 @@ function App() {
       // Keep the theme toggle usable when browser storage is unavailable.
     }
   }, [theme]);
+  useEffect(() => {
+    void refreshBacktestArchive();
+  }, []);
 
   const activeQualifiedSignalCount = useMemo(
     () => (opportunityData?.candidates ?? []).filter((candidate) => candidate.currentSignal).length,
@@ -270,6 +279,7 @@ function App() {
             receipt.retainedCount + " retained · " +
             (receipt.retainedBytes / (1024 * 1024)).toFixed(1) + " MB archived."
           );
+          await refreshBacktestArchive();
         } catch (snapshotError) {
           const detail = snapshotError instanceof Error ? snapshotError.message : "Browser storage is unavailable.";
           setBacktestSnapshotMessage("Local archive not saved: " + detail + " Download the snapshot JSON to keep a copy.");
@@ -281,6 +291,25 @@ function App() {
       setBacktestError(caught instanceof Error ? caught.message : "Could not connect to the backtest service.");
     } finally {
       setBacktestLoading(false);
+    }
+  }
+
+  async function refreshBacktestArchive() {
+    try {
+      setStoredBacktestSnapshots(await listBacktestSnapshots());
+    } catch {
+      setStoredBacktestSnapshots([]);
+    }
+  }
+
+  async function exportStoredBacktestSnapshot(snapshotId: string) {
+    try {
+      const snapshot = await loadBacktestSnapshot(snapshotId);
+      if (!snapshot) throw new Error("This snapshot is no longer available in this browser.");
+      downloadBacktestSnapshot(snapshot);
+      setBacktestSnapshotMessage("Exported " + snapshotId + " from the local browser archive.");
+    } catch (caught) {
+      setBacktestSnapshotMessage(caught instanceof Error ? caught.message : "Could not export the saved snapshot.");
     }
   }
 
@@ -871,6 +900,15 @@ function App() {
         <p className="backtest-hint">Historical data requests can take 30–60 seconds. Today's potentially incomplete candle is excluded. Cost is a configurable all-in estimate on each side, not a broker-specific tax calculation.</p>
         {backtestSnapshotMessage && <p className="backtest-snapshot-message" role="status">{backtestSnapshotMessage}</p>}
         {archiveBacktestInputs && <p className="backtest-snapshot-message">Archiving adds all parsed instrument candles to the response. The archive stays in this browser; it is not uploaded to a cloud database. Raw Yahoo response JSON and rows skipped before parsing are not included.</p>}
+        {storedBacktestSnapshots.length > 0 && <details className="backtest-archive-list">
+          <summary>Local archive · {storedBacktestSnapshots.length} saved snapshot(s)</summary>
+          <div className="backtest-archive-items">
+            {storedBacktestSnapshots.map((snapshot) => <div className="backtest-archive-item" key={snapshot.snapshotId}>
+              <span><strong>{snapshot.snapshotId}</strong><small>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.datasetCount} instruments · {integer.format(snapshot.candleCount)} candles · {(snapshot.byteLength / (1024 * 1024)).toFixed(1)} MB</small></span>
+              <button className="export-button" type="button" onClick={() => void exportStoredBacktestSnapshot(snapshot.snapshotId)}>↓ Export JSON</button>
+            </div>)}
+          </div>
+        </details>}
         {backtestLoading && <div className="backtest-progress"><span className="spinner"></span> Loading multi-year daily history and replaying trades…</div>}
         {backtestError && <div className="error-banner"><strong>Backtest unavailable</strong><span>{backtestError}</span><button onClick={() => void runBacktest()}>Try again</button></div>}
         {backtestData && <>
