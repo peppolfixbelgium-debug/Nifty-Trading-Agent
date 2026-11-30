@@ -22,6 +22,12 @@ test("documented weekend live sessions are included in the NSE calendar", () => 
   assert.deepEqual(expectedNseDailySessions("2026-01-30", "2026-02-02"), ["2026-01-30", "2026-02-01", "2026-02-02"]);
 });
 
+test("2021-2023 NSE Muhurat sessions include weekday and Sunday special sessions", () => {
+  assert.deepEqual(expectedNseDailySessions("2021-11-03", "2021-11-05"), ["2021-11-03", "2021-11-04"]);
+  assert.deepEqual(expectedNseDailySessions("2022-10-23", "2022-10-25"), ["2022-10-24", "2022-10-25"]);
+  assert.deepEqual(expectedNseDailySessions("2023-11-11", "2023-11-14"), ["2023-11-12", "2023-11-13"]);
+});
+
 test("official NSE calendar excludes scheduled holidays and weekends but includes Muhurat sessions", () => {
   assert.deepEqual(
     expectedNseDailySessions("2026-11-06", "2026-11-11"),
