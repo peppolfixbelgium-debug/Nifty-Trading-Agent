@@ -1006,7 +1006,7 @@ function App() {
           <div className="backtest-period-line">
             <span>FULL PERIOD <strong>{backtestData.period.startDate} → {backtestData.period.endDate}</strong></span>
             <span>SYMBOLS LOADED <strong>{backtestData.metrics.loadedSymbols} / 25</strong></span>
-            <span>DATA SOURCE <strong>Yahoo Finance daily candles</strong></span>
+            <span>DATA SOURCE <strong>{backtestData.dataSource}</strong></span>
           </div>
           {backtestData.dataQuality && <div className={`data-quality-panel data-quality-${backtestData.dataQuality.status.toLowerCase()}`}>
             <div className="data-quality-main">
