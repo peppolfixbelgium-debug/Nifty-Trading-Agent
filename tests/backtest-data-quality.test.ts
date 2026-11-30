@@ -62,6 +62,18 @@ test("historical backtest returns per-instrument source and data-quality reports
     assert.ok(nifty.issues.some((issue) => issue.code === "UNVERIFIED_SOURCE"));
     assert.ok(nifty.issues.some((issue) => issue.code === "UNKNOWN_ADJUSTMENT"));
     assert.ok(result.warnings.some((warning) => warning.includes("Yahoo Finance")));
+    assert.match(result.runMetadata?.runId ?? "", /^bt_[a-f0-9]{20}$/);
+    assert.equal(result.runMetadata?.inputFingerprint.length, 64);
+    assert.equal(result.runMetadata?.fingerprintAlgorithm, "SHA-256");
+
+    const repeated = await runHistoricalBacktest({
+      years: 3,
+      capitalInr: 100_000,
+      riskPerTradeInr: 1_000,
+      costBpsPerSide: 15
+    });
+    assert.equal(repeated.runMetadata?.inputFingerprint, result.runMetadata?.inputFingerprint);
+    assert.equal(repeated.runMetadata?.runId, result.runMetadata?.runId);
   } finally {
     globalThis.fetch = originalFetch;
   }
