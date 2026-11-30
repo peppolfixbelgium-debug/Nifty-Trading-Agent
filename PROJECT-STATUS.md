@@ -2,7 +2,7 @@
 
 ## Overall position
 
-<**Research baseline available**> · **Trading-bot foundation in development** · **Historical validation not yet accepted** · **Paper trading not started** · **Live trading blocked**
+**Research baseline available** · **Trading-bot foundation in development** · **Historical validation not yet accepted** · **Paper trading not started** · **Live trading blocked**
 
 This repository is currently a market-research and screening application. The approved direction is to develop a backtest-first automated trading system. The application must not place live orders at this stage.
 
