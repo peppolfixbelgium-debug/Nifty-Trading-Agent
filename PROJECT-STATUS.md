@@ -13,7 +13,7 @@ This repository is currently a market-research and screening application. The ap
 | Research UI, scanner and charts | READY for internal research | Present in main; data providers and outputs still require source-quality caveats |
 | Existing daily opportunity strategies | IN DEV | Four strategy families exist; currently daily timeframe; complete cross-horizon validation remains |
 | Existing historical backtester | IN DEV | Daily, long-only baseline with one open position, next-session entry, stop/target logic, cost estimate and accounting reconciliation; PR #25 adds source diagnostics and deterministic SHA-256 input fingerprints. Persistent dataset snapshots and broader execution modelling remain open |
-| Historical data integrity | IN DEV / GAP | Structural validator is now wired into the daily Yahoo backtest input in PR #25, with per-instrument source/adjustment reports, malformed-row counts and integration tests. Reproducible snapshots, corporate-action reconciliation and exchange-session coverage remain open. Yahoo Finance remains unofficial research data |
+| Historical data integrity | IN TEST / GAP | Initial validator is wired into the daily Yahoo backtest input in PR #25. Per-instrument source/adjustment metadata, malformed-row counts and integration tests pass CI #142. Reproducible snapshots, corporate-action reconciliation and exchange-session coverage remain open. Yahoo Finance remains unofficial research data |
 | Angel One options market data | IN DEV — DRAFT PR #11 | Existing branch work covers options chain/quotes/Greeks/history; not merged into main and does not place orders |
 | Premium terminal UI | IN REVIEW — PR #10 | Existing open UI PR; keep separate from trading safety work |
 | Futures simulation | PLANNED | Requires real contract history, expiry, lot-size, margin and rollover modelling |
@@ -40,7 +40,7 @@ This repository is currently a market-research and screening application. The ap
 ## Current repository evidence
 
 - Default branch: `main`.
-- The latest observed main workflow run at this status update was CI run **#120**, completed successfully on 30 November 2026. This is a main-branch CI result, not a validation of work on the current feature branch.
+- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 verification run **#142** also completed successfully against head `e0017612` on the feature branch. This does not validate production deployment or make the PR part of `main`.
 - Draft PR #11: Angel One SmartAPI options data integration; no order placement.
 - Open PR #10: premium market-terminal UI.
 - The previous main status document referenced an older main commit for its deployment check. Verify the exact deployed production SHA separately; do not infer production health from CI alone.
