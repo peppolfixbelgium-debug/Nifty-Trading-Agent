@@ -76,6 +76,8 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     assert.equal(nifty.candles[0]?.[5], 100_000);
     assert.equal(snapshot.parameters.capitalInr, 100_000);
     assert.equal(snapshot.parameters.riskPerTradeInr, 1_000);
+    assert.equal(result.rankingEligibility?.eligible, false);
+    assert.ok(result.rankingEligibility?.reasons.some((reason) => /point-in-time stock-universe membership/i.test(reason)));
 
     const replayed = runBacktestFromSnapshot(snapshot);
     assert.deepEqual(replayed.metrics, result.metrics);
