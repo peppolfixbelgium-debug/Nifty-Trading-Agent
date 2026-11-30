@@ -450,15 +450,15 @@ export async function runHistoricalBacktest(input: {
           ? null
           : Number.isFinite(candle.volume) && candle.volume >= 0
             ? candle.volume
-            : "NON_FINITE"
-      ])
+            : "NON_FINITE_VOLUME"
+      ] as BacktestDataSnapshot["datasets"][number]["candles"][number])
     }));
     const candleCount = snapshotDatasets.reduce((total, dataset) => total + dataset.candleCount, 0);
     fullResult.dataSnapshot = {
       format: "nifty-trading-agent/backtest-input-snapshot",
       formatVersion: 1,
       snapshotId: "snap_" + inputFingerprint.slice(0, 20),
-      contentFingerprint: inputFingerprint,
+      inputFingerprint,
       createdAt: new Date().toISOString(),
       engineVersion,
       dataValidationVersion: "historical-data-quality-v2",
