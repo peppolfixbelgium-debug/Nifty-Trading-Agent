@@ -150,9 +150,10 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
 
   const snapshot = raw as unknown as BacktestDataSnapshot;
   const fingerprintInput = JSON.stringify({
-    schemaVersion: 2,
+    schemaVersion: 3,
     engineVersion: snapshot.engineVersion,
     strategyVersion: snapshot.strategyVersion,
+    requestedYears: snapshot.requestedYears,
     dataValidationVersion: snapshot.dataValidationVersion,
     volumePolicy: { stocks: "required", index: "not-required" },
     requestedPeriod: snapshot.requestedPeriod,
