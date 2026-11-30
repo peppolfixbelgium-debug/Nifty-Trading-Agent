@@ -95,10 +95,17 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
   if (typeof raw.inputFingerprint !== "string" || !/^[a-f0-9]{64}$/.test(raw.inputFingerprint)) {
     fail("Snapshot SHA-256 fingerprint is invalid.");
   }
-  if (
-    typeof raw.snapshotId !== "string" ||
-    raw.snapshotId !== "snap_" + raw.inputFingerprint.slice(0, 20)
-  ) fail("Snapshot ID does not match its SHA-256 fingerprint.");
+  const expectedSnapshotId = "snap_" + createHash("sha256")
+    .update(JSON.stringify({
+      inputFingerprint: raw.inputFingerprint,
+      createdAt: raw.createdAt,
+      retrievedAt: raw.retrievedAt
+    }))
+    .digest("hex")
+    .slice(0, 20);
+  if (typeof raw.snapshotId !== "string" || raw.snapshotId !== expectedSnapshotId) {
+    fail("Snapshot ID does not match its archived capture metadata.");
+  }
   const expectedInstrumentList = ["^NSEI", ...UNIVERSE.map((item) => item.symbol)];
   if (!Array.isArray(raw.datasets) || raw.datasets.length !== expectedInstrumentList.length) {
     fail("Snapshot must contain the complete supported historical universe: Nifty index plus the current 25-stock screening list.");
