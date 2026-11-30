@@ -78,6 +78,17 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     assert.equal(nifty.candles[0]?.[5], 100_000);
     assert.equal(snapshot.parameters.capitalInr, 100_000);
     assert.equal(snapshot.parameters.riskPerTradeInr, 1_000);
+    const repeatedCapture = await runHistoricalBacktest({
+      years: 3,
+      capitalInr: 100_000,
+      riskPerTradeInr: 1_000,
+      costBpsPerSide: 15,
+      includeSnapshot: true
+    });
+    assert.equal(repeatedCapture.runMetadata?.inputFingerprint, result.runMetadata?.inputFingerprint);
+    assert.equal(repeatedCapture.dataSnapshot?.inputFingerprint, snapshot.inputFingerprint);
+    assert.notEqual(repeatedCapture.dataSnapshot?.snapshotId, snapshot.snapshotId);
+    assert.notEqual(repeatedCapture.dataSnapshot?.retrievedAt, snapshot.retrievedAt);
     assert.equal(result.rankingEligibility?.eligible, false);
     assert.ok(result.rankingEligibility?.reasons.some((reason) => /point-in-time stock-universe membership/i.test(reason)));
 
