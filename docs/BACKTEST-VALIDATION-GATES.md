@@ -75,3 +75,14 @@ For any strategy whose signal depends on relative volume, every stock candle in 
 ## Exchange calendar amendment handling
 
 A year-specific holiday circular is not sufficient by itself. Subsequent exchange notices can add weekday holidays, weekend live sessions, special sessions or extraordinary closures. The bundled calendar must record the exact circular sources and regression-test amended dates. A scheduled-session calendar does not establish intraday session boundaries or prove that a vendor's daily candle represents the correct session close. Until those semantics are verified, report the limitation and do not treat calendar PASS as source-data certification.
+
+
+## Immutable input snapshot archive
+
+When the user enables **Archive exact candle inputs**, the backtest response includes a versioned snapshot of the parsed daily candles supplied to the simulator, including instruments that were excluded, provider failures, skipped-row counts, per-instrument quality status, date range, run parameters, engine/strategy/validation versions and the NSE calendar version. Each candle is encoded as a compact six-value tuple (timestamp, OHLC, volume). Non-finite volume is preserved as an explicit sentinel rather than silently converted to null.
+
+The application stores the opt-in archive in browser IndexedDB only: the latest 10 snapshots, up to 64 MB total and 24 MB per snapshot. A JSON export is offered so the user can retain a separate copy. There is no cloud persistence, server-side retention or automatic transfer to another device. Browser data can be cleared by the user or browser, so the JSON export is the durable backup.
+
+The snapshot is an archive of the **parsed simulator inputs**, not the raw Yahoo response. Provider rows skipped before parsing are represented by counts, not copied raw records. The current implementation does not yet import a saved snapshot and replay it through the simulator; do not describe the archive as a completed replay workflow. Re-run-from-snapshot, snapshot schema migration, corporate-action reconciliation and point-in-time universe membership remain open gates.
+
+An archived input set does not upgrade the trust level of its source. Yahoo Finance remains unofficial in this implementation, price adjustment remains unknown, and the snapshot cannot prove official-source accuracy or correct historical corporate-action treatment.
