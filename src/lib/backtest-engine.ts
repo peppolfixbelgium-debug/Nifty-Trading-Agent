@@ -45,6 +45,7 @@ export type BacktestResponse = {
     inputFingerprint: string;
     fingerprintAlgorithm: "SHA-256";
     engineVersion: string;
+    dataValidationVersion: string;
     strategyVersion: string;
     requestedYears: number;
     requestedPeriod: { startDate: string; endDate: string };
