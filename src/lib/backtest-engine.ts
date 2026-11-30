@@ -111,6 +111,17 @@ export type BacktestResponse = {
     symbolsWithFullWindow: number;
     symbolsExcluded: number;
     marketHistoryComplete: boolean;
+    marketSessionCoverage: {
+      calendarVersion: string;
+      supported: boolean;
+      status: "PASS" | "LIMITED" | "FAIL";
+      expectedSessionCount: number;
+      observedExpectedSessionCount: number;
+      missingSessionCount: number;
+      missingSessionDates: string[];
+      unexpectedSessionDates: string[];
+      note: string;
+    };
     status: "PASS" | "LIMITED" | "FAIL";
     reasons: string[];
     datasets: HistoricalDataQualityReport[];
