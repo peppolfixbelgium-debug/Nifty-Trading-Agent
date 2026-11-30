@@ -7,8 +7,8 @@
  * 2024 CMTR/59722, 2025 CMTR/65587 and 2026 CMTR/71775.
  *
  * This is a versioned scheduled-calendar baseline, not a feed of ad-hoc
- * exchange notices. Extend it when a new year's official circular is issued
- * and record any subsequent special-session/closure circulars explicitly.
+ * exchange notices. Subsequent exchange notices can add holidays or special
+ * sessions; those amendments must be incorporated and regression-tested.
  */
 export const NSE_CM_CALENDAR_VERSION = "nse-cm-scheduled-calendar-2021-2026-v1";
 
@@ -53,7 +53,7 @@ const TRADING_HOLIDAYS: Record<number, ReadonlySet<string>> = {
     "2025-11-05", "2025-12-25"
   ]),
   2026: new Set([
-    "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31",
+    "2026-01-15", "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31",
     "2026-04-03", "2026-04-14", "2026-05-01", "2026-05-28",
     "2026-06-26", "2026-09-14", "2026-10-02", "2026-10-20",
     "2026-11-10", "2026-11-24", "2026-12-25"
