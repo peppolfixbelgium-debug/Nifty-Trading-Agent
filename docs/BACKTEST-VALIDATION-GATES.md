@@ -65,3 +65,8 @@ This document defines acceptance requirements for historical simulation. It does
 | NOT RUN | No evidence has been produced |
 
 A PASS is limited to the tested data, strategy, instruments, timeframe and assumptions. It is not a forecast or a live-trading authorization.
+
+
+## Volume-dependent strategy input gate
+
+For any strategy whose signal depends on relative volume, every stock candle in the evaluated history must contain a finite, non-negative volume observation. A missing stock volume value fails that instrument for the run; it must not be silently treated as a valid candle or simply cause the affected signal to disappear. Index volume may remain null when it is not used by the strategy or regime calculation. This requirement is distinct from malformed provider rows that were excluded during parsing, which are counted and surfaced as a separate warning.
