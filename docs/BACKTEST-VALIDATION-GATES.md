@@ -1,0 +1,66 @@
+# Backtest Validation Gates
+
+Last updated: 30 November 2026
+
+This document defines acceptance requirements for historical simulation. It does not claim that any strategy is profitable or ready for live deployment.
+
+## Gate A — Dataset integrity
+
+- Dataset snapshot and provider are identified for every run.
+- Bars are sorted, deduplicated and validated for positive OHLC values and coherent high/low ranges.
+- Timestamps use explicit timezone and exchange-session semantics.
+- Current partial candles are excluded from completed-bar strategies.
+- Missing bars, gaps, stale data and provider errors are visible in the report.
+- Corporate actions and adjusted/unadjusted data treatment are explicit.
+- Universe membership is point-in-time where the required history permits it; current-constituent-only tests are labelled for survivorship bias.
+- If the required source data cannot support a credible test, the run is marked LIMITED or FAIL, not silently accepted.
+
+## Gate B — No look-ahead and reproducibility
+
+- Strategy decisions can only read data available at the decision timestamp.
+- A completed-bar signal must execute at a subsequent eligible event/bar.
+- Feature warm-up periods are excluded from scored results.
+- Strategy rules and parameters are versioned and immutable within a run.
+- Run configuration, source/version, date range and data snapshot identifier are persisted.
+- Train/validation/final-test boundaries are chronologically ordered. Final-test observations cannot feed parameter tuning.
+
+## Gate C — Execution realism
+
+- Brokerage, exchange transaction charges, applicable taxes/levies, spread and slippage are itemized or clearly identified as estimates.
+- Entry/exit pricing and order type assumptions are documented.
+- Gap-through stops fill at the first realistically available price, not automatically at the stop trigger.
+- If a bar touches both stop and target and no intrabar sequence is available, the adverse outcome is assumed.
+- Volume/liquidity limits and partial fills are modelled or the limitation is explicit.
+- Futures require contract-specific expiry, lot size, tick size, margin and rollover treatment.
+- Options require contract-specific historical premium and expiry treatment. Greeks/IV must be timestamp-aligned if used. Live Greeks must never be backfilled into historical decisions.
+- No synthetic derivative premium or proxy P&L is permitted.
+
+## Gate D — Portfolio accounting and risk
+
+- Cash, open positions, realized P&L, unrealized P&L, fees and equity reconcile.
+- Position sizing respects risk budget, available cash, notional limits, lot size and margin.
+- Portfolio risk considers concurrent positions and correlated exposure.
+- Drawdown is computed from a correctly marked equity curve.
+- Failed data, broker-state ambiguity or incomplete portfolio state must fail closed.
+- The configured INR 1,000 planned risk budget is not described as a guaranteed maximum loss.
+
+## Gate E — Research quality
+
+- Report results by strategy, instrument class, holding horizon and market regime.
+- Provide benchmark and no-trade comparisons.
+- Provide in-sample, validation, holdout and walk-forward results separately.
+- Show sensitivity to higher costs and adverse fills.
+- Show trade distribution, expectancy, drawdown, win/loss, profit factor and time in market.
+- Flag low sample size, concentrated profits, regime dependence and parameter instability.
+- A minimum 30 closed trades and 10 holdout trades may be used as initial screening filters only. They are not sufficient evidence for a live deployment.
+
+## Gate F — Release status
+
+| Result | Meaning |
+|---|---|
+| PASS | All required checks for the declared simulation scope pass |
+| LIMITED | The run is usable for exploration but has disclosed data/model limitations |
+| FAIL | A critical integrity, accounting, timing or execution check failed |
+| NOT RUN | No evidence has been produced |
+
+A PASS is limited to the tested data, strategy, instruments, timeframe and assumptions. It is not a forecast or a live-trading authorization.
