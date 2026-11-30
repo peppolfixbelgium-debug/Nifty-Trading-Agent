@@ -464,6 +464,7 @@ export async function runHistoricalBacktest(input: {
       dataValidationVersion: "historical-data-quality-v2",
       strategyVersion,
       requestedPeriod,
+      requestedYears: years,
       parameters: {
         capitalInr: input.capitalInr,
         riskPerTradeInr: input.riskPerTradeInr,
