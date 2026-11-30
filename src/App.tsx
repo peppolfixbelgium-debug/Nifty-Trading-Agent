@@ -351,7 +351,8 @@ function App() {
   }
 
   async function importBacktestSnapshot(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const inputElement = event.currentTarget;
+    const file = inputElement.files?.[0];
     if (!file) return;
     setBacktestLoading(true);
     setBacktestError(null);
@@ -381,7 +382,7 @@ function App() {
     } catch (caught) {
       setBacktestError(caught instanceof Error ? caught.message : "Could not import the selected snapshot.");
     } finally {
-      event.target.value = "";
+      inputElement.value = "";
       setBacktestLoading(false);
     }
   }
@@ -998,7 +999,7 @@ function App() {
             <small>Validate and replay a snapshot exported from another browser or device · max 4 MB</small>
           </div>
           {storedBacktestSnapshots.length === 0 && <p className="backtest-archive-empty">No local snapshots yet. Run a backtest with archiving enabled or import a saved JSON file.</p>}
-        </details>}
+        </details>
         {backtestLoading && <div className="backtest-progress"><span className="spinner"></span> Preparing historical inputs and replaying trades…</div>}
         {backtestError && <div className="error-banner"><strong>Backtest unavailable</strong><span>{backtestError}</span><button onClick={() => void runBacktest()}>Try again</button></div>}
         {backtestData && <>
