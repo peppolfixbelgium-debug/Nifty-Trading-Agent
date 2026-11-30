@@ -392,7 +392,6 @@ export async function runHistoricalBacktest(input: {
     engineVersion,
     strategyVersion,
     requestedYears: years,
-    retrievedAt,
     source: {
       provider: "Yahoo Finance chart endpoint",
       sourceKind: "unofficial",
@@ -504,6 +503,16 @@ export async function runHistoricalBacktest(input: {
       candleCount,
       datasets: snapshotDatasets
     };
+    const snapshotChecksumInput = JSON.stringify({
+      schemaVersion: 1,
+      format: fullResult.dataSnapshot.format,
+      formatVersion: fullResult.dataSnapshot.formatVersion,
+      snapshotId: fullResult.dataSnapshot.snapshotId,
+      inputFingerprint: fullResult.dataSnapshot.inputFingerprint,
+      createdAt: fullResult.dataSnapshot.createdAt,
+      retrievedAt: fullResult.dataSnapshot.retrievedAt
+    });
+    fullResult.dataSnapshot.snapshotChecksum = createHash("sha256").update(snapshotChecksumInput).digest("hex");
   }
   return fullResult;
 }
