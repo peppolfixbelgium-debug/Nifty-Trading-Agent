@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
 import OptionsDesk from "./components/OptionsDesk";
@@ -127,6 +127,7 @@ function App() {
   const [archiveBacktestInputs, setArchiveBacktestInputs] = useState(false);
   const [backtestSnapshotMessage, setBacktestSnapshotMessage] = useState<string | null>(null);
   const [storedBacktestSnapshots, setStoredBacktestSnapshots] = useState<BacktestSnapshotSummary[]>([]);
+  const snapshotImportRef = useRef<HTMLInputElement | null>(null);
   const [opportunityData, setOpportunityData] = useState<OpportunityScanResponse | null>(null);
   const [opportunityLoading, setOpportunityLoading] = useState(false);
   const [opportunityError, setOpportunityError] = useState<string | null>(null);
@@ -320,26 +321,67 @@ function App() {
     try {
       const snapshot = await loadBacktestSnapshot(snapshotId);
       if (!snapshot) throw new Error("This snapshot is no longer available in this browser.");
-      const response = await fetch("/api/backtest-replay", {
-        method: "POST",
-        headers: { accept: "application/json", "content-type": "application/json" },
-        body: JSON.stringify({ snapshot })
-      });
-      const payload: unknown = await response.json();
-      if (!response.ok) {
-        const body = typeof payload === "object" && payload !== null ? payload as Record<string, unknown> : {};
-        const detail = typeof body.detail === "string" ? body.detail : "The snapshot replay request failed.";
-        throw new Error(detail);
-      }
-      setBacktestData({ ...(payload as BacktestResponse), dataSnapshot: snapshot });
+      const replayed = await requestSnapshotReplay(snapshot);
+      setBacktestData({ ...replayed, dataSnapshot: snapshot });
       setBacktestSnapshotMessage(
-        "Snapshot replayed · SHA-256 integrity verified · " +
+        "Snapshot replayed · SHA-256 checksum matched · " +
         snapshot.candleCount.toLocaleString("en-IN") +
         " archived candles · no market-data provider fetch."
       );
     } catch (caught) {
       setBacktestError(caught instanceof Error ? caught.message : "Could not replay the archived snapshot.");
     } finally {
+      setBacktestLoading(false);
+    }
+  }
+
+  async function requestSnapshotReplay(snapshot: BacktestDataSnapshot): Promise<BacktestResponse> {
+    const response = await fetch("/api/backtest-replay", {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ snapshot })
+    });
+    const payload: unknown = await response.json();
+    if (!response.ok) {
+      const body = typeof payload === "object" && payload !== null ? payload as Record<string, unknown> : {};
+      const detail = typeof body.detail === "string" ? body.detail : "The snapshot replay request failed.";
+      throw new Error(detail);
+    }
+    return payload as BacktestResponse;
+  }
+
+  async function importBacktestSnapshot(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBacktestLoading(true);
+    setBacktestError(null);
+    setBacktestSnapshotMessage(null);
+    try {
+      if (file.size > 4 * 1024 * 1024) {
+        throw new Error("Snapshot import is limited to 4 MB per JSON file in this version.");
+      }
+      const parsed: unknown = JSON.parse(await file.text());
+      if (typeof parsed !== "object" || parsed === null) {
+        throw new Error("The selected JSON file does not contain a snapshot object.");
+      }
+      const snapshot = parsed as BacktestDataSnapshot;
+      const replayed = await requestSnapshotReplay(snapshot);
+      setBacktestData({ ...replayed, dataSnapshot: snapshot });
+      let archiveMessage = "The exported snapshot passed replay validation.";
+      try {
+        const receipt = await saveBacktestSnapshot(snapshot);
+        await refreshBacktestArchive();
+        archiveMessage += " Saved locally · " + receipt.retainedCount + " retained.";
+      } catch (storageError) {
+        archiveMessage += " Browser archive save failed: " +
+          (storageError instanceof Error ? storageError.message : "storage unavailable") +
+          ". The current replay is still available; keep your JSON file as backup.";
+      }
+      setBacktestSnapshotMessage(archiveMessage);
+    } catch (caught) {
+      setBacktestError(caught instanceof Error ? caught.message : "Could not import the selected snapshot.");
+    } finally {
+      event.target.value = "";
       setBacktestLoading(false);
     }
   }
@@ -931,7 +973,7 @@ function App() {
         <p className="backtest-hint">Historical data requests can take 30–60 seconds. Today's potentially incomplete candle is excluded. Cost is a configurable all-in estimate on each side, not a broker-specific tax calculation.</p>
         {backtestSnapshotMessage && <p className="backtest-snapshot-message" role="status">{backtestSnapshotMessage}</p>}
         {archiveBacktestInputs && <p className="backtest-snapshot-message">Archiving adds all parsed instrument candles to the response. The archive stays in this browser; it is not uploaded to a cloud database. Raw Yahoo response JSON and rows skipped before parsing are not included.</p>}
-        {storedBacktestSnapshots.length > 0 && <details className="backtest-archive-list">
+        <details className="backtest-archive-list">
           <summary>Local archive · {storedBacktestSnapshots.length} saved snapshot(s)</summary>
           <div className="backtest-archive-items">
             {storedBacktestSnapshots.map((snapshot) => <div className="backtest-archive-item" key={snapshot.snapshotId}>
@@ -942,6 +984,20 @@ function App() {
               </div>
             </div>)}
           </div>
+          <div className="backtest-archive-toolbar">
+            <label className="export-button backtest-import-button">
+              ↑ Import snapshot JSON
+              <input
+                ref={snapshotImportRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={importBacktestSnapshot}
+                disabled={backtestLoading}
+              />
+            </label>
+            <small>Validate and replay a snapshot exported from another browser or device · max 4 MB</small>
+          </div>
+          {storedBacktestSnapshots.length === 0 && <p className="backtest-archive-empty">No local snapshots yet. Run a backtest with archiving enabled or import a saved JSON file.</p>}
         </details>}
         {backtestLoading && <div className="backtest-progress"><span className="spinner"></span> Preparing historical inputs and replaying trades…</div>}
         {backtestError && <div className="error-banner"><strong>Backtest unavailable</strong><span>{backtestError}</span><button onClick={() => void runBacktest()}>Try again</button></div>}
