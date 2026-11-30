@@ -181,3 +181,6 @@ The **Possible accumulation watch** reuses the existing daily scanner's price an
 
 
 **Historical equity universe caveat:** the stock backtester currently applies a fixed present-day 25-stock list retrospectively. Point-in-time membership and delisted stocks are not reconstructed. The backtest ranking gate is therefore forced closed, and stock opportunity scans are marked LIMITED / exploratory until an auditable historical constituent dataset is integrated. See the [point-in-time NSE universe source audit](docs/POINT-IN-TIME-UNIVERSE-SOURCE-AUDIT.md) for the candidate-source rejection evidence.
+
+
+The NSE Capital Market scheduled-session baseline is version `nse-cm-scheduled-calendar-2021-2026-v3`. Its source list includes direct Muhurat-session circulars for 2021, 2022 and the Sunday 12 November 2023 session. This remains a static baseline; it is not a live exchange calendar.
