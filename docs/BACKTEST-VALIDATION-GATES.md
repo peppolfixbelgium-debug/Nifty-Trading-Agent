@@ -11,6 +11,7 @@ This document defines acceptance requirements for historical simulation. It does
 - Timestamps use explicit timezone and exchange-session semantics.
 - Current partial candles are excluded from completed-bar strategies.
 - Missing bars, gaps, stale data and provider errors are visible in the report.
+- Provider rows excluded by parsing are counted and disclosed; invalid price/volume values must not silently disappear from the quality report.
 - Corporate actions and adjusted/unadjusted data treatment are explicit.
 - Universe membership is point-in-time where the required history permits it; current-constituent-only tests are labelled for survivorship bias.
 - If the required source data cannot support a credible test, the run is marked LIMITED or FAIL, not silently accepted.
