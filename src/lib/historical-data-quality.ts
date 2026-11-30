@@ -100,7 +100,7 @@ export function assessHistoricalDataset(
     });
   }
 
-  for (const [index, candle] of candles.entries()) {
+  for (const candle of candles) {
     let candleValid = true;
     if (!Number.isFinite(candle.time) || candle.time <= 0) {
       invalidTimestampCount += 1;
@@ -138,10 +138,6 @@ export function assessHistoricalDataset(
 
     if (candleValid) validCandleCount += 1;
 
-    // Keep an explicit index in the message to simplify provider-data investigation.
-    if (!candleValid && !Number.isInteger(index)) {
-      throw new Error("Unreachable candle index.");
-    }
   }
 
   if (invalidTimestampCount > 0) {
