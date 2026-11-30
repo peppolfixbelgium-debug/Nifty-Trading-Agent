@@ -93,3 +93,16 @@ test("nullable volume is accepted but invalid timestamps are rejected", () => {
   assert.equal(result.invalidTimestampCount, 1);
   assert.equal(result.validCandleCount, 1);
 });
+
+
+test("missing volume is accepted only when the strategy does not require it", () => {
+  const bars = [candle(1, { volume: null }), candle(2)];
+  const indexLike = assessHistoricalDataset(dataset(bars));
+  assert.equal(indexLike.status, "PASS");
+  assert.equal(indexLike.missingVolumeCount, 1);
+
+  const volumeStrategy = assessHistoricalDataset(dataset(bars), { requireVolume: true });
+  assert.equal(volumeStrategy.status, "FAIL");
+  assert.equal(volumeStrategy.missingVolumeCount, 1);
+  assert.ok(volumeStrategy.issues.some((issue) => issue.code === "MISSING_VOLUME"));
+});
