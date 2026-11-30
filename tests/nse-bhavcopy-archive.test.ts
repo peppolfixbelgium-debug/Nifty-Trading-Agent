@@ -26,13 +26,81 @@ test("archive audit accepts exactly one valid file for every scheduled session i
     dailyFile("2024-01-20"),
     dailyFile("2024-01-22")
   ]);
-  assert.equal(result.status, "PASS");
+  assert.equal(result.status, "LIMITED");
+  assert.equal(result.sessionFileStatus, "PASS");
+  assert.equal(result.universeCoverageStatus, "NOT_ASSESSED");
   assert.equal(result.expectedSessionCount, 3);
   assert.equal(result.receivedFileCount, 3);
   assert.equal(result.receivedUniqueSessionCount, 3);
   assert.deepEqual(result.missingSessionDates, []);
   assert.deepEqual(result.unexpectedFileDates, []);
   assert.deepEqual(result.duplicateFileDates, []);
+});
+
+test("archive audit reports PASS only when authoritative per-session symbol sets match exactly", () => {
+  const files = [
+    dailyFile("2024-01-19"),
+    dailyFile("2024-01-20"),
+    dailyFile("2024-01-22")
+  ];
+  const expected = {
+    "2024-01-19": ["STOCK1"],
+    "2024-01-20": ["STOCK1"],
+    "2024-01-22": ["STOCK1"]
+  };
+  const result = auditNseBhavcopyArchive("2024-01-19", "2024-01-22", files, expected);
+  assert.equal(result.status, "PASS");
+  assert.equal(result.sessionFileStatus, "PASS");
+  assert.equal(result.universeCoverageStatus, "PASS");
+  assert.deepEqual(result.missingSymbolsByDate, []);
+  assert.deepEqual(result.unexpectedSymbolsByDate, []);
+});
+
+test("archive audit fails when an expected security is absent from one daily file", () => {
+  const expected = {
+    "2024-01-19": ["STOCK1"],
+    "2024-01-20": ["STOCK1", "MISSING"],
+    "2024-01-22": ["STOCK1"]
+  };
+  const result = auditNseBhavcopyArchive("2024-01-19", "2024-01-22", [
+    dailyFile("2024-01-19"),
+    dailyFile("2024-01-20"),
+    dailyFile("2024-01-22")
+  ], expected);
+  assert.equal(result.status, "FAIL");
+  assert.equal(result.universeCoverageStatus, "FAIL");
+  assert.deepEqual(result.missingSymbolsByDate, [{ date: "2024-01-20", symbols: ["MISSING"] }]);
+  assert.ok(result.issues.some((issue) => issue.code === "SYMBOL_SET_MISMATCH"));
+});
+
+test("archive audit stays LIMITED when an expected-symbol list is incomplete or invalid", () => {
+  const files = [
+    dailyFile("2024-01-19"),
+    dailyFile("2024-01-20"),
+    dailyFile("2024-01-22")
+  ];
+  const missingDate = auditNseBhavcopyArchive("2024-01-19", "2024-01-22", files, {
+    "2024-01-19": ["STOCK1"],
+    "2024-01-20": ["STOCK1"]
+  });
+  assert.equal(missingDate.status, "LIMITED");
+  assert.equal(missingDate.universeCoverageStatus, "NOT_ASSESSED");
+
+  const blankSymbol = auditNseBhavcopyArchive("2024-01-19", "2024-01-22", files, {
+    "2024-01-19": ["STOCK1"],
+    "2024-01-20": ["   "],
+    "2024-01-22": ["STOCK1"]
+  });
+  assert.equal(blankSymbol.status, "LIMITED");
+  assert.equal(blankSymbol.universeCoverageStatus, "NOT_ASSESSED");
+
+  const duplicateSymbol = auditNseBhavcopyArchive("2024-01-19", "2024-01-22", files, {
+    "2024-01-19": ["STOCK1", "STOCK1"],
+    "2024-01-20": ["STOCK1"],
+    "2024-01-22": ["STOCK1"]
+  });
+  assert.equal(duplicateSymbol.status, "LIMITED");
+  assert.equal(duplicateSymbol.universeCoverageStatus, "NOT_ASSESSED");
 });
 
 test("archive audit fails when the special weekend session file is missing", () => {
