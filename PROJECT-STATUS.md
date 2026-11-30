@@ -13,7 +13,7 @@ This repository is currently a market-research and screening application. The ap
 | Research UI, scanner and charts | READY for internal research | Present in main; data providers and outputs still require source-quality caveats |
 | Existing daily opportunity strategies | IN DEV | Four strategy families exist; currently daily timeframe; complete cross-horizon validation remains |
 | Existing historical backtester | IN DEV | Daily, long-only baseline with one open position, next-session entry, stop/target logic, cost estimate and accounting reconciliation; PR #25 adds source diagnostics and deterministic SHA-256 input fingerprints. Persistent dataset snapshots and broader execution modelling remain open |
-| Historical data integrity | IN TEST / GAP | Initial validator is wired into the daily Yahoo backtest input in PR #25. Per-instrument source/adjustment metadata, malformed-row counts and integration tests pass CI #142. Reproducible snapshots, corporate-action reconciliation and exchange-session coverage remain open. Yahoo Finance remains unofficial research data |
+| Historical data integrity | IN TEST / GAP | PR #25 adds per-instrument source/adjustment reports, malformed-row counts, and a hard failure for missing stock volume required by the relative-volume strategy (Nifty index volume remains optional). Structural tests pass CI #152 on `b88fc8f`; Yahoo Finance remains unofficial and price adjustment is unknown. Persistent snapshots, corporate-action reconciliation, point-in-time universe and exchange-session coverage remain open |
 | Angel One options market data | IN DEV — DRAFT PR #11 | Existing branch work covers options chain/quotes/Greeks/history; not merged into main and does not place orders |
 | Premium terminal UI | IN REVIEW — PR #10 | Existing open UI PR; keep separate from trading safety work |
 | Futures simulation | PLANNED | Requires real contract history, expiry, lot-size, margin and rollover modelling |
@@ -29,7 +29,7 @@ This repository is currently a market-research and screening application. The ap
 | Phase | Workstream | Status |
 |---|---|---|
 | 0 | Specification, safety boundary and delivery tracking | IN REVIEW — `feature/trading-bot-research-foundation` |
-| 1 | Historical data foundation and data quality | IN DEV — structural-validation slice IN TEST (PR #25; CI #142 passed); persistent snapshots, point-in-time universe and exchange-session calendar remain planned |
+| 1 | Historical data foundation and data quality | IN DEV — structural-validation slice IN TEST (PR #25; CI #152 passed on `b88fc8f`); missing stock volume is now a hard failure for volume-dependent strategies. Persistent snapshots, point-in-time universe and exchange-session calendar remain planned |
 | 2 | Research-grade backtest engine | IN DEV — SHA-256 input fingerprint/run metadata implemented in PR #25; persisted datasets, adverse fills, detailed costs and multi-position simulation remain planned |
 | 3 | Strategy and regime research | IN DEV — partial daily equity baseline |
 | 4 | Portfolio accounting and central risk manager | PLANNED |
@@ -40,7 +40,7 @@ This repository is currently a market-research and screening application. The ap
 ## Current repository evidence
 
 - Default branch: `main`.
-- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 code verification run **#142** passed against `e0017612`, and follow-up documentation run **#143** passed against `95c10f3`. The current PR includes a later status-document-only update; use the PR Checks tab for its latest run. These checks do not validate production deployment or make the PR part of `main`.
+- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 verification run **#152** passed against code head `b88fc8f9`; it covers the missing-stock-volume validation, fingerprint versioning, per-instrument data-quality UI and full type-check/test/build/dependency-audit workflow. The matching Vercel preview is still queued; this is not a production deployment and the PR remains unmerged.
 - Draft PR #11: Angel One SmartAPI options data integration; no order placement.
 - Open PR #10: premium market-terminal UI.
 - The previous main status document referenced an older main commit for its deployment check. Verify the exact deployed production SHA separately; do not infer production health from CI alone.
