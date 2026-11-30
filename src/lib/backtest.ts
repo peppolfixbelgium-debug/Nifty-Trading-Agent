@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { UNIVERSE } from "./universe.js";
 import type { Candle } from "./types.js";
 import { assessHistoricalDataset } from "./historical-data-quality.js";
-import { auditNseDailySessionCoverage, previousIsoDate } from "./nse-session-calendar.js";
+import { auditNseDailySessionCoverage, NSE_CM_CALENDAR_VERSION, previousIsoDate } from "./nse-session-calendar.js";
+import type { BacktestDataSnapshot } from "./backtest-snapshot.js";
 import { simulateBacktest, type BacktestResponse, type BacktestStock } from "./backtest-engine.js";
 
 type YahooChartResponse = {
@@ -149,6 +150,7 @@ export async function runHistoricalBacktest(input: {
   capitalInr: number;
   riskPerTradeInr: number;
   costBpsPerSide: number;
+  includeSnapshot?: boolean;
 }): Promise<BacktestResponse> {
   const years = input.years === 3 ? 3 : 5;
   const endDate = new Date();
@@ -425,7 +427,61 @@ export async function runHistoricalBacktest(input: {
       riskPerTradeInr: input.riskPerTradeInr,
       costBpsPerSide: input.costBpsPerSide
     },
-    note: "The fingerprint includes strategy, simulator, validation-policy versions, parameters and provider-returned candle inputs. It does not persist the dataset; a provider may revise historical data between retrievals."
+    note: input.includeSnapshot
+      ? "The response includes an exact snapshot of the parsed candle inputs used for this run. The snapshot is suitable for archiving; raw provider JSON and rows skipped before parsing are not included."
+      : "The fingerprint includes strategy, simulator, validation-policy versions, parameters and provider-returned candle inputs. It does not persist the dataset; a provider may revise historical data between retrievals."
   };
+
+  if (input.includeSnapshot) {
+    const snapshotDatasets: BacktestDataSnapshot["datasets"] = fetched.map((item) => ({
+      instrumentId: item.symbol,
+      instrumentName: item.name,
+      qualityStatus: qualityBySymbol.get(item.symbol)?.status ?? "UNKNOWN",
+      providerError: item.error,
+      providerSkippedRows: item.skippedRows,
+      candleCount: item.candles.length,
+      candles: item.candles.map((candle) => [
+        candle.time,
+        candle.open,
+        candle.high,
+        candle.low,
+        candle.close,
+        candle.volume === null
+          ? null
+          : Number.isFinite(candle.volume) && candle.volume >= 0
+            ? candle.volume
+            : "NON_FINITE"
+      ])
+    }));
+    const candleCount = snapshotDatasets.reduce((total, dataset) => total + dataset.candleCount, 0);
+    fullResult.dataSnapshot = {
+      format: "nifty-trading-agent/backtest-input-snapshot",
+      formatVersion: 1,
+      snapshotId: "snap_" + inputFingerprint.slice(0, 20),
+      contentFingerprint: inputFingerprint,
+      createdAt: new Date().toISOString(),
+      engineVersion,
+      dataValidationVersion: "historical-data-quality-v2",
+      strategyVersion,
+      requestedPeriod,
+      parameters: {
+        capitalInr: input.capitalInr,
+        riskPerTradeInr: input.riskPerTradeInr,
+        costBpsPerSide: input.costBpsPerSide
+      },
+      source: {
+        provider: "Yahoo Finance chart endpoint",
+        sourceKind: "unofficial",
+        exchange: "NSE",
+        interval: "1d",
+        timezone: "Asia/Kolkata",
+        priceAdjustment: "unknown",
+        calendarVersion: NSE_CM_CALENDAR_VERSION
+      },
+      datasetCount: snapshotDatasets.length,
+      candleCount,
+      datasets: snapshotDatasets
+    };
+  }
   return fullResult;
 }
