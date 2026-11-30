@@ -35,6 +35,7 @@ test("archive audit accepts exactly one valid file for every scheduled session i
   assert.deepEqual(result.missingSessionDates, []);
   assert.deepEqual(result.unexpectedFileDates, []);
   assert.deepEqual(result.duplicateFileDates, []);
+  assert.ok(result.issues.some((issue) => issue.code === "UNIVERSE_EXPECTATIONS_INCOMPLETE"));
 });
 
 test("archive audit reports PASS only when authoritative per-session symbol sets match exactly", () => {
