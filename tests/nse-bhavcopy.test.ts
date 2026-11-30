@@ -58,6 +58,19 @@ test("fails closed when the expected NSE bhavcopy schema is missing", () => {
   assert.match(result.issues[0]?.message ?? "", /OPEN_PRICE/);
 });
 
+test("rejects duplicated CSV headers and row-width mismatches", () => {
+  const duplicateHeader = parseNseBhavcopy(HEADER + ",CLOSE_PRICE\\n" + row("RELIANCE"), "2024-01-01");
+  assert.equal(duplicateHeader.status, "FAIL");
+  assert.ok(duplicateHeader.issues.some((issue) => /duplicate NSE bhavcopy columns/i.test(issue.message)));
+
+  const shiftedRow = row("BROKEN") + ",EXTRA";
+  const result = parseNseBhavcopy([HEADER, row("VALID"), shiftedRow].join("\\n"), "2024-01-01");
+  assert.equal(result.status, "LIMITED");
+  assert.equal(result.acceptedRowCount, 1);
+  assert.equal(result.rejectedRowCount, 1);
+  assert.ok(result.issues.some((issue) => /expected 15/i.test(issue.message)));
+});
+
 test("identical duplicate rows are reported and make the file LIMITED", () => {
   const good = row("RELIANCE");
   const result = parseNseBhavcopy([HEADER, good, good].join("\n"), "2024-01-01");
