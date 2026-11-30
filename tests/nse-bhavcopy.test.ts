@@ -102,5 +102,7 @@ test("volume, turnover and trade-count anomalies are rejected", () => {
   assert.equal(result.status, "FAIL");
   assert.equal(result.acceptedRowCount, 0);
   assert.equal(result.rejectedRowCount, 2);
-  assert.equal(result.issues.length, 2);
+  assert.equal(result.issues.length, 3);
+  assert.equal(result.issues.filter((issue) => issue.code === "INVALID_ROW").length, 2);
+  assert.ok(result.issues.some((issue) => issue.code === "NO_SUPPORTED_ROWS"));
 });
