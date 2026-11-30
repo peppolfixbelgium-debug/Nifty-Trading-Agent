@@ -18,7 +18,13 @@ export const NSE_CM_CALENDAR_SOURCES = [
   "https://archives.nseindia.com/content/circulars/CMTR54757.pdf",
   "https://archives.nseindia.com/content/circulars/CMTR59722.pdf",
   "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf",
-  "https://archives.nseindia.com/content/circulars/CMTR71775.pdf"
+  "https://archives.nseindia.com/content/circulars/CMTR71775.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/MSD59999.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/MSD60677.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/MSD61893.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/CMTR65729.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/CMTR72349.pdf",
+  "https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf"
 ] as const;
 
 const TRADING_HOLIDAYS: Record<number, ReadonlySet<string>> = {
@@ -62,6 +68,11 @@ const TRADING_HOLIDAYS: Record<number, ReadonlySet<string>> = {
 
 const SPECIAL_SESSIONS = new Set([
   "2021-11-04",
+  "2024-01-20",
+  "2024-03-02",
+  "2024-05-18",
+  "2025-02-01",
+  "2026-02-01",
   "2022-10-24",
   "2023-11-12",
   "2024-11-01",
