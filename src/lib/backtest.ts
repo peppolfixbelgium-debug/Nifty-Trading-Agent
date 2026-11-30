@@ -100,19 +100,26 @@ async function fetchCandlesWithDiagnostics(
       high: safeHigh,
       low: safeLow,
       close: safeClose,
-      volume: typeof volume === "number" && Number.isFinite(volume) && volume >= 0 ? volume : null
+      volume: volume === null || volume === undefined
+        ? null
+        : typeof volume === "number" && Number.isFinite(volume) && volume >= 0
+          ? volume
+          : Number.NaN
     });
-    if (volume !== null && volume !== undefined &&
-      (typeof volume !== "number" || !Number.isFinite(volume) || volume < 0)) {
-      skippedRows += 1;
-    }
   }
   return { candles, skippedRows };
 }
 
 export async function fetchCandles(symbol: string, startSeconds: number, endSeconds: number): Promise<Candle[]> {
   const result = await fetchCandlesWithDiagnostics(symbol, startSeconds, endSeconds);
-  return result.candles;
+  // Preserve the legacy consumer contract: malformed volume is nullable for chart/scanner
+  // callers. The historical backtest uses the detailed result and fails validation on NaN.
+  return result.candles.map((candle) => ({
+    ...candle,
+    volume: typeof candle.volume === "number" && Number.isFinite(candle.volume) && candle.volume >= 0
+      ? candle.volume
+      : null
+  }));
 }
 
 async function mapWithConcurrency<T, R>(
