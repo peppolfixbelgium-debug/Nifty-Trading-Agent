@@ -4,6 +4,8 @@ import MarketChart from "./components/MarketChart";
 import OptionsDesk from "./components/OptionsDesk";
 import LongTermInvestorDesk from "./components/LongTermInvestorDesk";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
+import type { BacktestDataSnapshot } from "./lib/backtest-snapshot.js";
+import { saveBacktestSnapshot } from "./lib/backtest-snapshot-store.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
@@ -78,6 +80,16 @@ function downloadBacktestCsv(trades: BacktestTrade[]) {
   URL.revokeObjectURL(href);
 }
 
+function downloadBacktestSnapshot(snapshot: BacktestDataSnapshot) {
+  const serialized = JSON.stringify(snapshot, null, 2);
+  const href = URL.createObjectURL(new Blob([serialized], { type: "application/json;charset=utf-8;" }));
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = "nifty-backtest-input-" + snapshot.snapshotId + ".json";
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(href), 1_000);
+}
+
 function ActionPill({ action }: { action: ScanAction }) {
   return <span className={`action-pill action-${action.toLowerCase().replaceAll("_", "-")}`}>{actionLabel[action]}</span>;
 }
@@ -107,6 +119,8 @@ function App() {
   const [backtestLoading, setBacktestLoading] = useState(false);
   const [backtestError, setBacktestError] = useState<string | null>(null);
   const [backtestData, setBacktestData] = useState<BacktestResponse | null>(null);
+  const [archiveBacktestInputs, setArchiveBacktestInputs] = useState(false);
+  const [backtestSnapshotMessage, setBacktestSnapshotMessage] = useState<string | null>(null);
   const [opportunityData, setOpportunityData] = useState<OpportunityScanResponse | null>(null);
   const [opportunityLoading, setOpportunityLoading] = useState(false);
   const [opportunityError, setOpportunityError] = useState<string | null>(null);
@@ -234,6 +248,7 @@ function App() {
         risk,
         costBps: String(backtestCostBps.trim() !== "" && Number.isFinite(Number(backtestCostBps)) ? Math.max(0, Math.min(200, Number(backtestCostBps))) : 15)
       });
+      if (archiveBacktestInputs) query.set("includeSnapshot", "1");
       const response = await fetch("/api/backtest?" + query.toString(), {
         headers: { accept: "application/json" }
       });
@@ -244,7 +259,24 @@ function App() {
         const detail = typeof body.detail === "string" ? body.detail : "";
         throw new Error(detail ? message + " " + detail : message);
       }
-      setBacktestData(payload as BacktestResponse);
+      const backtestResult = payload as BacktestResponse;
+      setBacktestData(backtestResult);
+      setBacktestSnapshotMessage(null);
+      if (backtestResult.dataSnapshot) {
+        try {
+          const receipt = await saveBacktestSnapshot(backtestResult.dataSnapshot);
+          setBacktestSnapshotMessage(
+            "Snapshot saved locally in this browser · " +
+            receipt.retainedCount + " retained · " +
+            (receipt.retainedBytes / (1024 * 1024)).toFixed(1) + " MB archived."
+          );
+        } catch (snapshotError) {
+          const detail = snapshotError instanceof Error ? snapshotError.message : "Browser storage is unavailable.";
+          setBacktestSnapshotMessage("Local archive not saved: " + detail + " Download the snapshot JSON to keep a copy.");
+        }
+      } else if (archiveBacktestInputs) {
+        setBacktestSnapshotMessage("No input snapshot was returned. Re-run the backtest or export the result separately.");
+      }
     } catch (caught) {
       setBacktestError(caught instanceof Error ? caught.message : "Could not connect to the backtest service.");
     } finally {
@@ -801,7 +833,10 @@ function App() {
             <h2 id="backtest-title">Historical backtest</h2>
             <p>Replay completed daily candles, include estimated costs, and compare the rule set with Nifty 50. This is a simulation, not a forecast.</p>
           </div>
-          {backtestData && <button className="export-button" onClick={() => downloadBacktestCsv(backtestData.trades)} disabled={backtestData.trades.length === 0}>↓ Export trades CSV</button>}
+          {backtestData && <div className="backtest-export-actions">
+            {backtestData.dataSnapshot && <button className="export-button" onClick={() => downloadBacktestSnapshot(backtestData.dataSnapshot!)}>↓ Export input snapshot JSON</button>}
+            <button className="export-button" onClick={() => downloadBacktestCsv(backtestData.trades)} disabled={backtestData.trades.length === 0}>↓ Export trades CSV</button>
+          </div>}
         </div>
 
         <div className="backtest-controls">
@@ -825,11 +860,17 @@ function App() {
             <span>Risk settings</span>
             <strong>{inr0.format(Number(capital) || 0)} capital · {inr0.format(Math.min(Number(risk) || 0, (Number(capital) || 0) * 0.01))} risk/trade</strong>
           </div>
+          <label className="backtest-snapshot-option">
+            <input type="checkbox" checked={archiveBacktestInputs} onChange={(event) => setArchiveBacktestInputs(event.target.checked)} />
+            <span><strong>Archive exact candle inputs</strong><small>Opt-in browser-only storage · latest 10 snapshots · 64 MB total</small></span>
+          </label>
           <button className="scan-button backtest-run-button" onClick={() => void runBacktest()} disabled={backtestLoading || Number(capital) <= 0 || Number(risk) <= 0}>
             {backtestLoading ? <><span className="spinner"></span> Running test…</> : <><span>↗</span> Run backtest</>}
           </button>
         </div>
         <p className="backtest-hint">Historical data requests can take 30–60 seconds. Today's potentially incomplete candle is excluded. Cost is a configurable all-in estimate on each side, not a broker-specific tax calculation.</p>
+        {backtestSnapshotMessage && <p className="backtest-snapshot-message" role="status">{backtestSnapshotMessage}</p>}
+        {archiveBacktestInputs && <p className="backtest-snapshot-message">Archiving adds all parsed instrument candles to the response. The archive stays in this browser; it is not uploaded to a cloud database. Raw Yahoo response JSON and rows skipped before parsing are not included.</p>}
         {backtestLoading && <div className="backtest-progress"><span className="spinner"></span> Loading multi-year daily history and replaying trades…</div>}
         {backtestError && <div className="error-banner"><strong>Backtest unavailable</strong><span>{backtestError}</span><button onClick={() => void runBacktest()}>Try again</button></div>}
         {backtestData && <>
