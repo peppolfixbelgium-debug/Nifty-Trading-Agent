@@ -213,6 +213,12 @@ export function runBacktestFromSnapshot(rawSnapshot: unknown): BacktestResponse 
       requireVolume: dataset.instrumentId !== "^NSEI"
     });
   });
+  for (const dataset of snapshot.datasets) {
+    const report = datasetReports.find((item) => item.instrumentId === dataset.instrumentId);
+    if (!report || report.status !== dataset.qualityStatus) {
+      fail("Snapshot integrity check failed — the saved data-quality status does not match the archived candle inputs.");
+    }
+  }
   const qualityBySymbol = new Map(datasetReports.map((report) => [report.instrumentId, report]));
   const indexDataset = snapshot.datasets[0];
   const indexQuality = indexDataset ? qualityBySymbol.get(indexDataset.instrumentId) : undefined;
