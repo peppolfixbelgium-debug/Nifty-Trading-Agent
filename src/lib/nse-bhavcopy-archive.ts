@@ -13,13 +13,17 @@ export type NseBhavcopyArchiveIssue = {
     | "DUPLICATE_FILE_DATE"
     | "MISSING_FILE_DATE"
     | "FILE_PARSE_FAILED"
-    | "FILE_PARSE_LIMITED";
+    | "FILE_PARSE_LIMITED"
+    | "UNIVERSE_EXPECTATIONS_INCOMPLETE"
+    | "SYMBOL_SET_MISMATCH";
   date: string | null;
   message: string;
 };
 
 export type NseBhavcopyArchiveAudit = {
   status: "PASS" | "LIMITED" | "FAIL";
+  sessionFileStatus: "PASS" | "LIMITED" | "FAIL";
+  universeCoverageStatus: "PASS" | "NOT_ASSESSED" | "FAIL";
   calendarVersion: string;
   supportedCalendarRange: boolean;
   startDate: string;
@@ -35,6 +39,8 @@ export type NseBhavcopyArchiveAudit = {
   filesWithoutDate: number;
   failedFileDates: string[];
   limitedFileDates: string[];
+  missingSymbolsByDate: Array<{ date: string; symbols: string[] }>;
+  unexpectedSymbolsByDate: Array<{ date: string; symbols: string[] }>;
   sessionCoverage: NseSessionCoverage;
   issues: NseBhavcopyArchiveIssue[];
 };
@@ -42,7 +48,8 @@ export type NseBhavcopyArchiveAudit = {
 export function auditNseBhavcopyArchive(
   startDate: string,
   endDate: string,
-  files: readonly NseBhavcopyParseResult[]
+  files: readonly NseBhavcopyParseResult[],
+  expectedSymbolsByDate?: Readonly<Record<string, readonly string[]>>
 ): NseBhavcopyArchiveAudit {
   const dates = files.map((file) => file.fileDate).filter((date): date is string => date !== null);
   const dateCounts = new Map<string, number>();
@@ -66,6 +73,32 @@ export function auditNseBhavcopyArchive(
     .filter((file) => file.status === "LIMITED")
     .map((file) => file.fileDate ?? "UNKNOWN")
     .sort();
+
+  const missingSymbolsByDate: Array<{ date: string; symbols: string[] }> = [];
+  const unexpectedSymbolsByDate: Array<{ date: string; symbols: string[] }> = [];
+  let universeCoverageStatus: "PASS" | "NOT_ASSESSED" | "FAIL" = "NOT_ASSESSED";
+  if (expectedSymbolsByDate) {
+    const expectedDatesComplete = expectedSessions.every((date) =>
+      Array.isArray(expectedSymbolsByDate[date]) && expectedSymbolsByDate[date]!.length > 0
+    );
+    if (!expectedDatesComplete) {
+      universeCoverageStatus = "NOT_ASSESSED";
+    } else {
+      universeCoverageStatus = "PASS";
+      for (const date of expectedSessions) {
+        const file = files.find((item) => item.fileDate === date);
+        const expected = new Set(expectedSymbolsByDate[date]!.map((symbol) => symbol.trim().toUpperCase()).filter(Boolean));
+        const actual = new Set((file?.rows ?? []).map((row) => row.symbol));
+        const missing = [...expected].filter((symbol) => !actual.has(symbol)).sort();
+        const unexpected = [...actual].filter((symbol) => !expected.has(symbol)).sort();
+        if (missing.length > 0) missingSymbolsByDate.push({ date, symbols: missing });
+        if (unexpected.length > 0) unexpectedSymbolsByDate.push({ date, symbols: unexpected });
+      }
+      if (missingSymbolsByDate.length > 0 || unexpectedSymbolsByDate.length > 0) {
+        universeCoverageStatus = "FAIL";
+      }
+    }
+  }
 
   const issues: NseBhavcopyArchiveIssue[] = [];
   if (!sessionCoverage.supported) {
@@ -117,25 +150,49 @@ export function auditNseBhavcopyArchive(
       message: "Bhavcopy file for " + date + " contains rejected rows or duplicate records."
     });
   }
+  if (expectedSymbolsByDate && universeCoverageStatus === "NOT_ASSESSED") {
+    issues.push({
+      code: "UNIVERSE_EXPECTATIONS_INCOMPLETE",
+      date: null,
+      message: "No non-empty authoritative expected-symbol list was supplied for every scheduled session; full row-universe coverage remains unverified."
+    });
+  }
+  for (const item of missingSymbolsByDate) {
+    issues.push({
+      code: "SYMBOL_SET_MISMATCH",
+      date: item.date,
+      message: "Expected symbols are missing on " + item.date + ": " + item.symbols.slice(0, 10).join(", ") + (item.symbols.length > 10 ? "…" : "") + "."
+    });
+  }
+  for (const item of unexpectedSymbolsByDate) {
+    issues.push({
+      code: "SYMBOL_SET_MISMATCH",
+      date: item.date,
+      message: "Unexpected symbols are present on " + item.date + ": " + item.symbols.slice(0, 10).join(", ") + (item.symbols.length > 10 ? "…" : "") + "."
+    });
+  }
 
   const acceptedRowCount = files.reduce((total, file) => total + file.acceptedRowCount, 0);
   const rejectedRowCount = files.reduce((total, file) => total + file.rejectedRowCount, 0);
-  const hasHardFailure =
+  const sessionFileStatus = (
     !sessionCoverage.supported ||
     missingSessionDates.length > 0 ||
     unexpectedFileDates.length > 0 ||
     duplicateFileDates.length > 0 ||
     filesWithoutDate > 0 ||
     failedFileDates.length > 0 ||
-    files.length === 0;
-  const status = hasHardFailure
+    files.length === 0
+  ) ? "FAIL" : limitedFileDates.length > 0 ? "LIMITED" : "PASS";
+  const status = sessionFileStatus === "FAIL" || universeCoverageStatus === "FAIL"
     ? "FAIL"
-    : limitedFileDates.length > 0
+    : sessionFileStatus === "LIMITED" || universeCoverageStatus === "NOT_ASSESSED"
       ? "LIMITED"
       : "PASS";
 
   return {
     status,
+    sessionFileStatus,
+    universeCoverageStatus,
     calendarVersion: sessionCoverage.calendarVersion,
     supportedCalendarRange: sessionCoverage.supported,
     startDate,
@@ -151,6 +208,8 @@ export function auditNseBhavcopyArchive(
     filesWithoutDate,
     failedFileDates,
     limitedFileDates,
+    missingSymbolsByDate,
+    unexpectedSymbolsByDate,
     sessionCoverage,
     issues
   };
