@@ -65,6 +65,8 @@ test("historical backtest returns per-instrument source and data-quality reports
     assert.match(result.runMetadata?.runId ?? "", /^bt_[a-f0-9]{20}$/);
     assert.equal(result.runMetadata?.inputFingerprint.length, 64);
     assert.equal(result.runMetadata?.fingerprintAlgorithm, "SHA-256");
+    assert.equal(result.runMetadata?.dataValidationVersion, "historical-data-quality-v2");
+    assert.equal(result.runMetadata?.engineVersion, "daily-single-position-v2");
 
     const repeated = await runHistoricalBacktest({
       years: 3,
