@@ -98,3 +98,10 @@ This is a deliberate research gate, not a simulator failure. Restore ranking eli
 
 
 The bundled Capital Market calendar is now version `nse-cm-scheduled-calendar-2021-2026-v3`. In addition to the annual holiday circulars, the source list directly includes NSE's Muhurat-session circulars: [CMTR50050 (4 November 2021)](https://nsearchives.nseindia.com/content/circulars/CMTR50050.pdf), [CMTR54023 (24 October 2022)](https://nsearchives.nseindia.com/content/circulars/CMTR54023.pdf) and [CMTR59124 (12 November 2023)](https://nsearchives.nseindia.com/content/circulars/CMTR59124.pdf). The 2023 session was a Sunday live session and has a dedicated regression test. This improves the source trail for those Muhurat overrides; it does not close the broader audit of every ad-hoc session, unscheduled closure or intraday timing amendment.
+
+
+## NSE cash-market CSV parser foundation
+
+`src/lib/nse-bhavcopy.ts` parses the NSE `sec_bhavdata_full` schema without a new dependency. It checks the required header, optional expected file date, one-session-per-file consistency, supported cash-market series, OHLC relationships, volume and trade-count integer constraints, rupee turnover conversion and optional delivery metrics. Exact duplicates are reported and make the result LIMITED; conflicting symbol/series/date prices are excluded and make the file FAIL.
+
+This parser is not yet connected to a market-data fetcher or the backtest engine. It does not adjust corporate actions, prove full date coverage or supply the Nifty index series. Do not treat parsed rows as ranking-grade historical data until those additional controls and full-archive tests exist.
