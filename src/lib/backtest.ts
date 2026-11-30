@@ -395,6 +395,7 @@ export async function runHistoricalBacktest(input: {
     inputFingerprint,
     fingerprintAlgorithm: "SHA-256",
     engineVersion,
+    dataValidationVersion: "historical-data-quality-v2",
     strategyVersion,
     requestedYears: years,
     requestedPeriod,
