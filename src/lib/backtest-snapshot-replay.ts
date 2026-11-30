@@ -160,10 +160,20 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
 
   const snapshot = raw as unknown as BacktestDataSnapshot;
   const fingerprintInput = JSON.stringify({
-    schemaVersion: 3,
+    schemaVersion: 4,
     engineVersion: snapshot.engineVersion,
     strategyVersion: snapshot.strategyVersion,
     requestedYears: snapshot.requestedYears,
+    retrievedAt: snapshot.retrievedAt,
+    source: {
+      provider: snapshot.source.provider,
+      sourceKind: snapshot.source.sourceKind,
+      exchange: snapshot.source.exchange,
+      interval: snapshot.source.interval,
+      timezone: snapshot.source.timezone,
+      priceAdjustment: snapshot.source.priceAdjustment,
+      calendarVersion: snapshot.source.calendarVersion
+    },
     dataValidationVersion: snapshot.dataValidationVersion,
     volumePolicy: { stocks: "required", index: "not-required" },
     requestedPeriod: snapshot.requestedPeriod,
@@ -174,6 +184,8 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
     },
     datasets: snapshot.datasets.map((dataset) => ({
       symbol: dataset.instrumentId,
+      instrumentName: dataset.instrumentName,
+      qualityStatus: dataset.qualityStatus,
       provider: snapshot.source.provider,
       interval: snapshot.source.interval,
       skippedRows: dataset.providerSkippedRows,
