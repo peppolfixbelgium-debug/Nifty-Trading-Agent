@@ -414,7 +414,13 @@ export async function runMarketOpportunityScan(input: {
     : input.direction === "long" ? ["LONG"] : ["SHORT"];
   const candidates: OpportunityCandidate[] = [];
   let evaluatedCombinations = 0;
-  const rankingBasis = "Sorted by validation-period net expectancy in R per trade; tie-break by validation net return, then lower validation drawdown. The untouched final-test period is not used to sort.";
+  const baseRankingBasis = "Sorted by validation-period net expectancy in R per trade; tie-break by validation net return, then lower validation drawdown. The untouched final-test period is not used to sort.";
+  const rankingBasis = hasPointInTimeStockUniverse
+    ? baseRankingBasis
+    : "Exploratory order only: point-in-time stock membership is unavailable. " + baseRankingBasis;
+  const universeCaveat = hasPointInTimeStockUniverse
+    ? ""
+    : " Historical point-in-time stock membership, delisted names and membership changes are not reconstructed; survivorship bias may affect results.";
 
   for (const stock of complete) {
     const candles = stock.candles;
@@ -479,9 +485,9 @@ export async function runMarketOpportunityScan(input: {
           finalTest,
           rankingBasis,
           executionStatus: directionIsLong ? "LONG_RESEARCH_ONLY" : "SHORT_THEORETICAL_ONLY",
-          caveat: directionIsLong
+          caveat: (directionIsLong
             ? "Research result only; costs are configurable estimates, not a broker/exchange fee model. This is an independent single-instrument simulation, not a multi-position portfolio."
-            : "The short side is a theoretical price-direction proxy. Stock borrow/availability, futures or options contracts, margin, roll/expiry, settlement and short-specific costs are not modeled; do not treat this row as an executable short trade."
+            : "The short side is a theoretical price-direction proxy. Stock borrow/availability, futures or options contracts, margin, roll/expiry, settlement and short-specific costs are not modeled; do not treat this row as an executable short trade.") + universeCaveat
         });
       }
     }
