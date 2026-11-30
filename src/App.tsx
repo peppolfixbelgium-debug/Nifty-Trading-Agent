@@ -859,6 +859,33 @@ function App() {
               {(!backtestData.rankingEligibility || backtestData.rankingEligibility.reasons.length === 0) && <p>Ranking still requires validated strategy and direction coverage; this report covers the existing long breakout model only.</p>}
             </div>
           </div>}
+          {backtestData.runMetadata && <div className="backtest-run-integrity">
+            <div><small>REPRODUCIBLE RUN ID</small><strong>{backtestData.runMetadata.runId}</strong></div>
+            <div><small>SIMULATOR VERSION</small><strong>{backtestData.runMetadata.engineVersion}</strong></div>
+            <div><small>DATA VALIDATION</small><strong>{backtestData.runMetadata.dataValidationVersion}</strong></div>
+            <div className="backtest-fingerprint"><small>INPUT SHA-256 FINGERPRINT</small><code>{backtestData.runMetadata.inputFingerprint}</code></div>
+          </div>}
+          {backtestData.dataQuality?.datasets && <details className="backtest-data-details">
+            <summary>Inspect all {backtestData.dataQuality.datasets.length} instrument data-quality records</summary>
+            <div className="table-scroll">
+              <table className="backtest-data-table">
+                <thead><tr><th>INSTRUMENT</th><th>SOURCE</th><th>VALID / TOTAL BARS</th><th>SKIPPED PROVIDER ROWS</th><th>MISSING VOLUME</th><th>PRICE ADJUSTMENT</th><th>STATUS</th><th>ISSUES</th></tr></thead>
+                <tbody>
+                  {backtestData.dataQuality.datasets.map((dataset) => <tr key={dataset.instrumentId}>
+                    <td><strong>{dataset.instrumentId}</strong><small>{dataset.exchange} · {dataset.interval}</small></td>
+                    <td>{dataset.provider}<small>{dataset.sourceKind}</small></td>
+                    <td className="number-cell">{integer.format(dataset.validCandleCount)} / {integer.format(dataset.candleCount)}</td>
+                    <td className="number-cell">{integer.format(dataset.providerSkippedRows)}</td>
+                    <td className="number-cell">{integer.format(dataset.missingVolumeCount)}</td>
+                    <td>{dataset.priceAdjustment}</td>
+                    <td><span className={`data-quality-status data-quality-status-${dataset.status.toLowerCase()}`}>{dataset.status}</span></td>
+                    <td className="backtest-data-issues">{dataset.issues.length ? dataset.issues.map((issue) => issue.code + ": " + issue.message).join(" · ") : "No structural issues reported"}</td>
+                  </tr>)}
+                </tbody>
+              </table>
+            </div>
+            <p>These are per-instrument structural checks. They do not prove official-source accuracy, complete exchange-session coverage, correct corporate actions or a survivorship-bias-free universe.</p>
+          </details>}
           <div className="backtest-metrics">
             <div className="backtest-metric"><small>NET STRATEGY RETURN</small><strong className={backtestData.metrics.totalReturnPct >= 0 ? "positive" : "negative"}>{fixed(backtestData.metrics.totalReturnPct)}%</strong><span>{inr0.format(backtestData.metrics.netProfitInr)} net P&amp;L</span></div>
             <div className="backtest-metric"><small>NIFTY 50 BENCHMARK</small><strong className={backtestData.metrics.benchmarkReturnPct >= 0 ? "positive" : "negative"}>{fixed(backtestData.metrics.benchmarkReturnPct)}%</strong><span>Buy-and-hold reference, cost-adjusted</span></div>
