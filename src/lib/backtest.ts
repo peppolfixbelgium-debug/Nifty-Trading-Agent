@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { UNIVERSE } from "./universe.js";
 import type { Candle } from "./types.js";
 import { assessHistoricalDataset } from "./historical-data-quality.js";
@@ -344,6 +345,55 @@ export async function runHistoricalBacktest(input: {
     completedTrades: fullResult.metrics.tradeCount,
     outOfSampleTrades: outOfSampleResult.metrics.tradeCount,
     reasons: rankingReasons
+  };
+
+  const engineVersion = "daily-single-position-v1";
+  const strategyVersion = "nifty-bullish-breakout-relative-volume-v1";
+  const requestedPeriod = {
+    startDate: startDate.toISOString().slice(0, 10),
+    endDate: endDate.toISOString().slice(0, 10)
+  };
+  const fingerprintInput = JSON.stringify({
+    schemaVersion: 1,
+    engineVersion,
+    strategyVersion,
+    requestedPeriod,
+    parameters: {
+      capitalInr: input.capitalInr,
+      riskPerTradeInr: input.riskPerTradeInr,
+      costBpsPerSide: input.costBpsPerSide
+    },
+    datasets: fetched.map((item) => ({
+      symbol: item.symbol,
+      provider: "Yahoo Finance chart endpoint",
+      interval: "1d",
+      skippedRows: item.skippedRows,
+      providerError: item.error,
+      candles: item.candles.map((candle) => [
+        candle.time,
+        candle.open,
+        candle.high,
+        candle.low,
+        candle.close,
+        candle.volume
+      ])
+    }))
+  });
+  const inputFingerprint = createHash("sha256").update(fingerprintInput).digest("hex");
+  fullResult.runMetadata = {
+    runId: "bt_" + inputFingerprint.slice(0, 20),
+    inputFingerprint,
+    fingerprintAlgorithm: "SHA-256",
+    engineVersion,
+    strategyVersion,
+    requestedYears: years,
+    requestedPeriod,
+    parameters: {
+      capitalInr: input.capitalInr,
+      riskPerTradeInr: input.riskPerTradeInr,
+      costBpsPerSide: input.costBpsPerSide
+    },
+    note: "The fingerprint identifies the parameters and provider-returned candle inputs for this run. It does not persist the dataset; a provider may revise historical data between retrievals."
   };
   return fullResult;
 }
