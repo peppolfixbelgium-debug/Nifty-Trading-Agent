@@ -29,8 +29,8 @@ This repository is currently a market-research and screening application. The ap
 | Phase | Workstream | Status |
 |---|---|---|
 | 0 | Specification, safety boundary and delivery tracking | IN REVIEW — `feature/trading-bot-research-foundation` |
-| 1 | Historical data foundation and data quality | IN DEV — validator is integrated into the daily backtest input in PR #25; snapshots, point-in-time universe and exchange-session calendar still planned |
-| 2 | Research-grade backtest engine | IN DEV — existing baseline needs extension |
+| 1 | Historical data foundation and data quality | IN DEV — structural-validation slice IN TEST (PR #25; CI #142 passed); persistent snapshots, point-in-time universe and exchange-session calendar remain planned |
+| 2 | Research-grade backtest engine | IN DEV — SHA-256 input fingerprint/run metadata implemented in PR #25; persisted datasets, adverse fills, detailed costs and multi-position simulation remain planned |
 | 3 | Strategy and regime research | IN DEV — partial daily equity baseline |
 | 4 | Portfolio accounting and central risk manager | PLANNED |
 | 5 | Paper trading and operational resilience | PLANNED |
@@ -40,19 +40,19 @@ This repository is currently a market-research and screening application. The ap
 ## Current repository evidence
 
 - Default branch: `main`.
-- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 verification run **#142** also completed successfully against head `e0017612` on the feature branch. This does not validate production deployment or make the PR part of `main`.
+- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 verification run **#142** passed against code head `e0017612`; latest documentation/status head `95c10f3` is being checked by CI run #143. This does not validate production deployment or make the PR part of `main`.
 - Draft PR #11: Angel One SmartAPI options data integration; no order placement.
 - Open PR #10: premium market-terminal UI.
 - The previous main status document referenced an older main commit for its deployment check. Verify the exact deployed production SHA separately; do not infer production health from CI alone.
 
 ## Immediate next actions
 
-1. Merge the specification/status foundation after CI review.
-2. Define and test the canonical historical data contract and dataset-quality report.
-3. Expand the backtester with deterministic run metadata, adverse fill assumptions and complete accounting tests.
-4. Add futures/options simulation only when contract-specific historical data is available.
-5. Build a shared portfolio risk manager before the paper execution service.
-6. Keep live broker order placement disabled.
+1. Review PR #25; keep it separate from `main` until reviewed and approved.
+2. Add immutable/versioned historical dataset snapshots and a reliable market-session calendar.
+3. Verify corporate-action treatment and point-in-time universe membership.
+4. Expand the backtester with gap/slippage, liquidity, realistic costs and multi-position portfolio accounting.
+5. Add futures/options simulation only when contract-specific historical data is available.
+6. Build a shared portfolio risk manager before paper execution; keep live broker order placement disabled.
 
 ## Status definitions
 
