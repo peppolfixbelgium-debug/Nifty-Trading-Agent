@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runHistoricalBacktest } from "../src/lib/backtest.js";
+import { runBacktestFromSnapshot } from "../src/lib/backtest-snapshot-replay.js";
 import { expectedNseDailySessions } from "../src/lib/nse-session-calendar.js";
 
 function yahooPayload(symbol: string, startSeconds: number, endSeconds: number): unknown {
@@ -72,6 +73,20 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     assert.equal(nifty.candles[0]?.[5], 100_000);
     assert.equal(snapshot.parameters.capitalInr, 100_000);
     assert.equal(snapshot.parameters.riskPerTradeInr, 1_000);
+
+    const replayed = runBacktestFromSnapshot(snapshot);
+    assert.deepEqual(replayed.metrics, result.metrics);
+    assert.deepEqual(replayed.trades, result.trades);
+    assert.deepEqual(replayed.equityCurve, result.equityCurve);
+    assert.equal(replayed.runMetadata?.inputFingerprint, result.runMetadata?.inputFingerprint);
+    assert.equal(replayed.dataSource, "Archived Yahoo Finance daily candles (unofficial; SHA-256 input verified)");
+
+    const tampered = structuredClone(snapshot);
+    tampered.datasets[0]!.candles[0]![1] += 1;
+    assert.throws(
+      () => runBacktestFromSnapshot(tampered),
+      /snapshot integrity check failed/i
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
