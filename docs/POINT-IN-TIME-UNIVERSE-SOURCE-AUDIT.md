@@ -63,3 +63,21 @@ The code therefore retains the explicit gate:
 ## Re-entry criteria
 
 Reconsider a free source only after its intervals can be independently reconciled against dated NSE constituent files / press releases, its cardinality and subset invariants pass over the entire requested period, symbol renames and corporate actions are versioned, and the backtest can retrieve prices for removed/delisted as well as current constituents. Keep provenance and source versions in the snapshot fingerprint.
+
+
+## Adjacent NSE EOD price pipeline reviewed
+
+The same candidate repository also contains an [NSE EOD cash-market pipeline](https://github.com/aditya-jha/nse-historical-membership/tree/main/nse_eod) that is worth revisiting as a possible free replacement for the current unofficial Yahoo stock-price source.
+
+The pipeline documentation describes the official NSE daily `sec_bhavdata_full_DDMMYYYY.csv` archive endpoint, with OHLC, volume, turnover and trade counts for the cash-market universe (EQ/SME/T2T series), for 1 January 2020 onward. Data is **not committed** to the candidate repository; users must fetch the daily files and build a local Parquet/CSV dataset (the repository estimates roughly half a gigabyte).
+
+The current pipeline is not ready to adopt as-is:
+
+- Its fetch date iterator yields weekdays only. NSE's occasional Saturday/Sunday live sessions are therefore missed unless the downloader is extended using the audited special-session calendar.
+- The normalizer skips malformed rows on `ValueError` / `IndexError` and skips files with an unexpected schema. It reports skipped files but does not produce a durable row-level rejection ledger.
+- Duplicate `symbol/date/series` rows are dropped during consolidation without a conflict report proving that duplicate prices agree.
+- The adjacent PR download includes a corporate-action (`bc`) file, but the documented daily OHLC output remains the raw bhavcopy prices. Corporate-action presence is not equivalent to a split/bonus/de-merger-adjusted backtest series.
+- The daily equity bhavcopy does not supply Nifty index OHLC; a separate index-data source is still needed for a benchmark/regime input.
+- The repository's supported 2020-onward price window is useful for a five-year cash-market history, but does not on its own supply historical index membership or guarantee coverage for all pre-listing/delisted instruments.
+
+This source is a stronger provenance candidate than the current Yahoo chart endpoint because the raw daily files originate from NSE's published exchange archive. However, the current script is a **candidate ingestion pipeline**, not a verified production data adapter. Before integrating it, add weekend special-session fetching, a per-file and per-row validation ledger, conflict-aware duplicate handling, official session coverage reconciliation, corporate-action-adjusted price construction, and an independently sourced index series. Do not let the presence of the NSE endpoint alone unlock strategy ranking.
