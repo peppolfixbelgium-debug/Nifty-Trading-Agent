@@ -381,9 +381,10 @@ export async function runHistoricalBacktest(input: {
     endDate: expectedEndDate
   };
   const fingerprintInput = JSON.stringify({
-    schemaVersion: 2,
+    schemaVersion: 3,
     engineVersion,
     strategyVersion,
+    requestedYears: years,
     dataValidationVersion: "historical-data-quality-v2",
     volumePolicy: { stocks: "required", index: "not-required" },
     requestedPeriod,
