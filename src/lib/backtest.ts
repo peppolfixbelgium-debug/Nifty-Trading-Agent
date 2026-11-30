@@ -375,7 +375,11 @@ export async function runHistoricalBacktest(input: {
         candle.high,
         candle.low,
         candle.close,
-        candle.volume
+        candle.volume === null
+          ? null
+          : Number.isFinite(candle.volume)
+            ? candle.volume
+            : "NON_FINITE_VOLUME"
       ])
     }))
   });
