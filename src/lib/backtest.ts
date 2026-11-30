@@ -460,6 +460,7 @@ export async function runHistoricalBacktest(input: {
       snapshotId: "snap_" + inputFingerprint.slice(0, 20),
       inputFingerprint,
       createdAt: new Date().toISOString(),
+      retrievedAt,
       engineVersion,
       dataValidationVersion: "historical-data-quality-v2",
       strategyVersion,
