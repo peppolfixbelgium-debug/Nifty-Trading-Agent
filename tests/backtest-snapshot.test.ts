@@ -54,6 +54,7 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     assert.equal(snapshot.formatVersion, 1);
     assert.equal(snapshot.requestedYears, 3);
     assert.equal(snapshot.inputFingerprint.length, 64);
+    assert.equal(snapshot.snapshotChecksum.length, 64);
     assert.ok(Number.isFinite(Date.parse(snapshot.retrievedAt)));
     assert.equal(snapshot.inputFingerprint, result.runMetadata?.inputFingerprint);
     assert.equal(snapshot.snapshotId, "snap_" + result.runMetadata?.inputFingerprint.slice(0, 20));
@@ -99,7 +100,7 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     tampered.datasets[0]!.candles[0]![1] += 1;
     assert.throws(
       () => runBacktestFromSnapshot(tampered),
-      /snapshot integrity check failed/i
+      /snapshot input fingerprint verification failed/i
     );
 
     const changedHorizon = structuredClone(snapshot);
@@ -113,7 +114,7 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     changedQualityStatus.datasets[1]!.qualityStatus = "PASS";
     assert.throws(
       () => runBacktestFromSnapshot(changedQualityStatus),
-      /data-quality status does not match/i
+      /snapshot input fingerprint verification failed/i
     );
 
     const changedRetrievalTime = structuredClone(snapshot);
