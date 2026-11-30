@@ -129,7 +129,7 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     changedChecksum.snapshotChecksum = "0".repeat(64);
     assert.throws(
       () => runBacktestFromSnapshot(changedChecksum),
-      /snapshot archive checksum verification failed/i
+      /snapshot ID does not match its archived capture metadata/i
     );
 
     const changedCalendar = structuredClone(snapshot);
