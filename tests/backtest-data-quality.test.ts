@@ -146,3 +146,38 @@ test("backtest reports malformed provider rows excluded before simulation", asyn
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("backtest fails a symbol with malformed volume rather than treating it as valid liquidity data", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input: RequestInfo | URL): Promise<Response> => {
+    const url = new URL(input.toString());
+    const symbol = decodeURIComponent(url.pathname.split("/").at(-1) ?? "");
+    const payload = yahooPayload(symbol) as {
+      chart: { result: Array<{ indicators: { quote: Array<{ volume: number[] }> } }> };
+    };
+    if (symbol === "SBIN.NS") {
+      payload.chart.result[0]!.indicators.quote[0]!.volume[5] = -1;
+    }
+    return new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  };
+
+  try {
+    const result = await runHistoricalBacktest({
+      years: 3,
+      capitalInr: 100_000,
+      riskPerTradeInr: 1_000,
+      costBpsPerSide: 15
+    });
+    const sbin = result.dataQuality?.datasets.find((item) => item.instrumentId === "SBIN.NS");
+    assert.ok(sbin);
+    assert.equal(sbin.status, "FAIL");
+    assert.equal(sbin.invalidVolumeCount, 1);
+    assert.ok(result.warnings.some((warning) => warning.includes("SBIN.NS") && warning.includes("excluded")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
