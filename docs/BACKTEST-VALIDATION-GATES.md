@@ -86,3 +86,12 @@ The application stores the opt-in archive in browser IndexedDB only: the latest 
 The snapshot is an archive of the **parsed simulator inputs**, not the raw Yahoo response. Provider rows skipped before parsing are represented by counts, not copied raw records. The Local archive UI can replay a snapshot already stored in this browser through the same deterministic simulator. The replay endpoint validates the snapshot format/version, source/calendar, candle structure, recorded data-quality status and SHA-256 input fingerprint before recomputing the result without a market-data fetch. It does not place orders. The UI now also accepts exported JSON snapshots (up to 4 MB) from another browser/device, validates and replays them, then optionally stores them in the current browser archive. Snapshot schema migration, corporate-action reconciliation and point-in-time universe membership remain open gates.
 
 An archived input set does not upgrade the trust level of its source. Yahoo Finance remains unofficial in this implementation, price adjustment remains unknown, and the snapshot cannot prove official-source accuracy or correct historical corporate-action treatment.
+
+
+## Point-in-time universe gate
+
+The current equity backtester uses a fixed present-day 25-stock screening list over the requested historical window. It does not reconstruct historical index constituents, delisted stocks or date-specific membership changes. This creates survivorship-bias risk and can overstate historical strategy quality.
+
+Accordingly, stock backtest coverage now records an explicit point-in-time-universe blocker and **ranking eligibility is forced false**, even when candle structure, calendar coverage and trade-count checks otherwise pass. The stock opportunity scanner marks stock-containing scans as LIMITED, labels candidate ordering as exploratory and carries a per-candidate survivorship-bias caveat. Index-only scans are not blocked by this specific stock-membership limitation.
+
+This is a deliberate research gate, not a simulator failure. Restore ranking eligibility only after integrating a dated, auditable historical constituent/security-master source with delisted names and membership effective dates.
