@@ -8,6 +8,7 @@ import {
 import { simulateBacktest, type BacktestResponse, type BacktestStock } from "./backtest-engine.js";
 import type { Candle } from "./types.js";
 import type { BacktestDataSnapshot, SnapshotCandle } from "./backtest-snapshot.js";
+import { UNIVERSE } from "./universe.js";
 
 const ENGINE_VERSION = "daily-single-position-v2";
 const DATA_VALIDATION_VERSION = "historical-data-quality-v2";
@@ -98,8 +99,9 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
     typeof raw.snapshotId !== "string" ||
     raw.snapshotId !== "snap_" + raw.inputFingerprint.slice(0, 20)
   ) fail("Snapshot ID does not match its SHA-256 fingerprint.");
-  if (!Array.isArray(raw.datasets) || raw.datasets.length < 2) {
-    fail("Snapshot must contain the Nifty index and at least one requested stock dataset.");
+  const expectedInstrumentList = ["^NSEI", ...UNIVERSE.map((item) => item.symbol)];
+  if (!Array.isArray(raw.datasets) || raw.datasets.length !== expectedInstrumentList.length) {
+    fail("Snapshot must contain the complete supported historical universe: Nifty index plus the current 25-stock screening list.");
   }
   if (raw.datasetCount !== raw.datasets.length) fail("Snapshot dataset count does not match its contents.");
 
@@ -113,6 +115,14 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
       ids.has(dataset.instrumentId)
     ) fail("Snapshot contains a missing or duplicate instrument identifier.");
     ids.add(dataset.instrumentId);
+    const expectedInstrument = expectedInstrumentList[datasetIndex];
+    const expectedName = datasetIndex === 0 ? "Nifty 50" : UNIVERSE[datasetIndex - 1]?.name;
+    if (dataset.instrumentId !== expectedInstrument || dataset.instrumentName !== expectedName) {
+      fail("Snapshot instrument identity or order does not match the supported historical universe.");
+    }
+    if (dataset.candles.length > 2_000) {
+      fail("Snapshot exceeds the maximum 2,000 daily candles per instrument.");
+    }
     if (
       dataset.qualityStatus !== "PASS" &&
       dataset.qualityStatus !== "LIMITED" &&
@@ -327,7 +337,13 @@ export function runBacktestFromSnapshot(rawSnapshot: unknown): BacktestResponse 
     }
   };
 
+  const pointInTimeUniverseAvailable = false;
   const coverageReasons: string[] = [];
+  if (!pointInTimeUniverseAvailable) {
+    coverageReasons.push(
+      "Point-in-time stock-universe membership is unavailable. The current fixed 25-stock screening list is applied retrospectively, which can create survivorship bias; strategy ranking is blocked."
+    );
+  }
   if (!marketHistoryComplete) {
     coverageReasons.push(
       `Nifty history does not cover the requested ${snapshot.requestedYears}-year window: requested ${expectedStartDate} to ${expectedEndDate}, received ${marketFirstDate} to ${marketLastDate}.`
@@ -365,7 +381,8 @@ export function runBacktestFromSnapshot(rawSnapshot: unknown): BacktestResponse 
   if (outOfSampleResult.metrics.tradeCount < 10) {
     rankingReasons.push(`Only ${outOfSampleResult.metrics.tradeCount} holdout trade(s); at least 10 are required for a minimally informative out-of-sample check.`);
   }
-  const coveragePassed = marketHistoryComplete &&
+  const coveragePassed = pointInTimeUniverseAvailable &&
+    marketHistoryComplete &&
     marketSessionCoverage.status === "PASS" &&
     fullWindowStocks.length === stocks.length &&
     warnings.length === 0 &&
