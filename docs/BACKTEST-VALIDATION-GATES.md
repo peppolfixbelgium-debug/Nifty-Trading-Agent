@@ -108,3 +108,6 @@ This parser is not yet connected to a market-data fetcher or the backtest engine
 
 
 A companion `src/lib/nse-bhavcopy-archive.ts` aggregates per-file parser reports and checks that every scheduled session in the requested period has exactly one file. It uses the bundled NSE calendar, so special weekend live sessions are required while ordinary weekend files are flagged as unexpected. Missing sessions, unexpected dates, duplicate file dates, parser failures and unsupported calendar ranges prevent a PASS. This audits a supplied set of parsed files; it does not fetch files or prove that the underlying archive itself is complete.
+
+
+The multi-file archive auditor separates `sessionFileStatus` from `universeCoverageStatus`. A full archive result cannot be PASS unless every scheduled exchange session has exactly one clean file **and** an authoritative, valid, unique expected-symbol set has been supplied for every session with exact row-symbol equality. When no such symbol reference is supplied, the session-file result may PASS but the overall archive result remains LIMITED / `NOT_ASSESSED` for universe coverage. This prevents a one-row-per-day fixture or a structurally valid but truncated file from being called a complete market archive.
