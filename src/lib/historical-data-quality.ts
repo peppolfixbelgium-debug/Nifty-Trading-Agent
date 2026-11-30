@@ -14,6 +14,7 @@ export type HistoricalDataMetadata = {
   priceAdjustment: PriceAdjustmentStatus;
   snapshotId?: string | null;
   providerError?: string | null;
+  providerSkippedRows?: number;
 };
 
 export type HistoricalDataset = {
@@ -34,7 +35,8 @@ export type DataQualityIssue = {
     | "UNADJUSTED_PRICES"
     | "UNKNOWN_ADJUSTMENT"
     | "INCOMPLETE_METADATA"
-    | "PROVIDER_ERROR";
+    | "PROVIDER_ERROR"
+    | "PROVIDER_ROWS_SKIPPED";
   severity: "ERROR" | "WARNING";
   message: string;
 };
@@ -49,6 +51,7 @@ export type HistoricalDataQualityReport = {
   priceAdjustment: PriceAdjustmentStatus;
   retrievedAt: string;
   snapshotId: string | null;
+  providerSkippedRows: number;
   candleCount: number;
   validCandleCount: number;
   duplicateTimestampCount: number;
@@ -183,6 +186,17 @@ export function assessHistoricalDataset(
     });
   }
 
+  const providerSkippedRows = Number.isInteger(metadata.providerSkippedRows) && (metadata.providerSkippedRows ?? 0) > 0
+    ? metadata.providerSkippedRows as number
+    : 0;
+  if (providerSkippedRows > 0) {
+    issues.push({
+      code: "PROVIDER_ROWS_SKIPPED",
+      severity: "WARNING",
+      message: `${providerSkippedRows} malformed or incomplete provider row(s) were excluded before simulation; inspect source coverage and gaps.`
+    });
+  }
+
   if (metadata.providerError) {
     issues.push({
       code: "PROVIDER_ERROR",
@@ -242,6 +256,7 @@ export function assessHistoricalDataset(
     priceAdjustment: metadata.priceAdjustment,
     retrievedAt: metadata.retrievedAt,
     snapshotId: metadata.snapshotId ?? null,
+    providerSkippedRows,
     candleCount: candles.length,
     validCandleCount,
     duplicateTimestampCount,
