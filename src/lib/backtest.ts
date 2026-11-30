@@ -473,12 +473,17 @@ export async function runHistoricalBacktest(input: {
       ] as BacktestDataSnapshot["datasets"][number]["candles"][number])
     }));
     const candleCount = snapshotDatasets.reduce((total, dataset) => total + dataset.candleCount, 0);
+    const snapshotCreatedAt = new Date().toISOString();
+    const snapshotId = "snap_" + createHash("sha256")
+      .update(JSON.stringify({ inputFingerprint, createdAt: snapshotCreatedAt, retrievedAt }))
+      .digest("hex")
+      .slice(0, 20);
     fullResult.dataSnapshot = {
       format: "nifty-trading-agent/backtest-input-snapshot",
       formatVersion: 1,
-      snapshotId: "snap_" + inputFingerprint.slice(0, 20),
+      snapshotId,
       inputFingerprint,
-      createdAt: new Date().toISOString(),
+      createdAt: snapshotCreatedAt,
       retrievedAt,
       engineVersion,
       dataValidationVersion: "historical-data-quality-v2",
