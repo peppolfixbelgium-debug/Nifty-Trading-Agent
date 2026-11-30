@@ -304,7 +304,13 @@ export async function runHistoricalBacktest(input: {
     }
   };
 
+  const pointInTimeUniverseAvailable = false;
   const coverageReasons: string[] = [];
+  if (!pointInTimeUniverseAvailable) {
+    coverageReasons.push(
+      "Point-in-time stock-universe membership is unavailable. The current fixed 25-stock screening list is applied retrospectively, which can create survivorship bias; strategy ranking is blocked."
+    );
+  }
   if (!marketHistoryComplete) {
     coverageReasons.push(
       `Nifty history does not cover the requested ${years}-year window: requested ${expectedStartDate} to ${expectedEndDate}, received ${marketFirstDate} to ${marketLastDate}.`
@@ -342,7 +348,8 @@ export async function runHistoricalBacktest(input: {
   if (outOfSampleResult.metrics.tradeCount < 10) {
     rankingReasons.push(`Only ${outOfSampleResult.metrics.tradeCount} holdout trade(s); at least 10 are required for a minimally informative out-of-sample check.`);
   }
-  const coveragePassed = marketHistoryComplete &&
+  const coveragePassed = pointInTimeUniverseAvailable &&
+    marketHistoryComplete &&
     marketSessionCoverage.status === "PASS" &&
     fullWindowStocks.length === stocks.length &&
     warnings.length === 0 &&
