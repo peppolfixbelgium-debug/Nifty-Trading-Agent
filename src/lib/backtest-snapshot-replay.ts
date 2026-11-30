@@ -120,9 +120,6 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
     if (dataset.instrumentId !== expectedInstrument || dataset.instrumentName !== expectedName) {
       fail("Snapshot instrument identity or order does not match the supported historical universe.");
     }
-    if (dataset.candles.length > 2_000) {
-      fail("Snapshot exceeds the maximum 2,000 daily candles per instrument.");
-    }
     if (
       dataset.qualityStatus !== "PASS" &&
       dataset.qualityStatus !== "LIMITED" &&
@@ -137,6 +134,9 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
     }
     if (!Array.isArray(dataset.candles) || dataset.candleCount !== dataset.candles.length) {
       fail("Snapshot candle count does not match the stored candle tuples.");
+    if (dataset.candles.length > 2_000) {
+      fail("Snapshot exceeds the maximum 2,000 daily candles per instrument.");
+    }
     }
     for (const tuple of dataset.candles) {
       if (!Array.isArray(tuple) || tuple.length !== 6) fail("Snapshot contains a malformed candle tuple.");
