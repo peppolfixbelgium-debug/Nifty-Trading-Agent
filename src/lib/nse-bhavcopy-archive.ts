@@ -155,7 +155,7 @@ export function auditNseBhavcopyArchive(
       message: "Bhavcopy file for " + date + " contains rejected rows or duplicate records."
     });
   }
-  if (expectedSymbolsByDate && universeCoverageStatus === "NOT_ASSESSED") {
+  if (universeCoverageStatus === "NOT_ASSESSED") {
     issues.push({
       code: "UNIVERSE_EXPECTATIONS_INCOMPLETE",
       date: null,
