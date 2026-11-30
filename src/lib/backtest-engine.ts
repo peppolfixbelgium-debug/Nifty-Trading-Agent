@@ -1,6 +1,7 @@
 import { averageTrueRange, averageVolume, movingAverage, relativeStrengthIndex } from "./indicators.js";
 import type { Candle, MarketRegime } from "./types.js";
 import type { HistoricalDataQualityReport } from "./historical-data-quality.js";
+import type { BacktestDataSnapshot } from "./backtest-snapshot.js";
 
 export type BacktestStock = {
   symbol: string;
@@ -126,6 +127,7 @@ export type BacktestResponse = {
     reasons: string[];
     datasets: HistoricalDataQualityReport[];
   };
+  dataSnapshot?: BacktestDataSnapshot;
   rankingEligibility?: {
     eligible: boolean;
     minimumTrades: number;
