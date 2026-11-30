@@ -4,14 +4,14 @@ export type SnapshotCandle = [
   high: number,
   low: number,
   close: number,
-  volume: number | null | "NON_FINITE"
+  volume: number | null | "NON_FINITE_VOLUME"
 ];
 
 export type BacktestDataSnapshot = {
   format: "nifty-trading-agent/backtest-input-snapshot";
   formatVersion: 1;
   snapshotId: string;
-  contentFingerprint: string;
+  inputFingerprint: string;
   createdAt: string;
   engineVersion: string;
   dataValidationVersion: string;
