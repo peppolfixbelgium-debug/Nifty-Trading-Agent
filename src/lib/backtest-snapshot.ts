@@ -13,6 +13,7 @@ export type BacktestDataSnapshot = {
   snapshotId: string;
   inputFingerprint: string;
   createdAt: string;
+  retrievedAt: string;
   engineVersion: string;
   dataValidationVersion: string;
   strategyVersion: string;
