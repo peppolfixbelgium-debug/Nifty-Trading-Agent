@@ -77,17 +77,22 @@ export function auditNseBhavcopyArchive(
   const missingSymbolsByDate: Array<{ date: string; symbols: string[] }> = [];
   const unexpectedSymbolsByDate: Array<{ date: string; symbols: string[] }> = [];
   let universeCoverageStatus: "PASS" | "NOT_ASSESSED" | "FAIL" = "NOT_ASSESSED";
-  if (expectedSymbolsByDate) {
-    const expectedDatesComplete = expectedSessions.every((date) =>
-      Array.isArray(expectedSymbolsByDate[date]) && expectedSymbolsByDate[date]!.length > 0
-    );
-    if (!expectedDatesComplete) {
-      universeCoverageStatus = "NOT_ASSESSED";
-    } else {
+  const normalizedExpectedSymbols = new Map<string, string[]>();
+  if (expectedSymbolsByDate && sessionCoverage.supported && expectedSessions.length > 0) {
+    const expectedDatesComplete = expectedSessions.every((date) => {
+      const provided = expectedSymbolsByDate[date];
+      if (!Array.isArray(provided) || provided.length === 0) return false;
+      const normalized = provided.map((symbol) => typeof symbol === "string" ? symbol.trim().toUpperCase() : "");
+      if (normalized.some((symbol) => !/^[A-Z0-9&.\\-]+$/.test(symbol))) return false;
+      if (new Set(normalized).size !== normalized.length) return false;
+      normalizedExpectedSymbols.set(date, normalized);
+      return true;
+    });
+    if (expectedDatesComplete) {
       universeCoverageStatus = "PASS";
       for (const date of expectedSessions) {
         const file = files.find((item) => item.fileDate === date);
-        const expected = new Set(expectedSymbolsByDate[date]!.map((symbol) => symbol.trim().toUpperCase()).filter(Boolean));
+        const expected = new Set(normalizedExpectedSymbols.get(date) ?? []);
         const actual = new Set((file?.rows ?? []).map((row) => row.symbol));
         const missing = [...expected].filter((symbol) => !actual.has(symbol)).sort();
         const unexpected = [...actual].filter((symbol) => !expected.has(symbol)).sort();
@@ -154,7 +159,7 @@ export function auditNseBhavcopyArchive(
     issues.push({
       code: "UNIVERSE_EXPECTATIONS_INCOMPLETE",
       date: null,
-      message: "No non-empty authoritative expected-symbol list was supplied for every scheduled session; full row-universe coverage remains unverified."
+      message: "A complete, unique and valid expected-symbol list was not supplied for every supported scheduled session; full row-universe coverage remains unverified."
     });
   }
   for (const item of missingSymbolsByDate) {
