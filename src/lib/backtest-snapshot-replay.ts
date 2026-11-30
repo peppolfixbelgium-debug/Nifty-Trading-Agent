@@ -66,8 +66,11 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
     source.priceAdjustment !== "unknown" ||
     source.calendarVersion !== NSE_CM_CALENDAR_VERSION
   ) fail("Snapshot source or NSE calendar version is not supported by this replay engine.");
-  if (!isRecord(period) || !isIsoDate(period.startDate) || !isIsoDate(period.endDate) || period.startDate > period.endDate) {
-    fail("Snapshot requested date range is invalid.");
+  if (!isRecord(period)) fail("Snapshot requested date range is missing or malformed.");
+  if (!isIsoDate(period.startDate)) fail("Snapshot requested start date is invalid: " + String(period.startDate));
+  if (!isIsoDate(period.endDate)) fail("Snapshot requested end date is invalid: " + String(period.endDate));
+  if (period.startDate > period.endDate) {
+    fail("Snapshot requested start date is after its end date: " + period.startDate + " > " + period.endDate);
   }
   if (
     raw.requestedYears !== 3 && raw.requestedYears !== 5
