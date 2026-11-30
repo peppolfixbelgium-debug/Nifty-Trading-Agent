@@ -85,6 +85,15 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     assert.deepEqual(replayed.equityCurve, result.equityCurve);
     assert.equal(replayed.runMetadata?.inputFingerprint, result.runMetadata?.inputFingerprint);
     assert.equal(replayed.dataSource, "Archived Yahoo Finance daily candles (unofficial; SHA-256 input verified)");
+    assert.equal(replayed.rankingEligibility?.eligible, false);
+    assert.ok(replayed.rankingEligibility?.reasons.some((reason) => /point-in-time stock-universe membership/i.test(reason)));
+
+    const unsupportedUniverse = structuredClone(snapshot);
+    unsupportedUniverse.datasets[1]!.instrumentId = "FAKE.NS";
+    assert.throws(
+      () => runBacktestFromSnapshot(unsupportedUniverse),
+      /supported historical universe/i
+    );
 
     const tampered = structuredClone(snapshot);
     tampered.datasets[0]!.candles[0]![1] += 1;
