@@ -409,7 +409,7 @@ export async function runHistoricalBacktest(input: {
           : Number.isFinite(candle.volume)
             ? candle.volume
             : "NON_FINITE_VOLUME"
-      ])
+      ] as BacktestDataSnapshot["datasets"][number]["candles"][number])
     }))
   });
   const inputFingerprint = createHash("sha256").update(fingerprintInput).digest("hex");
