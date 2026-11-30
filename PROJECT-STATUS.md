@@ -13,7 +13,7 @@ This repository is currently a market-research and screening application. The ap
 | Research UI, scanner and charts | READY for internal research | Present in main; data providers and outputs still require source-quality caveats |
 | Existing daily opportunity strategies | IN DEV | Four strategy families exist; currently daily timeframe; complete cross-horizon validation remains |
 | Existing historical backtester | IN DEV | Daily, long-only baseline with one open position, next-session entry, stop/target logic, cost estimate, equity curve and accounting reconciliation; extend and validate |
-| Historical data integrity | IN DEV / GAP | Structural validator is now wired into the daily Yahoo backtest input in PR #25, with per-instrument reports and integration tests. Reproducible snapshots, corporate-action reconciliation and exchange-session coverage remain open. Yahoo Finance remains unofficial research data |
+| Historical data integrity | IN DEV / GAP | Structural validator is now wired into the daily Yahoo backtest input in PR #25, with per-instrument source/adjustment reports, malformed-row counts and integration tests. Reproducible snapshots, corporate-action reconciliation and exchange-session coverage remain open. Yahoo Finance remains unofficial research data |
 | Angel One options market data | IN DEV — DRAFT PR #11 | Existing branch work covers options chain/quotes/Greeks/history; not merged into main and does not place orders |
 | Premium terminal UI | IN REVIEW — PR #10 | Existing open UI PR; keep separate from trading safety work |
 | Futures simulation | PLANNED | Requires real contract history, expiry, lot-size, margin and rollover modelling |
