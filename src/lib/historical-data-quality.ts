@@ -13,6 +13,7 @@ export type HistoricalDataMetadata = {
   retrievedAt: string;
   priceAdjustment: PriceAdjustmentStatus;
   snapshotId?: string | null;
+  providerError?: string | null;
 };
 
 export type HistoricalDataset = {
@@ -32,7 +33,8 @@ export type DataQualityIssue = {
     | "UNVERIFIED_SOURCE"
     | "UNADJUSTED_PRICES"
     | "UNKNOWN_ADJUSTMENT"
-    | "INCOMPLETE_METADATA";
+    | "INCOMPLETE_METADATA"
+    | "PROVIDER_ERROR";
   severity: "ERROR" | "WARNING";
   message: string;
 };
@@ -42,6 +44,11 @@ export type HistoricalDataQualityReport = {
   provider: string;
   instrumentId: string;
   interval: string;
+  sourceKind: HistoricalSourceKind;
+  exchange: HistoricalDataMetadata["exchange"];
+  priceAdjustment: PriceAdjustmentStatus;
+  retrievedAt: string;
+  snapshotId: string | null;
   candleCount: number;
   validCandleCount: number;
   duplicateTimestampCount: number;
@@ -176,6 +183,14 @@ export function assessHistoricalDataset(
     });
   }
 
+  if (metadata.providerError) {
+    issues.push({
+      code: "PROVIDER_ERROR",
+      severity: "ERROR",
+      message: metadata.providerError
+    });
+  }
+
   const metadataComplete =
     hasText(metadata.provider) &&
     hasText(metadata.instrumentId) &&
@@ -222,6 +237,11 @@ export function assessHistoricalDataset(
     provider: metadata.provider,
     instrumentId: metadata.instrumentId,
     interval: metadata.interval,
+    sourceKind: metadata.sourceKind,
+    exchange: metadata.exchange,
+    priceAdjustment: metadata.priceAdjustment,
+    retrievedAt: metadata.retrievedAt,
+    snapshotId: metadata.snapshotId ?? null,
     candleCount: candles.length,
     validCandleCount,
     duplicateTimestampCount,
