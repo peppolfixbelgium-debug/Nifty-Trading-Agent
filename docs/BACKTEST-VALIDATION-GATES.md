@@ -70,3 +70,8 @@ A PASS is limited to the tested data, strategy, instruments, timeframe and assum
 ## Volume-dependent strategy input gate
 
 For any strategy whose signal depends on relative volume, every stock candle in the evaluated history must contain a finite, non-negative volume observation. A missing stock volume value fails that instrument for the run; it must not be silently treated as a valid candle or simply cause the affected signal to disappear. Index volume may remain null when it is not used by the strategy or regime calculation. This requirement is distinct from malformed provider rows that were excluded during parsing, which are counted and surfaced as a separate warning.
+
+
+## Exchange calendar amendment handling
+
+A year-specific holiday circular is not sufficient by itself. Subsequent exchange notices can add weekday holidays, weekend live sessions, special sessions or extraordinary closures. The bundled calendar must record the exact circular sources and regression-test amended dates. A scheduled-session calendar does not establish intraday session boundaries or prove that a vendor's daily candle represents the correct session close. Until those semantics are verified, report the limitation and do not treat calendar PASS as source-data certification.
