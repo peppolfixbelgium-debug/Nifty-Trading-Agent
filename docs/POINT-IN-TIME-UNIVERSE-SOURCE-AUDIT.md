@@ -81,3 +81,10 @@ The current pipeline is not ready to adopt as-is:
 - The repository's supported 2020-onward price window is useful for a five-year cash-market history, but does not on its own supply historical index membership or guarantee coverage for all pre-listing/delisted instruments.
 
 This source is a stronger provenance candidate than the current Yahoo chart endpoint because the raw daily files originate from NSE's published exchange archive. However, the current script is a **candidate ingestion pipeline**, not a verified production data adapter. Before integrating it, add weekend special-session fetching, a per-file and per-row validation ledger, conflict-aware duplicate handling, official session coverage reconciliation, corporate-action-adjusted price construction, and an independently sourced index series. Do not let the presence of the NSE endpoint alone unlock strategy ranking.
+
+
+## Parser foundation added to this application
+
+The feature branch now includes `src/lib/nse-bhavcopy.ts`, a dependency-free TypeScript parser for NSE's `sec_bhavdata_full` cash-market CSV schema. It validates the required columns, expected session date, supported series, finite and internally consistent OHLC values, non-negative integer volume/trade counts, turnover conversion from lacs to rupees and optional delivery fields. It reports rejected and ignored rows, detects identical duplicates and fails the affected key on conflicting duplicate prices.
+
+Regression coverage is in `tests/nse-bhavcopy.test.ts`. This parser is **not yet a downloader, persistent dataset store or backtest provider**. It has not yet been run against the full multi-year NSE archive. It is an ingestion building block only; the EOD source's weekend fetch coverage, archive completeness, row-level reconciliation, adjusted-price generation and benchmark-index source remain open.
