@@ -13,7 +13,7 @@ This repository is currently a market-research and screening application. The ap
 | Research UI, scanner and charts | READY for internal research | Present in main; data providers and outputs still require source-quality caveats |
 | Existing daily opportunity strategies | IN DEV | Four strategy families exist; currently daily timeframe; complete cross-horizon validation remains |
 | Existing historical backtester | IN DEV | Daily, long-only baseline with one open position, next-session entry, stop/target logic, cost estimate, equity curve and accounting reconciliation; extend and validate |
-| Historical data integrity | IN DEV / GAP | New structural candle validator is in PR #25; source-aware ingestion, snapshots, corporate-action handling and exchange-session coverage remain open. Yahoo Finance remains unofficial research data |
+| Historical data integrity | IN DEV / GAP | Structural validator is now wired into the daily Yahoo backtest input in PR #25, with per-instrument reports and integration tests. Reproducible snapshots, corporate-action reconciliation and exchange-session coverage remain open. Yahoo Finance remains unofficial research data |
 | Angel One options market data | IN DEV — DRAFT PR #11 | Existing branch work covers options chain/quotes/Greeks/history; not merged into main and does not place orders |
 | Premium terminal UI | IN REVIEW — PR #10 | Existing open UI PR; keep separate from trading safety work |
 | Futures simulation | PLANNED | Requires real contract history, expiry, lot-size, margin and rollover modelling |
@@ -29,7 +29,7 @@ This repository is currently a market-research and screening application. The ap
 | Phase | Workstream | Status |
 |---|---|---|
 | 0 | Specification, safety boundary and delivery tracking | IN REVIEW — `feature/trading-bot-research-foundation` |
-| 1 | Historical data foundation and data quality | IN DEV — structural validator in PR #25; ingestion and point-in-time datasets still planned |
+| 1 | Historical data foundation and data quality | IN DEV — validator is integrated into the daily backtest input in PR #25; snapshots, point-in-time universe and exchange-session calendar still planned |
 | 2 | Research-grade backtest engine | IN DEV — existing baseline needs extension |
 | 3 | Strategy and regime research | IN DEV — partial daily equity baseline |
 | 4 | Portfolio accounting and central risk manager | PLANNED |
