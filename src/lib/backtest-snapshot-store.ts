@@ -40,6 +40,54 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+export type BacktestSnapshotSummary = {
+  snapshotId: string;
+  createdAt: string;
+  byteLength: number;
+  datasetCount: number;
+  candleCount: number;
+};
+
+export async function listBacktestSnapshots(): Promise<BacktestSnapshotSummary[]> {
+  const database = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).getAll() as IDBRequest<StoredSnapshot[]>;
+      request.onsuccess = () => {
+        resolve([...request.result]
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map((record) => ({
+            snapshotId: record.snapshotId,
+            createdAt: record.createdAt,
+            byteLength: record.byteLength,
+            datasetCount: record.snapshot.datasetCount,
+            candleCount: record.snapshot.candleCount
+          })));
+      };
+      request.onerror = () => reject(request.error ?? new Error("Could not read the local backtest archive."));
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not read the local backtest archive."));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+export async function loadBacktestSnapshot(snapshotId: string): Promise<BacktestDataSnapshot | null> {
+  const database = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).get(snapshotId) as IDBRequest<StoredSnapshot | undefined>;
+      request.onsuccess = () => resolve(request.result?.snapshot ?? null);
+      request.onerror = () => reject(request.error ?? new Error("Could not open the saved backtest snapshot."));
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not open the saved backtest snapshot."));
+    });
+  } finally {
+    database.close();
+  }
+}
+
 export async function saveBacktestSnapshot(snapshot: BacktestDataSnapshot): Promise<BacktestSnapshotReceipt> {
   const serialized = JSON.stringify(snapshot);
   const byteLength = new Blob([serialized], { type: "application/json" }).size;
