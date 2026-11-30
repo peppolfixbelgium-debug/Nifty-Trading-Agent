@@ -192,3 +192,6 @@ A strict CSV parser for NSE `sec_bhavdata_full` rows is available in `src/lib/ns
 
 
 A companion archive auditor (`src/lib/nse-bhavcopy-archive.ts`) checks one file per scheduled NSE trading session and reports missing, unexpected or duplicate session files. It does not download the archive or feed the backtester yet.
+
+
+The NSE archive auditor does not treat session-file completeness as full-market completeness. Without a complete authoritative expected-symbol list for every session, the session-file result may pass but the overall archive remains LIMITED. Exact per-date security-set reconciliation is required for a full PASS.
