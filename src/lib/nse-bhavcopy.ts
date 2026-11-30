@@ -270,10 +270,18 @@ export function parseNseBhavcopy(
     return result;
   }
 
+  const duplicateHeaders = header.filter((value, index) => header.indexOf(value) !== index);
+  if (duplicateHeaders.length > 0) {
+    result.issues.push({
+      code: "INVALID_HEADER",
+      lineNumber: 1,
+      message: "Duplicate NSE bhavcopy columns: " + [...new Set(duplicateHeaders)].join(", ") + ".",
+      severity: "ERROR"
+    });
+    return result;
+  }
   const columns = new Map<string, number>();
-  header.forEach((value, index) => {
-    if (!columns.has(value)) columns.set(value, index);
-  });
+  header.forEach((value, index) => columns.set(value, index));
   const missing = REQUIRED_COLUMNS.filter((name) => !columns.has(name));
   if (missing.length > 0) {
     result.issues.push({
@@ -304,6 +312,17 @@ export function parseNseBhavcopy(
         code: "INVALID_CSV",
         lineNumber,
         message: error instanceof Error ? error.message : "Could not parse CSV row.",
+        severity: "WARNING"
+      });
+      continue;
+    }
+
+    if (fields.length !== header.length) {
+      result.rejectedRowCount += 1;
+      result.issues.push({
+        code: "INVALID_ROW",
+        lineNumber,
+        message: "CSV row has " + fields.length + " columns; expected " + header.length + ".",
         severity: "WARNING"
       });
       continue;
