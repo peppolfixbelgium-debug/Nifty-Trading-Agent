@@ -757,7 +757,7 @@ function App() {
             <div className="recommended-heading">
               <div>
                 <div className="section-kicker">SHORTLIST / CURRENT SETUP + VALIDATION</div>
-                <h3 id="recommended-title">Recommended setups to review</h3>
+                <h3 id="recommended-title">{opportunityData.config.universe === "indices" ? "Recommended setups to review" : "Exploratory setups to review"}</h3>
                 <p>Separate from the full ranking. A candidate appears only with an active daily signal, positive validation expectancy and validation profit factor of at least 1.0. Candidates stay in validation-rank order; the final-test result is shown but does not decide which setups appear.</p>
               </div>
               <span className="recommended-count">{recommendedCandidates.length} / 5</span>
@@ -796,10 +796,10 @@ function App() {
                 </div>}
           </section>
           <div className="opportunity-results-heading">
-            <div><strong>Ranked research candidates</strong><span>Sorted only by validation expectancy in R per trade. Final test is for confirmation, not ranking.</span></div>
+            <div><strong>{opportunityData.config.universe === "indices" ? "Research candidates" : "Exploratory research candidates"}</strong><span>{opportunityData.config.universe === "indices" ? "Sorted by validation expectancy in R per trade. Final test is for confirmation, not ranking." : "Order is exploratory only; the fixed current stock universe is not historically reconstructed. Final test is for confirmation, not ranking."}</span></div>
 
           </div>
-          <div className="opportunity-mobile-list" aria-label="Ranked research candidates for mobile">
+          <div className="opportunity-mobile-list" aria-label={opportunityData.config.universe === "indices" ? "Research candidates for mobile" : "Exploratory research candidates for mobile"}>
             {opportunityData.candidates.map((candidate) => <article className="opportunity-mobile-card" key={`mobile-${candidate.symbol}-${candidate.strategy}-${candidate.direction}`}>
               <div className="opportunity-mobile-card-head">
                 <span className="candidate-rank">#{candidate.rank}</span>
