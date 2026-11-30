@@ -76,8 +76,8 @@ test("historical backtest rejects Nifty history that fails structural checks", a
       chart: { result: Array<{ timestamp: number[]; indicators: { quote: Array<{ high: number[] }> } }> };
     };
     if (symbol === "^NSEI") {
-      // A structurally invalid high must not silently become backtest input.
-      payload.chart.result[0]!.indicators.quote[0]!.high[0] = 1;
+      // A duplicate timestamp must fail validation rather than be silently deduplicated.
+      payload.chart.result[0]!.timestamp[1] = payload.chart.result[0]!.timestamp[0]!;
     }
     return new Response(JSON.stringify(payload), {
       status: 200,
