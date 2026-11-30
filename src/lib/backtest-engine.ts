@@ -47,6 +47,7 @@ export type BacktestResponse = {
     engineVersion: string;
     strategyVersion: string;
     requestedYears: number;
+    requestedPeriod: { startDate: string; endDate: string };
     parameters: {
       capitalInr: number;
       riskPerTradeInr: number;
