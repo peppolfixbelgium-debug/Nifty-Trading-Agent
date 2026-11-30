@@ -189,3 +189,6 @@ The NSE Capital Market scheduled-session baseline is version `nse-cm-scheduled-c
 ### NSE cash-market import foundation
 
 A strict CSV parser for NSE `sec_bhavdata_full` rows is available in `src/lib/nse-bhavcopy.ts`. It validates dates and OHLCV/turnover fields, reports ignored/rejected rows and detects conflicting duplicate records. It is not yet wired to a downloader, durable EOD archive or backtest provider; its presence does not mean official NSE history is already powering the application.
+
+
+A companion archive auditor (`src/lib/nse-bhavcopy-archive.ts`) checks one file per scheduled NSE trading session and reports missing, unexpected or duplicate session files. It does not download the archive or feed the backtester yet.
