@@ -13,7 +13,7 @@ This repository is currently a market-research and screening application. The ap
 | Research UI, scanner and charts | READY for internal research | Present in main; data providers and outputs still require source-quality caveats |
 | Existing daily opportunity strategies | IN DEV | Four strategy families exist; currently daily timeframe; complete cross-horizon validation remains |
 | Existing historical backtester | IN DEV | Daily, long-only baseline with one open position, next-session entry, stop/target logic, cost estimate and accounting reconciliation; PR #25 adds source diagnostics and deterministic SHA-256 input fingerprints. Persistent dataset snapshots and broader execution modelling remain open |
-| Historical data integrity | IN TEST / GAP | PR #25 adds per-instrument source/adjustment reports and a hard failure for missing stock volume required by the relative-volume strategy. An NSE Capital Market scheduled-session calendar (2021–2026) is now wired into the Nifty history gate to detect missing index sessions. Latest PR verification run #157 completed successfully on the current reviewed head. The Vercel preview is blocked by the account's build-rate limit, not by an application build error. Calendar completeness, special-session accuracy, persistent snapshots, corporate-action reconciliation and point-in-time universe still need validation. Yahoo Finance remains unofficial and price adjustment unknown |
+| Historical data integrity | IN TEST / GAP | PR #25 adds per-instrument source/adjustment reports and a hard failure for missing stock volume required by the relative-volume strategy. An NSE Capital Market scheduled-session calendar (2021–2026) is now wired into the Nifty history gate to detect missing index sessions. Latest PR verification run #157 completed successfully on the current reviewed head. The Vercel preview is blocked by the account's build-rate limit, not by an application build error. Official NSE notices reviewed for the annual holiday lists and documented special live sessions in 2024–2026. The 15 January 2026 Maharashtra election holiday and weekend live sessions on 20 January, 2 March and 18 May 2024, 1 February 2025 and 1 February 2026 are now included with regression tests. This is still not a continuously updated exchange calendar; 2021–2023 ad-hoc session/closure notices and all intraday/session-specific semantics remain to be audited. Persistent snapshots, corporate-action reconciliation and point-in-time universe still need validation. Yahoo Finance remains unofficial and price adjustment unknown |
 | Angel One options market data | IN DEV — DRAFT PR #11 | Existing branch work covers options chain/quotes/Greeks/history; not merged into main and does not place orders |
 | Premium terminal UI | IN REVIEW — PR #10 | Existing open UI PR; keep separate from trading safety work |
 | Futures simulation | PLANNED | Requires real contract history, expiry, lot-size, margin and rollover modelling |
@@ -29,7 +29,7 @@ This repository is currently a market-research and screening application. The ap
 | Phase | Workstream | Status |
 |---|---|---|
 | 0 | Specification, safety boundary and delivery tracking | IN REVIEW — `feature/trading-bot-research-foundation` |
-| 1 | Historical data foundation and data quality | IN TEST — missing-stock-volume validation is implemented; NSE scheduled-session calendar is integrated and passes CI #157; an official subsequent-notice audit found and is correcting the 15 January 2026 Maharashtra municipal-election holiday omission. Persistent snapshots, point-in-time universe and special-session/unscheduled-closure handling remain open |
+| 1 | Historical data foundation and data quality | IN TEST — missing-stock-volume validation is implemented; NSE scheduled-session calendar is integrated and passes CI #157; official subsequent-notice review found and corrected the 15 January 2026 Maharashtra municipal-election holiday omission, and documented weekend sessions for 2024–2026 have been added. Persistent snapshots, point-in-time universe and special-session/unscheduled-closure handling remain open |
 | 2 | Research-grade backtest engine | IN DEV — SHA-256 input fingerprint/run metadata implemented in PR #25; persisted datasets, adverse fills, detailed costs and multi-position simulation remain planned |
 | 3 | Strategy and regime research | IN DEV — partial daily equity baseline |
 | 4 | Portfolio accounting and central risk manager | PLANNED |
@@ -48,7 +48,7 @@ This repository is currently a market-research and screening application. The ap
 ## Immediate next actions
 
 1. Review PR #25; keep it separate from `main` until reviewed and approved.
-2. Verify the bundled NSE calendar against each source circular and pass the calendar-gap regression tests.
+2. Complete the remaining 2021–2023 special-session audit and verify daily candle timestamps against the versioned NSE session calendar.
 3. Add immutable/versioned historical dataset snapshots, then verify corporate-action treatment and point-in-time universe membership.
 4. Expand the backtester with gap/slippage, liquidity, realistic costs and multi-position portfolio accounting.
 5. Add futures/options simulation only when contract-specific historical data is available.
