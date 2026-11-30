@@ -34,7 +34,11 @@ function indiaDate(timestamp: number): string {
   return String(values.year) + "-" + String(values.month) + "-" + String(values.day);
 }
 
-export async function fetchCandles(symbol: string, startSeconds: number, endSeconds: number): Promise<Candle[]> {
+async function fetchCandlesWithDiagnostics(
+  symbol: string,
+  startSeconds: number,
+  endSeconds: number
+): Promise<{ candles: Candle[]; skippedRows: number }> {
   const url = new URL("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(symbol));
   url.searchParams.set("period1", String(startSeconds));
   url.searchParams.set("period2", String(endSeconds));
@@ -60,6 +64,7 @@ export async function fetchCandles(symbol: string, startSeconds: number, endSeco
 
   const todayInIndia = indiaDate(Date.now());
   const candles: Candle[] = [];
+  let skippedRows = 0;
   for (let index = 0; index < timestamps.length; index += 1) {
     const timestamp = timestamps[index];
     const open = quote.open?.[index];
@@ -70,7 +75,10 @@ export async function fetchCandles(symbol: string, startSeconds: number, endSeco
     if (
       !Number.isFinite(timestamp) || !Number.isFinite(open) || !Number.isFinite(high) ||
       !Number.isFinite(low) || !Number.isFinite(close)
-    ) continue;
+    ) {
+      skippedRows += 1;
+      continue;
+    }
     const time = (timestamp as number) * 1000;
     // Never use the current Indian calendar day's potentially incomplete candle.
     if (indiaDate(time) >= todayInIndia) continue;
@@ -82,7 +90,10 @@ export async function fetchCandles(symbol: string, startSeconds: number, endSeco
       safeOpen <= 0 || safeClose <= 0 || safeHigh < safeLow ||
       safeHigh < Math.max(safeOpen, safeClose) ||
       safeLow > Math.min(safeOpen, safeClose)
-    ) continue;
+    ) {
+      skippedRows += 1;
+      continue;
+    }
     candles.push({
       time,
       open: safeOpen,
@@ -91,8 +102,17 @@ export async function fetchCandles(symbol: string, startSeconds: number, endSeco
       close: safeClose,
       volume: typeof volume === "number" && Number.isFinite(volume) && volume >= 0 ? volume : null
     });
+    if (volume !== null && volume !== undefined &&
+      (typeof volume !== "number" || !Number.isFinite(volume) || volume < 0)) {
+      skippedRows += 1;
+    }
   }
-  return candles;
+  return { candles, skippedRows };
+}
+
+export async function fetchCandles(symbol: string, startSeconds: number, endSeconds: number): Promise<Candle[]> {
+  const result = await fetchCandlesWithDiagnostics(symbol, startSeconds, endSeconds);
+  return result.candles;
 }
 
 async function mapWithConcurrency<T, R>(
@@ -134,11 +154,13 @@ export async function runHistoricalBacktest(input: {
 
   const fetched = await mapWithConcurrency(requested, 8, async (item) => {
     try {
-      return { ...item, candles: await fetchCandles(item.symbol, startSeconds, endSeconds), error: null as string | null };
+      const data = await fetchCandlesWithDiagnostics(item.symbol, startSeconds, endSeconds);
+      return { ...item, ...data, error: null as string | null };
     } catch (error) {
       return {
         ...item,
         candles: [] as Candle[],
+        skippedRows: 0,
         error: error instanceof Error ? error.message : "Unknown market data error"
       };
     }
@@ -158,7 +180,8 @@ export async function runHistoricalBacktest(input: {
       // persist/verify a separate adjusted-price series for this backtest.
       priceAdjustment: "unknown",
       snapshotId: null,
-      providerError: item.error
+      providerError: item.error,
+      providerSkippedRows: item.skippedRows
     },
     candles: item.candles
   }, { minimumBars: item.symbol === "^NSEI" ? 205 : 200 }));
