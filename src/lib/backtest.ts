@@ -1,5 +1,6 @@
 import { UNIVERSE } from "./universe.js";
 import type { Candle } from "./types.js";
+import { assessHistoricalDataset } from "./historical-data-quality.js";
 import { simulateBacktest, type BacktestResponse, type BacktestStock } from "./backtest-engine.js";
 
 type YahooChartResponse = {
@@ -143,19 +144,60 @@ export async function runHistoricalBacktest(input: {
     }
   });
 
+  const retrievedAt = new Date().toISOString();
+  const datasetReports = fetched.map((item) => assessHistoricalDataset({
+    metadata: {
+      provider: "Yahoo Finance chart endpoint",
+      sourceKind: "unofficial",
+      exchange: "NSE",
+      instrumentId: item.symbol,
+      interval: "1d",
+      timezone: "Asia/Kolkata",
+      retrievedAt,
+      // The current adapter requests OHLC and corporate-action events but does not
+      // persist/verify a separate adjusted-price series for this backtest.
+      priceAdjustment: "unknown",
+      snapshotId: null,
+      providerError: item.error
+    },
+    candles: item.candles
+  }, { minimumBars: item.symbol === "^NSEI" ? 205 : 200 }));
+
+  const qualityBySymbol = new Map(datasetReports.map((report) => [report.instrumentId, report]));
   const indexResult = fetched.find((item) => item.symbol === "^NSEI");
-  if (!indexResult || indexResult.candles.length < 205) {
-    throw new Error("Nifty history could not be loaded with at least 205 completed daily candles.");
+  const indexQuality = qualityBySymbol.get("^NSEI");
+  if (!indexResult || !indexQuality || indexQuality.status === "FAIL" || indexResult.candles.length < 205) {
+    const reasons = indexQuality?.issues.map((issue) => issue.message).join(" ");
+    throw new Error(
+      "Nifty history failed historical data-quality checks or has fewer than 205 completed daily candles." +
+      (reasons ? " " + reasons : "")
+    );
   }
 
   const warnings: string[] = [];
+  const addQualityWarnings = (symbol: string, report: (typeof datasetReports)[number] | undefined) => {
+    if (!report || report.status !== "LIMITED") return;
+    const messages = report.issues
+      .filter((issue) => issue.severity === "WARNING")
+      .map((issue) => issue.message);
+    if (messages.length > 0) warnings.push(symbol + ": " + messages.join(" "));
+  };
+  addQualityWarnings(indexResult.symbol, indexQuality);
+
   const stocks: BacktestStock[] = [];
   for (const item of fetched) {
     if (item.symbol === "^NSEI") continue;
-    if (item.error || item.candles.length < 200) {
-      warnings.push(item.symbol + ": " + (item.error || "fewer than 200 historical candles") + "; excluded from this run.");
+    const quality = qualityBySymbol.get(item.symbol);
+    if (item.error || !quality || quality.status === "FAIL" || item.candles.length < 200) {
+      const reasons = quality?.issues.map((issue) => issue.message).join(" ");
+      warnings.push(
+        item.symbol + ": " +
+        (item.error || reasons || "historical data failed quality checks or had fewer than 200 candles") +
+        "; excluded from this run."
+      );
       continue;
     }
+    addQualityWarnings(item.symbol, quality);
     stocks.push({ symbol: item.symbol, name: item.name, candles: item.candles });
   }
   if (stocks.length === 0) throw new Error("No stock histories loaded successfully; try again later.");
@@ -258,8 +300,13 @@ export async function runHistoricalBacktest(input: {
     symbolsWithFullWindow: fullWindowStocks.length,
     symbolsExcluded: UNIVERSE.length - stocks.length,
     marketHistoryComplete,
-    status: !marketHistoryComplete ? "FAIL" : coveragePassed ? "PASS" : "LIMITED",
-    reasons: coverageReasons
+    status: !marketHistoryComplete
+      ? "FAIL"
+      : coveragePassed && datasetReports.every((report) => report.status === "PASS")
+        ? "PASS"
+        : "LIMITED",
+    reasons: coverageReasons,
+    datasets: datasetReports
   };
   fullResult.rankingEligibility = {
     eligible: coveragePassed && fullResult.metrics.tradeCount >= 30 && outOfSampleResult.metrics.tradeCount >= 10,
