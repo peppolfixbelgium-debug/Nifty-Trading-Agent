@@ -313,6 +313,37 @@ function App() {
     }
   }
 
+  async function replayStoredBacktestSnapshot(snapshotId: string) {
+    setBacktestLoading(true);
+    setBacktestError(null);
+    setBacktestSnapshotMessage(null);
+    try {
+      const snapshot = await loadBacktestSnapshot(snapshotId);
+      if (!snapshot) throw new Error("This snapshot is no longer available in this browser.");
+      const response = await fetch("/api/backtest-replay", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json" },
+        body: JSON.stringify({ snapshot })
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        const body = typeof payload === "object" && payload !== null ? payload as Record<string, unknown> : {};
+        const detail = typeof body.detail === "string" ? body.detail : "The snapshot replay request failed.";
+        throw new Error(detail);
+      }
+      setBacktestData({ ...(payload as BacktestResponse), dataSnapshot: snapshot });
+      setBacktestSnapshotMessage(
+        "Snapshot replayed · SHA-256 integrity verified · " +
+        snapshot.candleCount.toLocaleString("en-IN") +
+        " archived candles · no market-data provider fetch."
+      );
+    } catch (caught) {
+      setBacktestError(caught instanceof Error ? caught.message : "Could not replay the archived snapshot.");
+    } finally {
+      setBacktestLoading(false);
+    }
+  }
+
   const backtestPlot = useMemo(() => {
     const curve = backtestData?.equityCurve ?? [];
     if (curve.length < 2 || !backtestData) return null;
@@ -905,11 +936,14 @@ function App() {
           <div className="backtest-archive-items">
             {storedBacktestSnapshots.map((snapshot) => <div className="backtest-archive-item" key={snapshot.snapshotId}>
               <span><strong>{snapshot.snapshotId}</strong><small>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.datasetCount} instruments · {integer.format(snapshot.candleCount)} candles · {(snapshot.byteLength / (1024 * 1024)).toFixed(1)} MB</small></span>
-              <button className="export-button" type="button" onClick={() => void exportStoredBacktestSnapshot(snapshot.snapshotId)}>↓ Export JSON</button>
+              <div className="backtest-archive-actions">
+                <button className="export-button" type="button" disabled={backtestLoading} onClick={() => void replayStoredBacktestSnapshot(snapshot.snapshotId)}>↻ Replay</button>
+                <button className="export-button" type="button" onClick={() => void exportStoredBacktestSnapshot(snapshot.snapshotId)}>↓ Export JSON</button>
+              </div>
             </div>)}
           </div>
         </details>}
-        {backtestLoading && <div className="backtest-progress"><span className="spinner"></span> Loading multi-year daily history and replaying trades…</div>}
+        {backtestLoading && <div className="backtest-progress"><span className="spinner"></span> Preparing historical inputs and replaying trades…</div>}
         {backtestError && <div className="error-banner"><strong>Backtest unavailable</strong><span>{backtestError}</span><button onClick={() => void runBacktest()}>Try again</button></div>}
         {backtestData && <>
           <div className="backtest-period-line">
