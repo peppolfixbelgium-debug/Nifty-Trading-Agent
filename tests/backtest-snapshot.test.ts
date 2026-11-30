@@ -107,7 +107,7 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     changedHorizon.requestedYears = 5;
     assert.throws(
       () => runBacktestFromSnapshot(changedHorizon),
-      /snapshot integrity check failed/i
+      /snapshot input fingerprint verification failed/i
     );
 
     const changedQualityStatus = structuredClone(snapshot);
@@ -121,7 +121,7 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
     changedRetrievalTime.retrievedAt = "2026-11-30T23:59:59.000Z";
     assert.throws(
       () => runBacktestFromSnapshot(changedRetrievalTime),
-      /snapshot integrity check failed/i
+      /snapshot archive checksum verification failed/i
     );
 
     const changedCalendar = structuredClone(snapshot);
