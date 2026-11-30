@@ -180,7 +180,7 @@ export async function runHistoricalBacktest(input: {
     const messages = report.issues
       .filter((issue) => issue.severity === "WARNING")
       .map((issue) => issue.message);
-    if (messages.length > 0) warnings.push(symbol + ": " + messages.join(" "));
+    if (messages.length > 0) warnings.push(symbol + " (" + report.provider + "): " + messages.join(" "));
   };
   addQualityWarnings(indexResult.symbol, indexQuality);
 
