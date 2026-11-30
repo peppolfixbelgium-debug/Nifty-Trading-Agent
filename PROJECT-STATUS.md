@@ -40,7 +40,7 @@ This repository is currently a market-research and screening application. The ap
 ## Current repository evidence
 
 - Default branch: `main`.
-- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 verification run **#142** passed against code head `e0017612`; latest documentation/status head `95c10f3` is being checked by CI run #143. This does not validate production deployment or make the PR part of `main`.
+- Main branch CI run **#120** completed successfully on 30 November 2026. PR #25 code verification run **#142** passed against `e0017612`, and follow-up documentation run **#143** passed against `95c10f3`. The current PR includes a later status-document-only update; use the PR Checks tab for its latest run. These checks do not validate production deployment or make the PR part of `main`.
 - Draft PR #11: Angel One SmartAPI options data integration; no order placement.
 - Open PR #10: premium market-terminal UI.
 - The previous main status document referenced an older main commit for its deployment check. Verify the exact deployed production SHA separately; do not infer production health from CI alone.
