@@ -7,6 +7,13 @@ import {
   previousIsoDate
 } from "../src/lib/nse-session-calendar.js";
 
+test("2026 subsequent municipal election notice is included as a trading holiday", () => {
+  assert.deepEqual(
+    expectedNseDailySessions("2026-01-14", "2026-01-16"),
+    ["2026-01-14", "2026-01-16"]
+  );
+});
+
 test("official NSE calendar excludes scheduled holidays and weekends but includes Muhurat sessions", () => {
   assert.deepEqual(
     expectedNseDailySessions("2026-11-06", "2026-11-11"),
