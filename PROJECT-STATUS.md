@@ -1,21 +1,65 @@
 # Project Status — 30 November 2026
 
-This project is a research and screening tool. It is not an autonomous trading system, does not place orders and does not prove a strategy is profitable.
+## Overall position
 
-## Five delivery indicators
+<**Research baseline available**> · **Trading-bot foundation in development** · **Historical validation not yet accepted** · **Paper trading not started** · **Live trading blocked**
 
-| Indicator | Status | Current evidence and gap |
+This repository is currently a market-research and screening application. The approved direction is to develop a backtest-first automated trading system. The application must not place live orders at this stage.
+
+## Delivery indicators
+
+| Area | Status | Evidence / next action |
 |---|---|---|
-| Development | AMBER | NSE scanner, daily technical research, stock charts, long-term research, backtesting, opportunity scanner, institutional-activity endpoint and options workspace are present. Angel One integration is still in draft PR #11; premium terminal changes are in PR #10. |
-| Testing | AMBER | Latest main commit `0848b53` has a successful Vercel check. Provider-backed options and live-session behavior still require exact-provider integration and acceptance. Open feature PRs are not part of main. |
-| Deployment | GREEN / VERIFY | Latest main commit has a successful Vercel deployment check. Confirm the exact production SHA and server-side provider configuration. |
-| Acceptance | AMBER | EOD screening is the baseline. Yahoo Finance is unofficial and can be delayed, incomplete or rate-limited. Options data requires valid provider authorization and applicable entitlement. Backtesting needs careful out-of-sample and data-quality review. |
-| Business readiness | INTERNAL / NOT VALIDATED | No customer-facing commercial launch is approved or evidenced. Treat the application as a private research tool until reliability, data rights, user acceptance and commercial intent are separately established. |
+| Research UI, scanner and charts | READY for internal research | Present in main; data providers and outputs still require source-quality caveats |
+| Existing daily opportunity strategies | IN DEV | Four strategy families exist; currently daily timeframe; complete cross-horizon validation remains |
+| Existing historical backtester | IN DEV | Daily, long-only baseline with one open position, next-session entry, stop/target logic, cost estimate, equity curve and accounting reconciliation; extend and validate |
+| Historical data integrity | PLANNED / GAP | Backtest currently uses Yahoo Finance chart data, an unofficial research source; build source-aware data contract, adjusted-data controls and reproducible snapshots |
+| Angel One options market data | IN DEV — DRAFT PR #11 | Existing branch work covers options chain/quotes/Greeks/history; not merged into main and does not place orders |
+| Premium terminal UI | IN REVIEW — PR #10 | Existing open UI PR; keep separate from trading safety work |
+| Futures simulation | PLANNED | Requires real contract history, expiry, lot-size, margin and rollover modelling |
+| Options simulation | PLANNED | Requires contract-specific premium history and expiry-aware modelling |
+| Market-regime engine | IN DEV — PARTIAL | Existing regime context is not yet a validated five-state regime classifier |
+| Central portfolio risk manager | PLANNED | Build one risk authority shared by equity, futures and options |
+| Paper execution / continuous monitor | PLANNED | Build only after historical backtest and risk foundation |
+| Angel One order execution | BLOCKED / NOT STARTED | Do not confuse the existing market-data PR with broker order execution |
+| Live trading | BLOCKED — NOT AUTHORIZED | Requires backtest acceptance, paper evidence, operational/security review and separate explicit approval |
 
-## Next actions
+## Phases
 
-1. Stabilize and document market-data provider coverage and freshness.
-2. Finish options-provider integration only after exact-SHA tests and live data validation.
-3. Validate institutional activity sources, attribution and timestamp semantics.
-4. Keep research signals, backtests and provider data clearly distinguished.
-5. Do not add automated trading or make profitability claims.
+| Phase | Workstream | Status |
+|---|---|---|
+| 0 | Specification, safety boundary and delivery tracking | IN REVIEW — `feature/trading-bot-research-foundation` |
+| 1 | Historical data foundation and data quality | PLANNED |
+| 2 | Research-grade backtest engine | IN DEV — existing baseline needs extension |
+| 3 | Strategy and regime research | IN DEV — partial daily equity baseline |
+| 4 | Portfolio accounting and central risk manager | PLANNED |
+| 5 | Paper trading and operational resilience | PLANNED |
+| 6 | Angel One market-data completion and later order adapter | IN DEV for draft options data only; order adapter PLANNED |
+| 7 | Live-readiness review | BLOCKED |
+
+## Current repository evidence
+
+- Default branch: `main`.
+- The latest observed main workflow run at this status update was CI run **#120**, completed successfully on 30 November 2026. This is a main-branch CI result, not a validation of work on the current feature branch.
+- Draft PR #11: Angel One SmartAPI options data integration; no order placement.
+- Open PR #10: premium market-terminal UI.
+- The previous main status document referenced an older main commit for its deployment check. Verify the exact deployed production SHA separately; do not infer production health from CI alone.
+
+## Immediate next actions
+
+1. Merge the specification/status foundation after CI review.
+2. Define and test the canonical historical data contract and dataset-quality report.
+3. Expand the backtester with deterministic run metadata, adverse fill assumptions and complete accounting tests.
+4. Add futures/options simulation only when contract-specific historical data is available.
+5. Build a shared portfolio risk manager before the paper execution service.
+6. Keep live broker order placement disabled.
+
+## Status definitions
+
+- **READY** — merged and supported by passing automated tests plus acceptance evidence.
+- **IN DEV** — partial implementation exists or active implementation is underway.
+- **IN TEST** — implementation exists and is being verified against stated criteria.
+- **PLANNED** — scoped but not implemented.
+- **BLOCKED** — intentionally unavailable pending a gate, dependency or explicit decision.
+
+See [Trading Bot Implementation Plan](docs/TRADING-BOT-IMPLEMENTATION-PLAN.md) and [Backtest Validation Gates](docs/BACKTEST-VALIDATION-GATES.md).
