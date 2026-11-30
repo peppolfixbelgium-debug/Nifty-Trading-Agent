@@ -40,6 +40,20 @@ export type BacktestCompactMetrics = {
 export type BacktestResponse = {
   generatedAt: string;
   dataSource: string;
+  runMetadata?: {
+    runId: string;
+    inputFingerprint: string;
+    fingerprintAlgorithm: "SHA-256";
+    engineVersion: string;
+    strategyVersion: string;
+    requestedYears: number;
+    parameters: {
+      capitalInr: number;
+      riskPerTradeInr: number;
+      costBpsPerSide: number;
+    };
+    note: string;
+  };
   assumptions: {
     yearsRequested: number;
     costBpsPerSide: number;
