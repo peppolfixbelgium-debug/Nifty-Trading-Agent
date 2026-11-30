@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runHistoricalBacktest } from "../src/lib/backtest.js";
+import { expectedNseDailySessions } from "../src/lib/nse-session-calendar.js";
+
+function yahooPayload(symbol: string, startSeconds: number, endSeconds: number): unknown {
+  const fromDate = new Date((startSeconds + 19_800) * 1000).toISOString().slice(0, 10);
+  const toDate = new Date((endSeconds + 19_800) * 1000).toISOString().slice(0, 10);
+  const dates = expectedNseDailySessions(fromDate, toDate);
+  const closes = dates.map((_, index) => (symbol === "^NSEI" ? 20_000 : 100) + index * 0.1);
+  return {
+    chart: {
+      result: [{
+        timestamp: dates.map((date) => Math.floor(Date.parse(date + "T00:00:00Z") / 1000)),
+        indicators: {
+          quote: [{
+            open: closes.map((close) => close - 0.05),
+            high: closes.map((close) => close + 0.1),
+            low: closes.map((close) => close - 0.15),
+            close: closes,
+            volume: closes.map(() => 100_000)
+          }]
+        }
+      }],
+      error: null
+    }
+  };
+}
+
+test("opt-in backtest snapshot preserves every parsed engine-input candle and run metadata", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input: RequestInfo | URL): Promise<Response> => {
+    const url = new URL(input.toString());
+    const symbol = decodeURIComponent(url.pathname.split("/").at(-1) ?? "");
+    return new Response(JSON.stringify(yahooPayload(
+      symbol,
+      Number(url.searchParams.get("period1")),
+      Number(url.searchParams.get("period2"))
+    )), { status: 200, headers: { "content-type": "application/json" } });
+  };
+
+  try {
+    const result = await runHistoricalBacktest({
+      years: 3,
+      capitalInr: 100_000,
+      riskPerTradeInr: 1_000,
+      costBpsPerSide: 15,
+      includeSnapshot: true
+    });
+    const snapshot = result.dataSnapshot;
+    assert.ok(snapshot);
+    assert.equal(snapshot.format, "nifty-trading-agent/backtest-input-snapshot");
+    assert.equal(snapshot.formatVersion, 1);
+    assert.equal(snapshot.contentFingerprint, result.runMetadata?.inputFingerprint);
+    assert.equal(snapshot.snapshotId, "snap_" + result.runMetadata?.inputFingerprint.slice(0, 20));
+    assert.equal(snapshot.datasetCount, 26);
+    assert.equal(snapshot.datasets.length, 26);
+    assert.equal(snapshot.source.provider, "Yahoo Finance chart endpoint");
+    assert.equal(snapshot.source.sourceKind, "unofficial");
+    assert.equal(snapshot.source.priceAdjustment, "unknown");
+    assert.match(snapshot.source.calendarVersion, /^nse-cm-scheduled-calendar-/);
+    assert.ok(snapshot.candleCount > 10_000);
+    assert.equal(
+      snapshot.candleCount,
+      snapshot.datasets.reduce((total, dataset) => total + dataset.candleCount, 0)
+    );
+    const nifty = snapshot.datasets.find((dataset) => dataset.instrumentId === "^NSEI");
+    assert.ok(nifty);
+    assert.ok(nifty.candleCount > 600);
+    assert.equal(nifty.candles[0]?.length, 6);
+    assert.equal(typeof nifty.candles[0]?.[0], "number");
+    assert.equal(nifty.candles[0]?.[5], 100_000);
+    assert.equal(snapshot.parameters.capitalInr, 100_000);
+    assert.equal(snapshot.parameters.riskPerTradeInr, 1_000);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("backtest does not include large candle snapshots unless explicitly requested", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input: RequestInfo | URL): Promise<Response> => {
+    const url = new URL(input.toString());
+    const symbol = decodeURIComponent(url.pathname.split("/").at(-1) ?? "");
+    return new Response(JSON.stringify(yahooPayload(
+      symbol,
+      Number(url.searchParams.get("period1")),
+      Number(url.searchParams.get("period2"))
+    )), { status: 200, headers: { "content-type": "application/json" } });
+  };
+
+  try {
+    const result = await runHistoricalBacktest({
+      years: 3,
+      capitalInr: 100_000,
+      riskPerTradeInr: 1_000,
+      costBpsPerSide: 15
+    });
+    assert.equal(result.dataSnapshot, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
