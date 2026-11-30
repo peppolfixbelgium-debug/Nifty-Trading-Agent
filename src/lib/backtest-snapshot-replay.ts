@@ -164,7 +164,6 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
     engineVersion: snapshot.engineVersion,
     strategyVersion: snapshot.strategyVersion,
     requestedYears: snapshot.requestedYears,
-    retrievedAt: snapshot.retrievedAt,
     source: {
       provider: snapshot.source.provider,
       sourceKind: snapshot.source.sourceKind,
@@ -202,7 +201,23 @@ function validateSnapshot(raw: unknown): BacktestDataSnapshot {
   });
   const calculatedFingerprint = createHash("sha256").update(fingerprintInput).digest("hex");
   if (calculatedFingerprint !== snapshot.inputFingerprint) {
-    fail("Snapshot integrity check failed — the saved data or metadata has changed.");
+    fail("Snapshot input fingerprint verification failed — simulator inputs or source metadata changed.");
+  }
+  if (typeof raw.snapshotChecksum !== "string" || !/^[a-f0-9]{64}$/.test(raw.snapshotChecksum)) {
+    fail("Snapshot archive checksum is missing or malformed.");
+  }
+  const snapshotChecksumInput = JSON.stringify({
+    schemaVersion: 1,
+    format: snapshot.format,
+    formatVersion: snapshot.formatVersion,
+    snapshotId: snapshot.snapshotId,
+    inputFingerprint: snapshot.inputFingerprint,
+    createdAt: snapshot.createdAt,
+    retrievedAt: snapshot.retrievedAt
+  });
+  const calculatedSnapshotChecksum = createHash("sha256").update(snapshotChecksumInput).digest("hex");
+  if (calculatedSnapshotChecksum !== snapshot.snapshotChecksum) {
+    fail("Snapshot archive checksum verification failed — archive timestamps or metadata changed.");
   }
   return snapshot;
 }
