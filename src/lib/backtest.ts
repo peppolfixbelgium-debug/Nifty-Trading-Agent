@@ -351,16 +351,18 @@ export async function runHistoricalBacktest(input: {
     reasons: rankingReasons
   };
 
-  const engineVersion = "daily-single-position-v1";
+  const engineVersion = "daily-single-position-v2";
   const strategyVersion = "nifty-bullish-breakout-relative-volume-v1";
   const requestedPeriod = {
     startDate: startDate.toISOString().slice(0, 10),
     endDate: endDate.toISOString().slice(0, 10)
   };
   const fingerprintInput = JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: 2,
     engineVersion,
     strategyVersion,
+    dataValidationVersion: "historical-data-quality-v2",
+    volumePolicy: { stocks: "required", index: "not-required" },
     requestedPeriod,
     parameters: {
       capitalInr: input.capitalInr,
@@ -401,7 +403,7 @@ export async function runHistoricalBacktest(input: {
       riskPerTradeInr: input.riskPerTradeInr,
       costBpsPerSide: input.costBpsPerSide
     },
-    note: "The fingerprint identifies the parameters and provider-returned candle inputs for this run. It does not persist the dataset; a provider may revise historical data between retrievals."
+    note: "The fingerprint includes strategy, simulator, validation-policy versions, parameters and provider-returned candle inputs. It does not persist the dataset; a provider may revise historical data between retrievals."
   };
   return fullResult;
 }
