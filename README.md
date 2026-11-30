@@ -184,3 +184,8 @@ The **Possible accumulation watch** reuses the existing daily scanner's price an
 
 
 The NSE Capital Market scheduled-session baseline is version `nse-cm-scheduled-calendar-2021-2026-v3`. Its source list includes direct Muhurat-session circulars for 2021, 2022 and the Sunday 12 November 2023 session. This remains a static baseline; it is not a live exchange calendar.
+
+
+### NSE cash-market import foundation
+
+A strict CSV parser for NSE `sec_bhavdata_full` rows is available in `src/lib/nse-bhavcopy.ts`. It validates dates and OHLCV/turnover fields, reports ignored/rejected rows and detects conflicting duplicate records. It is not yet wired to a downloader, durable EOD archive or backtest provider; its presence does not mean official NSE history is already powering the application.
