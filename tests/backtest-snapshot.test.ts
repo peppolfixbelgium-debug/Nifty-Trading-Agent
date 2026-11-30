@@ -115,6 +115,20 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
       () => runBacktestFromSnapshot(changedQualityStatus),
       /data-quality status does not match/i
     );
+
+    const changedRetrievalTime = structuredClone(snapshot);
+    changedRetrievalTime.retrievedAt = "2026-11-30T23:59:59.000Z";
+    assert.throws(
+      () => runBacktestFromSnapshot(changedRetrievalTime),
+      /snapshot integrity check failed/i
+    );
+
+    const changedCalendar = structuredClone(snapshot);
+    changedCalendar.source.calendarVersion = "nse-cm-scheduled-calendar-unknown";
+    assert.throws(
+      () => runBacktestFromSnapshot(changedCalendar),
+      /source or NSE calendar version/i
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
