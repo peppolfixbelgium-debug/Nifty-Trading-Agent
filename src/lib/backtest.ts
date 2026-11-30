@@ -388,10 +388,20 @@ export async function runHistoricalBacktest(input: {
     endDate: expectedEndDate
   };
   const fingerprintInput = JSON.stringify({
-    schemaVersion: 3,
+    schemaVersion: 4,
     engineVersion,
     strategyVersion,
     requestedYears: years,
+    retrievedAt,
+    source: {
+      provider: "Yahoo Finance chart endpoint",
+      sourceKind: "unofficial",
+      exchange: "NSE",
+      interval: "1d",
+      timezone: "Asia/Kolkata",
+      priceAdjustment: "unknown",
+      calendarVersion: NSE_CM_CALENDAR_VERSION
+    },
     dataValidationVersion: "historical-data-quality-v2",
     volumePolicy: { stocks: "required", index: "not-required" },
     requestedPeriod,
@@ -402,6 +412,8 @@ export async function runHistoricalBacktest(input: {
     },
     datasets: fetched.map((item) => ({
       symbol: item.symbol,
+      instrumentName: item.name,
+      qualityStatus: qualityBySymbol.get(item.symbol)?.status ?? "UNKNOWN",
       provider: "Yahoo Finance chart endpoint",
       interval: "1d",
       skippedRows: item.skippedRows,
