@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  auditNseDailySessionCoverage,
+  expectedNseDailySessions,
+  NSE_CM_CALENDAR_VERSION,
+  previousIsoDate
+} from "../src/lib/nse-session-calendar.js";
+
+test("official NSE calendar excludes scheduled holidays and weekends but includes Muhurat sessions", () => {
+  assert.deepEqual(
+    expectedNseDailySessions("2026-11-06", "2026-11-11"),
+    ["2026-11-06", "2026-11-08", "2026-11-09", "2026-11-11"]
+  );
+  assert.deepEqual(
+    expectedNseDailySessions("2025-10-20", "2025-10-23"),
+    ["2025-10-20", "2025-10-21", "2025-10-23"]
+  );
+});
+
+test("NSE session audit fails when an expected index trading session is missing", () => {
+  const report = auditNseDailySessionCoverage(
+    "2026-11-06",
+    "2026-11-11",
+    ["2026-11-06", "2026-11-08", "2026-11-11"]
+  );
+  assert.equal(report.calendarVersion, NSE_CM_CALENDAR_VERSION);
+  assert.equal(report.supported, true);
+  assert.equal(report.status, "FAIL");
+  assert.equal(report.expectedSessionCount, 4);
+  assert.equal(report.observedExpectedSessionCount, 3);
+  assert.equal(report.missingSessionCount, 1);
+  assert.deepEqual(report.missingSessionDates, ["2026-11-09"]);
+});
+
+test("NSE session audit marks an unregistered weekend candle as limited, not a regular session", () => {
+  const report = auditNseDailySessionCoverage(
+    "2026-11-06",
+    "2026-11-11",
+    ["2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-11"]
+  );
+  assert.equal(report.status, "LIMITED");
+  assert.deepEqual(report.unexpectedSessionDates, ["2026-11-07"]);
+});
+
+test("calendar range outside bundled years is explicitly limited", () => {
+  const report = auditNseDailySessionCoverage(
+    "2020-12-30",
+    "2021-01-05",
+    ["2020-12-30", "2020-12-31", "2021-01-01", "2021-01-04", "2021-01-05"]
+  );
+  assert.equal(report.supported, false);
+  assert.equal(report.status, "LIMITED");
+});
+
+test("previous ISO date helper handles year boundaries and invalid dates", () => {
+  assert.equal(previousIsoDate("2026-01-01"), "2025-12-31");
+  assert.equal(previousIsoDate("2026-02-30"), null);
+});
