@@ -12,6 +12,16 @@ import type {
   TradeDirection
 } from "./opportunity-types.js";
 
+export function resolveOpportunityCoverageStatus(
+  universe: "all" | "stocks" | "indices",
+  completeCount: number,
+  requestedCount: number
+): "PASS" | "LIMITED" | "FAIL" {
+  if (completeCount <= 0) return "FAIL";
+  if (universe !== "indices" || completeCount !== requestedCount) return "LIMITED";
+  return "PASS";
+}
+
 const STRATEGIES: Array<{ id: StrategyId; name: string }> = [
   { id: "trend-following", name: "Trend following" },
   { id: "breakout-volume", name: "Breakout + volume" },
@@ -403,11 +413,11 @@ export async function runMarketOpportunityScan(input: {
   }
 
   const hasPointInTimeStockUniverse = input.universe === "indices";
-  const coverageStatus = complete.length === 0
-    ? "FAIL"
-    : !hasPointInTimeStockUniverse || complete.length !== requestedSymbols.length
-      ? "LIMITED"
-      : "PASS";
+  const coverageStatus = resolveOpportunityCoverageStatus(
+    input.universe,
+    complete.length,
+    requestedSymbols.length
+  );
   const strategies = input.strategy === "all" ? STRATEGIES : STRATEGIES.filter((item) => item.id === input.strategy);
   const directions: TradeDirection[] = input.direction === "both"
     ? ["LONG", "SHORT"]
