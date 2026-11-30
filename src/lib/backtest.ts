@@ -478,7 +478,7 @@ export async function runHistoricalBacktest(input: {
       .update(JSON.stringify({ inputFingerprint, createdAt: snapshotCreatedAt, retrievedAt }))
       .digest("hex")
       .slice(0, 20);
-    fullResult.dataSnapshot = {
+    const snapshotBase: Omit<BacktestDataSnapshot, "snapshotChecksum"> = {
       format: "nifty-trading-agent/backtest-input-snapshot",
       formatVersion: 1,
       snapshotId,
@@ -510,14 +510,17 @@ export async function runHistoricalBacktest(input: {
     };
     const snapshotChecksumInput = JSON.stringify({
       schemaVersion: 1,
-      format: fullResult.dataSnapshot.format,
-      formatVersion: fullResult.dataSnapshot.formatVersion,
-      snapshotId: fullResult.dataSnapshot.snapshotId,
-      inputFingerprint: fullResult.dataSnapshot.inputFingerprint,
-      createdAt: fullResult.dataSnapshot.createdAt,
-      retrievedAt: fullResult.dataSnapshot.retrievedAt
+      format: snapshotBase.format,
+      formatVersion: snapshotBase.formatVersion,
+      snapshotId: snapshotBase.snapshotId,
+      inputFingerprint: snapshotBase.inputFingerprint,
+      createdAt: snapshotBase.createdAt,
+      retrievedAt: snapshotBase.retrievedAt
     });
-    fullResult.dataSnapshot.snapshotChecksum = createHash("sha256").update(snapshotChecksumInput).digest("hex");
+    fullResult.dataSnapshot = {
+      ...snapshotBase,
+      snapshotChecksum: createHash("sha256").update(snapshotChecksumInput).digest("hex")
+    };
   }
   return fullResult;
 }
