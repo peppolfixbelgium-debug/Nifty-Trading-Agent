@@ -31,6 +31,7 @@ export type DataQualityIssue = {
     | "OUT_OF_ORDER_TIMESTAMP"
     | "INVALID_OHLC"
     | "INVALID_VOLUME"
+    | "MISSING_VOLUME"
     | "UNVERIFIED_SOURCE"
     | "UNADJUSTED_PRICES"
     | "UNKNOWN_ADJUSTMENT"
@@ -59,12 +60,15 @@ export type HistoricalDataQualityReport = {
   invalidTimestampCount: number;
   invalidOhlcCount: number;
   invalidVolumeCount: number;
+  missingVolumeCount: number;
   issues: DataQualityIssue[];
   note: string;
 };
 
 export type HistoricalDataQualityOptions = {
   minimumBars?: number;
+  /** Require a non-null volume observation on every candle (for volume-driven equity strategies). */
+  requireVolume?: boolean;
 };
 
 const hasText = (value: string): boolean => value.trim().length > 0;
@@ -93,6 +97,7 @@ export function assessHistoricalDataset(
   let invalidTimestampCount = 0;
   let invalidOhlcCount = 0;
   let invalidVolumeCount = 0;
+  let missingVolumeCount = 0;
   const seenTimestamps = new Set<number>();
   let previousTimestamp: number | null = null;
 
@@ -141,7 +146,10 @@ export function assessHistoricalDataset(
       candleValid = false;
     }
 
-    if (candle.volume !== null && (!Number.isFinite(candle.volume) || candle.volume < 0)) {
+    if (candle.volume === null) {
+      missingVolumeCount += 1;
+      if (options.requireVolume) candleValid = false;
+    } else if (!Number.isFinite(candle.volume) || candle.volume < 0) {
       invalidVolumeCount += 1;
       candleValid = false;
     }
@@ -183,6 +191,14 @@ export function assessHistoricalDataset(
       code: "INVALID_VOLUME",
       severity: "ERROR",
       message: `${invalidVolumeCount} candle(s) contain a negative or non-finite volume value.`
+    });
+  }
+
+  if (options.requireVolume && missingVolumeCount > 0) {
+    issues.push({
+      code: "MISSING_VOLUME",
+      severity: "ERROR",
+      message: `${missingVolumeCount} candle(s) have no volume observation; this dataset cannot support a volume-dependent strategy.`
     });
   }
 
@@ -264,6 +280,7 @@ export function assessHistoricalDataset(
     invalidTimestampCount,
     invalidOhlcCount,
     invalidVolumeCount,
+    missingVolumeCount,
     issues,
     note: "Structural validation only. Exchange-session gaps, historical completeness, data licensing, instrument-universe bias and corporate-action event reconciliation require separate checks."
   };
