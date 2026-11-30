@@ -17,6 +17,7 @@ export type BacktestDataSnapshot = {
   dataValidationVersion: string;
   strategyVersion: string;
   requestedPeriod: { startDate: string; endDate: string };
+  requestedYears: 3 | 5;
   parameters: {
     capitalInr: number;
     riskPerTradeInr: number;
