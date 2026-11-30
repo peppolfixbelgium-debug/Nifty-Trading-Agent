@@ -90,6 +90,20 @@ test("opt-in backtest snapshot preserves every parsed engine-input candle and ru
       () => runBacktestFromSnapshot(tampered),
       /snapshot integrity check failed/i
     );
+
+    const changedHorizon = structuredClone(snapshot);
+    changedHorizon.requestedYears = 5;
+    assert.throws(
+      () => runBacktestFromSnapshot(changedHorizon),
+      /snapshot integrity check failed/i
+    );
+
+    const changedQualityStatus = structuredClone(snapshot);
+    changedQualityStatus.datasets[1]!.qualityStatus = "PASS";
+    assert.throws(
+      () => runBacktestFromSnapshot(changedQualityStatus),
+      /data-quality status does not match/i
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
