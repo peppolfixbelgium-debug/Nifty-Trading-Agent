@@ -99,3 +99,38 @@ test("historical backtest rejects Nifty history that fails structural checks", a
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("backtest reports malformed provider rows excluded before simulation", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input: RequestInfo | URL): Promise<Response> => {
+    const url = new URL(input.toString());
+    const symbol = decodeURIComponent(url.pathname.split("/").at(-1) ?? "");
+    const payload = yahooPayload(symbol) as {
+      chart: { result: Array<{ indicators: { quote: Array<{ high: number[] }> } }> };
+    };
+    if (symbol === "RELIANCE.NS") {
+      payload.chart.result[0]!.indicators.quote[0]!.high[0] = 1;
+    }
+    return new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  };
+
+  try {
+    const result = await runHistoricalBacktest({
+      years: 3,
+      capitalInr: 100_000,
+      riskPerTradeInr: 1_000,
+      costBpsPerSide: 15
+    });
+    const reliance = result.dataQuality?.datasets.find((item) => item.instrumentId === "RELIANCE.NS");
+    assert.ok(reliance);
+    assert.equal(reliance.providerSkippedRows, 1);
+    assert.ok(reliance.issues.some((issue) => issue.code === "PROVIDER_ROWS_SKIPPED"));
+    assert.ok(result.warnings.some((warning) => warning.includes("RELIANCE.NS")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
