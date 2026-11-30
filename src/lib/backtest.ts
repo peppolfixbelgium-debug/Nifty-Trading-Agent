@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { UNIVERSE } from "./universe.js";
 import type { Candle } from "./types.js";
 import { assessHistoricalDataset } from "./historical-data-quality.js";
+import { auditNseDailySessionCoverage, previousIsoDate, NSE_CM_CALENDAR_VERSION } from "./nse-session-calendar.js";
 import { simulateBacktest, type BacktestResponse, type BacktestStock } from "./backtest-engine.js";
 
 type YahooChartResponse = {
@@ -237,10 +238,16 @@ export async function runHistoricalBacktest(input: {
   }
   if (stocks.length === 0) throw new Error("No stock histories loaded successfully; try again later.");
 
-  const expectedStartDate = startDate.toISOString().slice(0, 10);
-  const expectedEndDate = endDate.toISOString().slice(0, 10);
-  const marketFirstDate = new Date(indexResult.candles[0]!.time).toISOString().slice(0, 10);
-  const marketLastDate = new Date(indexResult.candles.at(-1)!.time).toISOString().slice(0, 10);
+  const expectedStartDate = indiaDate(startDate.getTime());
+  const expectedEndDate = indiaDate(endDate.getTime());
+  const marketFirstDate = indiaDate(indexResult.candles[0]!.time);
+  const marketLastDate = indiaDate(indexResult.candles.at(-1)!.time);
+  const sessionAuditEndDate = previousIsoDate(indiaDate(Date.now())) ?? expectedEndDate;
+  const marketSessionCoverage = auditNseDailySessionCoverage(
+    expectedStartDate,
+    sessionAuditEndDate < expectedEndDate ? sessionAuditEndDate : expectedEndDate,
+    indexResult.candles.map((candle) => indiaDate(candle.time))
+  );
   const calendarDays = (later: string, earlier: string) =>
     Math.round((Date.parse(later + "T00:00:00Z") - Date.parse(earlier + "T00:00:00Z")) / 86_400_000);
   const requestedDays = Math.max(1, calendarDays(expectedEndDate, expectedStartDate));
@@ -254,8 +261,8 @@ export async function runHistoricalBacktest(input: {
     const first = stock.candles[0];
     const last = stock.candles.at(-1);
     if (!first || !last) return false;
-    const firstDate = new Date(first.time).toISOString().slice(0, 10);
-    const lastDate = new Date(last.time).toISOString().slice(0, 10);
+    const firstDate = indiaDate(first.time);
+    const lastDate = indiaDate(last.time);
     return calendarDays(firstDate, expectedStartDate) <= 14 &&
       calendarDays(firstDate, expectedStartDate) >= -7 &&
       calendarDays(marketLastDate, lastDate) <= 7 &&
@@ -273,13 +280,13 @@ export async function runHistoricalBacktest(input: {
   };
   const fullResult = simulateBacktest(sharedOptions);
   const fullStartIndex = indexResult.candles.findIndex((bar) =>
-    new Date(bar.time).toISOString().slice(0, 10) >= fullResult.period.startDate
+    indiaDate(bar.time) >= fullResult.period.startDate
   );
   const evaluationStartIndex = Math.min(
     indexResult.candles.length - 2,
     Math.max(fullStartIndex + 1, fullStartIndex + Math.floor((indexResult.candles.length - fullStartIndex) * 0.75))
   );
-  const evaluationStartDate = new Date(indexResult.candles[evaluationStartIndex]!.time).toISOString().slice(0, 10);
+  const evaluationStartDate = indiaDate(indexResult.candles[evaluationStartIndex]!.time);
   const outOfSampleResult = simulateBacktest({ ...sharedOptions, evaluationStartDate });
   fullResult.outOfSample = {
     period: outOfSampleResult.period,
@@ -299,6 +306,18 @@ export async function runHistoricalBacktest(input: {
   if (!marketHistoryComplete) {
     coverageReasons.push(
       `Nifty history does not cover the requested ${years}-year window: requested ${expectedStartDate} to ${expectedEndDate}, received ${marketFirstDate} to ${marketLastDate}.`
+    );
+  }
+  if (marketSessionCoverage.status === "FAIL") {
+    const examples = marketSessionCoverage.missingSessionDates.slice(0, 5).join(", ");
+    coverageReasons.push(
+      `Nifty history is missing ${marketSessionCoverage.missingSessionCount} expected NSE trading session(s) between ${expectedStartDate} and ${sessionAuditEndDate}; first missing date(s): ${examples}.`
+    );
+  } else if (marketSessionCoverage.status === "LIMITED") {
+    coverageReasons.push(
+      marketSessionCoverage.unexpectedSessionDates.length > 0
+        ? `Nifty history contains ${marketSessionCoverage.unexpectedSessionDates.length} date(s) not present in the bundled NSE session calendar: ${marketSessionCoverage.unexpectedSessionDates.slice(0, 5).join(", ")}.`
+        : marketSessionCoverage.note
     );
   }
   if (fullWindowStocks.length < stocks.length) {
@@ -322,6 +341,7 @@ export async function runHistoricalBacktest(input: {
     rankingReasons.push(`Only ${outOfSampleResult.metrics.tradeCount} holdout trade(s); at least 10 are required for a minimally informative out-of-sample check.`);
   }
   const coveragePassed = marketHistoryComplete &&
+    marketSessionCoverage.status === "PASS" &&
     fullWindowStocks.length === stocks.length &&
     warnings.length === 0 &&
     fullResult.accounting.reconciled;
@@ -335,7 +355,8 @@ export async function runHistoricalBacktest(input: {
     symbolsWithFullWindow: fullWindowStocks.length,
     symbolsExcluded: UNIVERSE.length - stocks.length,
     marketHistoryComplete,
-    status: !marketHistoryComplete
+    marketSessionCoverage,
+    status: !marketHistoryComplete || marketSessionCoverage.status === "FAIL"
       ? "FAIL"
       : coveragePassed && datasetReports.every((report) => report.status === "PASS")
         ? "PASS"
@@ -354,8 +375,8 @@ export async function runHistoricalBacktest(input: {
   const engineVersion = "daily-single-position-v2";
   const strategyVersion = "nifty-bullish-breakout-relative-volume-v1";
   const requestedPeriod = {
-    startDate: startDate.toISOString().slice(0, 10),
-    endDate: endDate.toISOString().slice(0, 10)
+    startDate: expectedStartDate,
+    endDate: expectedEndDate
   };
   const fingerprintInput = JSON.stringify({
     schemaVersion: 2,
