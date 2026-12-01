@@ -79,3 +79,17 @@ test("handles quoted commas and escaped quotes in source titles", () => {
   const result = parsePitChangeLedgerCsv(csv, sourceFiles);
   assert.equal(result.changes[0]?.source.title, 'Review, "January" replacement');
 });
+
+test("warns when an uploaded circular is not referenced by any accepted membership event", () => {
+  const csv = [
+    "INDEX_ID,EFFECTIVE_DATE,ACTION,SYMBOL,SOURCE_FILE_NAME,SOURCE_TITLE,SOURCE_URL,PUBLISHED_DATE",
+    "NIFTY_50,2024-01-05,ADD,ABC,replacement-2024-01.pdf,January index replacement,https://www.niftyindices.com/Press_Release/replacement-jan.pdf,2024-01-02"
+  ].join("\\n");
+  const result = parsePitChangeLedgerCsv(csv, sourceFiles);
+  assert.equal(result.acceptedRows, 1);
+  assert.ok(result.issues.some((issue) =>
+    issue.code === "UNREFERENCED_SOURCE_DOCUMENT" &&
+    issue.message.includes("replacement-2024-02.pdf")
+  ));
+  assert.equal(result.issues.some((issue) => issue.severity === "ERROR"), false);
+});
