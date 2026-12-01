@@ -422,6 +422,20 @@ function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    void listBacktestSnapshots()
+      .then((snapshots) => {
+        if (!cancelled) setStoredBacktestSnapshots(snapshots);
+      })
+      .catch(() => {
+        if (!cancelled) setStoredBacktestSnapshots([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   function navigate(page: Page) {
     setMobileMenuOpen(false);
     const url = new URL(window.location.href);
