@@ -17,10 +17,10 @@ import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/t
 type Filter = "ALL" | "TRIGGERED" | "WATCH" | "AVOID";
 type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Overview" }, { id: "research", label: "Stock research" },
-  { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
-  { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
-  { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
+  { id: "overview", label: "Command center" }, { id: "research", label: "Stock research" },
+  { id: "institutional", label: "Institutional flow" }, { id: "charts", label: "Market charts" },
+  { id: "options", label: "Options lab" }, { id: "scanner", label: "Opportunity scanner" },
+  { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Historical backtest" }
 ];
 function readPageFromLocation(): Page {
   const value = new URLSearchParams(window.location.search).get("view");
@@ -103,7 +103,7 @@ function App() {
   const [activePage, setActivePage] = useState<Page>(readPageFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window === "undefined") return "light";
+    if (typeof window === "undefined") return "dark";
     try {
       return window.localStorage.getItem("nifty-agent-theme") === "dark" ? "dark" : "light";
     } catch {
@@ -473,13 +473,13 @@ function App() {
       <header className="topbar">
         <button className="brand brand-button" type="button" onClick={() => navigate("overview")} aria-label="Nifty Trading Agent home">
           <span className="brand-mark"><span></span><span></span><span></span></span>
-          <span><strong>NIFTY</strong><small>INVESTOR INTELLIGENCE</small></span>
+          <span><strong>NIFTY</strong><small>TRADING SYSTEM</small></span>
         </button>
         <div className="topbar-right">
           <span className="live-dot"></span>
-          <span>LONG-TERM RESEARCH</span>
+          <span>BACKTEST-FIRST TRADING</span>
           <span className="topbar-divider"></span>
-          <span className="topbar-muted">NSE · Investor-first</span>
+          <span className="topbar-muted">NSE · SIMULATION ONLY</span>
           <button
             className="theme-toggle"
             type="button"
@@ -522,10 +522,10 @@ function App() {
         >
           <div className="drawer-head">
             <div className="drawer-brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div className="drawer-brand-copy"><strong>NIFTY</strong><small>INVESTOR INTELLIGENCE</small></div>
+            <div className="drawer-brand-copy"><strong>NIFTY</strong><small>TRADING SYSTEM</small></div>
             <button className="drawer-close" type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation">×</button>
           </div>
-          <div className="drawer-market-pill"><span></span> INDIA EQUITY RESEARCH <b>DAILY</b></div>
+          <div className="drawer-market-pill"><span></span> INDIA MARKETS <b>BACKTEST FIRST</b></div>
 
           <div className="drawer-section-label">WORKSPACE</div>
           {PAGE_OPTIONS.filter((page) => page.id === "overview").map((page) => <button
@@ -556,7 +556,7 @@ function App() {
 
           <div className="drawer-evidence-card">
             <span className="drawer-shield" aria-hidden="true">✓</span>
-            <div><strong>Evidence first</strong><small>Source-backed research · no orders placed</small></div>
+            <div><strong>Safety first</strong><small>Research mode · broker orders disabled</small></div>
             <span className="drawer-evidence-dot"></span>
           </div>
           <p className="drawer-footnote">Verify prices, filings and final terms against official sources before acting.</p>
@@ -571,15 +571,15 @@ function App() {
 
       <div className="quant-lab-content page-content-shell">
       {activePage === "overview" && <div className="page-view page-overview">
-      <section className="hero">
+      <section className="hero command-hero">
         <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-line"></span> MARKET INTELLIGENCE / 01</div>
-          <h1>Own the business.<br /><em>Not the noise.</em></h1>
-          <p>Research NSE stocks for long-term ownership using financial metrics, valuation, historical performance, analyst ratings and disclosed institutional activity. Existing trading tools remain available further below.</p>
-          <div className="hero-note"><span className="note-icon">↗</span><span>Research outputs need source checks; no orders are placed.</span></div>
+          <div className="eyebrow"><span className="eyebrow-line"></span> TRADING OPERATIONS / COMMAND CENTER</div>
+          <h1>Test the edge.<br /><em>Control the risk.</em></h1>
+          <p>A research-first trading system for Indian markets. Build strategies, validate them on historical data, then prove them in paper trading before any live-trading decision.</p>
+          <div className="hero-note"><span className="note-icon">●</span><span>SAFE MODE · No broker orders · Live execution locked</span></div>
         </div>
-        <div className="hero-stamp" aria-hidden="true">
-          <div className="stamp-ring"><span>RULES</span><b>01</b><span>OVER HUNCHES</span></div>
+        <div className="hero-stamp command-stamp" aria-label="System mode: research only">
+          <div className="stamp-ring"><span>SYSTEM MODE</span><b>R&amp;D</b><span>ORDERS OFF</span></div>
           <svg viewBox="0 0 180 58" role="presentation">
             <path d="M3 45 L27 38 L44 42 L61 20 L77 31 L99 9 L119 24 L139 14 L158 18 L177 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M3 45 L27 38 L44 42 L61 20 L77 31 L99 9 L119 24 L139 14 L158 18 L177 4 L177 58 L3 58 Z" fill="currentColor" opacity=".08"/>
@@ -587,30 +587,26 @@ function App() {
         </div>
       </section>
 
-      <section className="quick-start" aria-labelledby="quick-start-title">
-        <div className="quick-start-heading">
-          <div>
-            <div className="section-kicker">LONG-TERM INVESTING / QUICK GUIDE</div>
-            <h2 id="quick-start-title">Research before you invest</h2>
-            <p>Start with the stock’s business and valuation, then cross-check disclosures and ownership changes. Trading tools are available below if needed.</p>
+      <section className="command-center" aria-labelledby="command-center-title">
+        <div className="command-center-heading">
+          <div><div className="section-kicker">SYSTEM CONTROL / 01</div><h2 id="command-center-title">Trading system status</h2><p>Clear separation between what exists, what is being tested and what is deliberately disabled.</p></div>
+          <span className="command-mode-badge"><i></i> RESEARCH ONLY</span>
+        </div>
+        <div className="command-status-grid">
+          <article className="command-status-card"><div className="command-card-top"><span>01 / MARKET DATA</span><b className="status-limited">LIMITED</b></div><strong>Provider-backed EOD</strong><p>Daily market data is available for research. Provider quality, adjustment and completeness still require validation.</p></article>
+          <article className="command-status-card"><div className="command-card-top"><span>02 / STRATEGY ENGINE</span><b className="status-progress">IN DEVELOPMENT</b></div><strong>Rule-based signals</strong><p>Existing daily strategies are available for controlled testing. Cross-market and cross-timeframe validation is incomplete.</p></article>
+          <article className="command-status-card"><div className="command-card-top"><span>03 / BACKTEST ENGINE</span><b className="status-progress">IN DEVELOPMENT</b></div><strong>Historical replay</strong><p>Deterministic inputs and local snapshots exist. Realistic fills, slippage, liquidity and portfolio accounting remain open gaps.</p></article>
+          <article className="command-status-card"><div className="command-card-top"><span>04 / EXECUTION</span><b className="status-locked">DISABLED</b></div><strong>Paper / live orders off</strong><p>Paper trading is not yet available. Broker order placement and live trading remain intentionally blocked.</p></article>
+        </div>
+        <div className="command-actions">
+          <div><span className="command-actions-label">NEXT VALIDATION STEP</span><strong>Run historical tests before enabling paper execution.</strong></div>
+          <div className="command-action-buttons">
+            <button type="button" className="scan-button" onClick={() => navigate("backtest")}>Open backtesting <span>↗</span></button>
+            <button type="button" className="command-secondary-button" onClick={() => navigate("strategy")}>Strategy lab</button>
+            <button type="button" className="command-secondary-button" onClick={() => navigate("scanner")}>Opportunity scanner</button>
           </div>
-          <span className="quick-start-badge"><span></span> Research mode · no orders placed</span>
         </div>
-        <div className="quick-start-steps">
-          <article className="quick-start-step">
-            <span className="step-index">01</span>
-            <div><strong>Understand the business</strong><p>Open Stock Research. Review valuation, profitability, revenue and earnings growth, long-range returns and the evidence behind the Buy / Hold / Sell screen.</p></div>
-          </article>
-          <article className="quick-start-step">
-            <span className="step-index">02</span>
-            <div><strong>Cross-check disclosed activity</strong><p>Use Institutional Activity for NSE bulk/block deals, FII/FPI and DII market-wide flows, and quarterly ownership disclosures. One large deal alone does not prove a fresh long-term holding.</p></div>
-          </article>
-          <article className="quick-start-step">
-            <span className="step-index">03</span>
-            <div><strong>Verify before deciding</strong><p>Open the linked source filings, compare brokers’ dated views, and assess valuation against sector peers. Existing charts, watchlists, backtests and options research remain secondary tools.</p></div>
-          </article>
-        </div>
-        <div className="quick-start-note"><span>Good to know</span> The screen is a starting point, not personalised financial advice. No source value means “not available,” not zero; no signal or institution’s activity is a guarantee of future returns.</div>
+        <div className="command-safety-note"><strong>Hard safety boundary</strong><span>Signals are not orders. No automatic execution, no broker order endpoint and no live-trading authorization are enabled.</span></div>
       </section>
 
       <section className="market-strip" aria-label="Market overview">
@@ -1139,9 +1135,9 @@ function App() {
       </div>
 
       <footer className="footer">
-        <div className="footer-brand"><span className="brand-mark"><span></span><span></span><span></span></span><strong>NIFTY TRADING AGENT</strong></div>
+        <div className="footer-brand"><span className="brand-mark"><span></span><span></span><span></span></span><strong>NIFTY TRADING SYSTEM</strong></div>
         <p>For research and educational screening only. Prices may be delayed, incomplete or wrong. Signals are not personalized financial advice or guaranteed outcomes. Confirm data, liquidity, slippage, corporate actions and your own risk limits before trading. No broker connection or automatic order execution is implemented.</p>
-        <span className="footer-version">V1.0 · RULE-BASED</span>
+        <span className="footer-version">V1.1 · BACKTEST-FIRST</span>
       </footer>
     </main>
   );
