@@ -2768,3 +2768,47 @@ body {
 .backtest-import-button{position:relative;display:inline-flex;align-items:center;overflow:hidden;cursor:pointer}
 .backtest-import-button input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .backtest-archive-empty{margin:0;padding:12px;border-top:1px solid var(--line);font-size:10px;line-height:1.5;color:var(--muted)}
+
+
+/* Trading-first command center: compact, operational and responsive. */
+.app-shell{width:100%;max-width:1680px;min-width:0;overflow-x:clip}
+.app-shell .terminal-nav{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.app-shell .terminal-nav button{flex:0 0 auto!important;width:auto!important;min-width:max-content!important}
+.command-hero{min-height:250px!important;padding:34px 32px!important;margin-top:18px!important;border:1px solid #2b394b!important;border-radius:18px!important}
+.command-hero .hero-copy>p{max-width:690px}
+.command-hero .hero-note{font-family:var(--mono);letter-spacing:.04em}
+.command-stamp{flex:0 0 220px}
+.command-center{margin:16px 0 20px;padding:24px;border:1px solid #2b394b;border-radius:18px;background:#131d2a;color:#edf1f8}
+.command-center-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:18px}
+.command-center-heading h2{margin:7px 0 5px;font:700 24px/1.2 var(--display);letter-spacing:-.035em;color:#f2f5fb}
+.command-center-heading p{margin:0;color:#9eabc0;font-size:12px;line-height:1.55}
+.command-mode-badge{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;padding:8px 11px;border:1px solid #5b4b2d;border-radius:999px;background:#2a2419;color:#f1c77c;font:10px var(--mono);letter-spacing:.08em}
+.command-mode-badge i{width:7px;height:7px;border-radius:50%;background:#e5b75f;box-shadow:0 0 8px #e5b75f66}
+.command-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.command-status-card{min-width:0;padding:16px;border:1px solid #2b394b;border-radius:12px;background:#182435}
+.command-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px;color:#91a0b7;font:9px var(--mono);letter-spacing:.06em}
+.command-card-top b{font-size:8px;white-space:nowrap}
+.status-limited{color:#f1c77c}.status-progress{color:#9dbbff}.status-locked{color:#ff9292}
+.command-status-card>strong{display:block;color:#f2f5fb;font:650 16px var(--display);letter-spacing:-.02em}
+.command-status-card p{min-height:58px;margin:8px 0 0;color:#9eabc0;font-size:11px;line-height:1.55}
+.command-actions{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:14px;padding:16px;border:1px solid #2b394b;border-radius:12px;background:#101a27}
+.command-actions>div:first-child{display:flex;flex-direction:column;gap:6px}
+.command-actions-label{color:#91a0b7;font:9px var(--mono);letter-spacing:.1em}
+.command-actions>div:first-child strong{color:#edf1f8;font-size:12px}
+.command-action-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.command-action-buttons .scan-button{min-height:38px;padding:0 14px;font-size:11px;background:#4267d5;color:#fff}
+.command-action-buttons .scan-button:hover:not(:disabled){background:#5579e5}
+.command-secondary-button{min-height:38px;padding:0 13px;border:1px solid #394b65;border-radius:6px;background:#1a293c;color:#dce5f5;font-size:11px}
+.command-secondary-button:hover{border-color:#7897e7;background:#21334c}
+.command-safety-note{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:10px 12px;border-left:3px solid #d59d47;background:#282317;color:#d7c49b;font-size:10px;line-height:1.5}
+.command-safety-note strong{flex:0 0 auto;color:#f1c77c;font-weight:700}
+.app-shell.theme-light .command-center{background:#fff;border-color:#dbe2ef;color:#24334c}
+.app-shell.theme-light .command-center-heading h2,.app-shell.theme-light .command-status-card>strong,.app-shell.theme-light .command-actions>div:first-child strong{color:#1e2d49}
+.app-shell.theme-light .command-center-heading p,.app-shell.theme-light .command-status-card p{color:#66748a}
+.app-shell.theme-light .command-status-card{background:#f7f9fd;border-color:#dce4f1}
+.app-shell.theme-light .command-card-top{color:#75839a}
+.app-shell.theme-light .command-actions{background:#f5f7fc;border-color:#dce4f1}
+.app-shell.theme-light .command-secondary-button{background:#fff;color:#34425d;border-color:#cfd9e8}
+.app-shell.theme-light .command-safety-note{background:#fff8e9;color:#77603a;border-left-color:#d59d47}
+@media(max-width:1050px){.command-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.command-actions{align-items:flex-start;flex-direction:column}}
+@media(max-width:680px){.app-shell{padding:0 14px}.app-shell .topbar{padding:12px 4px;gap:8px}.app-shell .topbar-right{gap:7px;font-size:8px}.app-shell .topbar-right .topbar-divider,.app-shell .topbar-right .topbar-muted{display:none}.command-hero{min-height:0!important;padding:24px 18px!important}.command-stamp{display:none}.command-center{padding:16px;margin-top:12px}.command-center-heading{flex-direction:column}.command-status-grid{grid-template-columns:1fr}.command-status-card p{min-height:0}.command-action-buttons{width:100%}.command-action-buttons>*{flex:1 1 100%}.command-safety-note{flex-direction:column;gap:4px}}
