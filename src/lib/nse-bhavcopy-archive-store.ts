@@ -56,7 +56,7 @@ export type NseArchiveSummary = Pick<
   "eqRows" | "instrumentCount" | "candleCount" |
   "sessionFileStatus" | "universeCoverageStatus" |
   "expectedSessionCount" | "receivedSessionCount"
->;
+> & { sourceFileNames: string[] };
 
 export type NseArchiveStorageInfo = {
   usageBytes: number | null;
@@ -166,7 +166,7 @@ export async function listNseArchiveBatches(): Promise<NseArchiveSummary[]> {
     const records = await requestResult(transaction.objectStore(STORE_NAME).getAll() as IDBRequest<NseArchiveBatchRecord[]>);
     return records
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map(({ files: _files, audit: _audit, notes: _notes, ...summary }) => summary);
+      .map(({ files, audit: _audit, notes: _notes, ...summary }) => ({ ...summary, sourceFileNames: files.map((file) => file.name) }));
   } finally {
     database.close();
   }
