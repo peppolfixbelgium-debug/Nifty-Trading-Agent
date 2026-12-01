@@ -118,3 +118,10 @@ Added a deterministic batch adapter at `src/lib/nse-bhavcopy-ingestion.ts` on `f
 - Adds four focused ingestion tests.
 
 Still open: actual archive downloader, durable local archive, full multi-year NSE data reconciliation, dated expected-symbol lists, corporate-action adjusted prices, symbol continuity, delisted-security handling, and an independent index benchmark. No ingestion output is connected to the backtest yet.
+
+
+### NSE data import workbench — 1 December 2026
+
+A browser-local import screen is now available on the delivery-control branch under **Tools → Data workbench**. It accepts multiple user-supplied NSE daily Bhavcopy CSV files, applies 20 MB per-file / 50 MB per-batch limits, derives the audit window from recognized archive filenames, and runs the existing parser plus scheduled-session archive auditor. It displays session-file status separately from expected-symbol coverage, reports file-level and row-level parser issues, and exports a compact JSON audit report. Files are read in the browser and are not uploaded or persisted. The output is not connected to the backtest engine. Overall status remains LIMITED whenever independent expected-symbol membership has not been supplied; missing/unsupported sessions remain FAIL.
+
+Next data milestone: durable versioned archive and authoritative per-session expected-symbol references. Then corporate-action adjustment, symbol continuity/delisted-security handling, and only then a separately validated backtest-provider adapter. The current import workbench is a validation utility, not a complete historical-data pipeline.
