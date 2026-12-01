@@ -248,7 +248,6 @@ export function parsePitSourceInventoryCsv(
 
   result.sourceCount = result.records.length;
   const hasErrors = result.issues.some((issue) => issue.severity === "ERROR");
-  const hasWarnings = result.issues.some((issue) => issue.severity === "WARNING");
   result.coverageStatus = hasErrors ? "FAIL" : result.pendingCount > 0 ? "LIMITED" : "PASS";
   result.status = result.coverageStatus;
   return result;
