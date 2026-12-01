@@ -625,7 +625,7 @@ function App() {
             </article>
             <article className="delivery-phase">
               <span className="delivery-phase-number">01</span>
-              <div className="delivery-phase-main"><div><strong>Historical data foundation</strong><span className="delivery-status status-testing">IN TEST · GAPS OPEN</span></div><p>Structural checks, NSE scheduled-session calendar, source diagnostics and local snapshot replay exist. Yahoo remains unofficial; point-in-time universe and corporate-action reconciliation are unresolved.</p></div>
+              <div className="delivery-phase-main"><div><strong>Historical data foundation</strong><span className="delivery-status status-testing">IN TEST · GAPS OPEN</span></div><p>Structural checks, NSE scheduled-session calendar, source diagnostics, Bhavcopy parser and deterministic multi-file EQ ingestion adapter exist. Downloader, durable archive, point-in-time universe and corporate-action reconciliation remain unresolved.</p></div>
               <span className="delivery-phase-next">EXIT · Auditable data, session and universe coverage</span>
             </article>
             <article className="delivery-phase">
