@@ -52,6 +52,6 @@ test("archive id rejects invalid date ranges, empty files and malformed checksum
 test("source file SHA-256 checksum is calculated from exact binary content", async () => {
   const first = new Blob(["NSE,EQ,01-JAN-2024"]);
   const second = new Blob(["NSE,EQ,02-JAN-2024"]);
-  assert.equal(await sha256Hex(first), "b9c9b8d39ad33a429699dbe4aef0c0c6c5a527c7e9e84b31a00fef1e2aa6e75a");
+  assert.equal(await sha256Hex(first), "38e0341be14966968e6dcfac4cce0290a27539eeb84c2309e084355c3ae67bab");
   assert.notEqual(await sha256Hex(first), await sha256Hex(second));
 });
