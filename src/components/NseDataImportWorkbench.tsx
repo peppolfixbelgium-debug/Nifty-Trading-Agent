@@ -429,5 +429,7 @@ export default function NseDataImportWorkbench() {
         </article>)}</div>}
       <p className="nse-archive-caveat">Browser-local storage can still be removed by clearing site data or changing browser/device. The browser may evict non-persisted storage. Keep the manifest and original CSV files in an independent backup location. Archive checksums detect content changes; they do not prove that the original exchange file was authentic.</p>
     </section>
+
+    <PitMembershipWorkbench />
   </section>;
 }
