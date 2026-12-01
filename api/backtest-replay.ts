@@ -12,6 +12,22 @@ export default function handler(req: ReplayRequest, res: ApiResponse) {
   }
 
   const body = req.body;
+  let serializedBytes = 0;
+  try {
+    serializedBytes = Buffer.byteLength(JSON.stringify(body) ?? "", "utf8");
+  } catch {
+    return res.status(400).json({ error: "The snapshot request body is not valid JSON data." });
+  }
+  if (serializedBytes === 0) {
+    return res.status(400).json({ error: "A snapshot JSON body is required." });
+  }
+  if (serializedBytes > 4 * 1024 * 1024) {
+    return res.status(413).json({
+      error: "The snapshot exceeds the 4 MB replay request limit.",
+      hint: "Export smaller historical windows or use a compressed/segmented archive in a future version."
+    });
+  }
+
   const snapshot = typeof body === "object" && body !== null && "snapshot" in body
     ? (body as { snapshot: unknown }).snapshot
     : body;
