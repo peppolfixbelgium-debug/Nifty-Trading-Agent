@@ -122,15 +122,16 @@ async function storageInfo(): Promise<PitArchiveStorageInfo> {
   let usageBytes: number | null = null;
   let quotaBytes: number | null = null;
   let persisted: boolean | null = null;
+  const storage = typeof navigator !== "undefined" ? navigator.storage : undefined;
   try {
-    const estimate = await navigator.storage?.estimate?.();
+    const estimate = await storage?.estimate?.();
     usageBytes = typeof estimate?.usage === "number" ? estimate.usage : null;
     quotaBytes = typeof estimate?.quota === "number" ? estimate.quota : null;
   } catch {
     // Unsupported browser storage estimate remains UNKNOWN.
   }
   try {
-    persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : null;
+    persisted = storage?.persisted ? await storage.persisted() : null;
   } catch {
     persisted = null;
   }
@@ -155,14 +156,17 @@ export async function buildPitMembershipArchiveId(
   const normalizedFiles = [...files]
     .map((file) => ({ role: file.role, name: file.name.trim(), sha256: file.sha256.toLowerCase() }))
     .sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name) || a.sha256.localeCompare(b.sha256));
-  if (normalizedFiles.length < 3 ||
-      !normalizedFiles.some((file) => file.role === "baseline") ||
-      !normalizedFiles.some((file) => file.role === "event-ledger") ||
-      !normalizedFiles.some((file) => file.role === "circular")) {
-    throw new Error("A PIT archive requires a baseline CSV, event-ledger CSV and at least one original circular document.");
+  const baselineCount = normalizedFiles.filter((file) => file.role === "baseline").length;
+  const ledgerCount = normalizedFiles.filter((file) => file.role === "event-ledger").length;
+  const circularCount = normalizedFiles.filter((file) => file.role === "circular").length;
+  if (baselineCount !== 1 || ledgerCount !== 1 || circularCount < 1) {
+    throw new Error("A PIT archive requires exactly one baseline CSV, exactly one event-ledger CSV and at least one original circular document.");
   }
   if (normalizedFiles.some((file) => !file.name || !/^[a-f0-9]{64}$/.test(file.sha256))) {
     throw new Error("Every source file must have a filename and a valid SHA-256 checksum.");
+  }
+  if (new Set(normalizedFiles.map((file) => file.name.toLowerCase())).size !== normalizedFiles.length) {
+    throw new Error("PIT archive source filenames must be unique across the baseline, ledger and circular documents.");
   }
   const canonical = JSON.stringify({
     format: PIT_ARCHIVE_FORMAT,
@@ -249,7 +253,7 @@ export async function savePitMembershipArchive(input: {
     });
 
     try {
-      if (navigator.storage?.persist) await navigator.storage.persist();
+      if (typeof navigator !== "undefined" && navigator.storage?.persist) await navigator.storage.persist();
     } catch {
       // Browser may deny persistent storage; UI reports current persistence status.
     }
