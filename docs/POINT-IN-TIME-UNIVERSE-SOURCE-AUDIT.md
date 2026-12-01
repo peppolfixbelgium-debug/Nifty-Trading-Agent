@@ -117,3 +117,42 @@ Operational caveat: the calendar is bundled and finite. For any requested period
 The delivery-control branch now stores user-imported NSE Bhavcopy files in a separate IndexedDB database named `nifty-trading-agent-nse-historical-archive`. Each batch includes original CSV Blobs, SHA-256 file checksums, a deterministic batch fingerprint, audit metadata, session-calendar version and importer version. The UI supports exact-batch deduplication, checksum-verified restore/reprocessing, manifest export, individual source-file export and explicit deletion.
 
 This is browser-profile-local storage, not a cloud backup or shared archive. Browser quota and persistence are browser-controlled; independent backups remain necessary. File checksums establish byte integrity after import, not publisher authenticity. The archive retains raw source data and rebuilds parsed candles on restore; it does not claim corporate-action adjustment, point-in-time universe completeness or direct backtest integration.
+
+
+## Official-source re-entry update — 1 December 2026
+
+The primary-source route is clearer than adopting an unverified community interval file:
+
+1. **Dated baseline snapshot:** individual official Nifty Indices index pages expose an "Index Constituent" download. For example, the Nifty 50 page links the current constituent CSV at `/IndexConstituent/ind_nifty50list.csv`. This is a dated/current snapshot, not a historical timeline.
+2. **Historical event stream:** the official Nifty Indices press-release archive lists dated additions, removals, replacements and corporate-action adjustments, with stated effective dates. The archive includes a 20 November 2026 replacement notice effective 30 November 2026, plus ad-hoc exclusions and corporate-action notices during 2026. A complete event ledger still has to be collected and checked; the press-release page itself is not a normalized event table.
+3. **Schedule and exceptions:** the official reconstitution calendar lists semi-annual broad-index reviews on the last working day of March and September. It also explicitly allows additional reviews for suspension, delisting and schemes of arrangement. Therefore a schedule-only generator would miss material changes.
+4. **Methodology:** the official equity-index methodology defines eligibility/reconstitution rules and corporate-action treatment. Historical methodology versions must be retained; today's methodology must not be retroactively applied to all past periods.
+5. **Licensing:** NSE Indices states that it retains proprietary rights in index names, trademarks, copyrights, compilation, composition and changes, and offers historical data products. Before commercial/public redistribution of reconstructed constituent data, obtain and document the appropriate rights rather than assuming that a public press-release URL grants a redistribution license.
+
+Official entry points reviewed:
+- Nifty 50 official index page/current constituent download: https://www.niftyindices.com/indices/equity/broad-based-indices/nifty--50
+- Official dated press-release archive: https://www.niftyindices.com/press-release
+- Official index reconstitution calendar: https://www.niftyindices.com/resources/index-rebalancing-schedule
+- Official equity-index methodology: https://www.niftyindices.com/Methodology/Method_NIFTY_Equity_Indices.pdf
+- NSE Indices data subscription / rights notice: https://www.nse.in/static/nse-indices/index-data-subscription
+
+### Independent open-data candidate cross-check
+
+A second public reconstruction candidate, `BKKB20/nse-index-history`, claims 28 indices over 2004–2026 using roughly 100 NSE circulars and current-member CSVs. Its own README lists three scanned 2018–2019 circulars as unprocessed and says pre-2010 name-to-ticker mapping is incomplete. Its visible repository history is concentrated on 31 March 2026. It is useful as an independent comparison sample, not a production source.
+
+The previously audited `aditya-jha/nse-historical-membership` candidate remains rejected for ranking use. Its own validation report and shipped intervals show broad cardinality/subset drift; its coverage report also flags that Nifty 500 currently has 499 rows against a 500-member target. Neither community dataset is promoted into the application.
+
+## Event-reconstruction foundation added
+
+The feature branch now contains `src/lib/point-in-time-membership.ts`. Given a dated baseline constituent snapshot and dated ADD/REMOVE events, it reconstructs historical membership by reversing later effective-date events. The output uses half-open `[validFrom, validTo)` intervals and checks:
+
+- index identity and ISO dates;
+- baseline/change symbol validity and duplicate/conflicting changes;
+- HTTPS source URLs on NSE / Nifty Indices official domains and SHA-256 field format;
+- impossible reverse operations (for example, reversing an ADD when the symbol is absent in the later snapshot);
+- fixed-size index cardinality at every reconstructed interval;
+- requested dates outside declared source coverage or later than the baseline.
+
+**This is an engine foundation, not a source dataset.** The current code validates that a SHA-256 value is present and well-formed; the future workbench must hash the actual imported PDF/CSV bytes and bind each event to the corresponding archived document. It cannot prove that every relevant press release was collected or that index membership is licensed for redistribution. Its `rankingEligible` output is deliberately hard-coded false until source completeness, security-price coverage, delisted names, symbol continuity and corporate-action handling are independently accepted.
+
+Nine focused regression tests cover reverse reconstruction, event contradictions, duplicate/conflicting changes, provenance gates, coverage gaps, baseline-period limits, cardinality and future-effective announcements.
