@@ -367,6 +367,8 @@ export default function PitMembershipWorkbench() {
       if (!built.result) throw new Error("CSV validation found blocking issues. Fix the rows below before reconstructing membership.");
       setResult(built.result);
       setInspectDate(built.result.snapshots[0]?.asOfDate ?? "");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The point-in-time membership build failed.");
     } finally {
       setBusy(false);
     }
@@ -501,5 +503,37 @@ export default function PitMembershipWorkbench() {
       <div className="pit-source-digest"><h4>Source provenance</h4>{result.sources.map((source) => <div key={source.url + source.sha256}><strong>{source.title}</strong><small>{source.url} · {source.publishedDate ?? "publication date not supplied"}</small><code>SHA-256 · {source.sha256}</code></div>)}</div>
       <p className="pit-result-caveat">The build output is a candidate membership reconstruction only. The coverage start and event ledger were supplied by the operator and have not been independently proven complete. A PASS here means the uploaded structured inputs passed these structural checks; it does not mean the historical universe is accepted for backtesting.</p>
     </section>}
+
+    <section className="pit-archive-library" aria-labelledby="pit-archive-title">
+      <div className="pit-archive-heading">
+        <div><div className="section-kicker">06 / VERSIONED LOCAL EVIDENCE</div><h3 id="pit-archive-title">PIT reconstruction archive</h3><p>Original baseline, event ledger, source circulars, checksums and reconstruction output stored in this browser.</p></div>
+        <div className="pit-storage-badge"><span>STORAGE PERSISTENCE</span><strong>{archiveStorage?.persisted === true ? "GRANTED" : archiveStorage?.persisted === false ? "NOT GRANTED" : "UNKNOWN"}</strong></div>
+      </div>
+      <div className="pit-storage-meter">
+        <span>Browser storage used: <strong>{archiveStorage?.usageBytes !== null && archiveStorage?.usageBytes !== undefined ? bytesLabel(archiveStorage.usageBytes) : "Unavailable"}</strong></span>
+        <span>Quota: <strong>{archiveStorage?.quotaBytes ? bytesLabel(archiveStorage.quotaBytes) : "Unavailable"}</strong></span>
+      </div>
+      {archiveMessage && <div className="pit-archive-message" role="status">{archiveMessage}</div>}
+      {result && <div className="pit-save-current">
+        <div><strong>Save this reconstruction and all source evidence</strong><small>Original baseline CSV, event ledger CSV, circular PDFs/HTML, SHA-256 checksums, configuration and reconstructed intervals. Local browser storage only.</small></div>
+        <button type="button" className="scan-button" disabled={archiveBusy || !baselineFile || !ledgerFile || sourceFiles.length === 0} onClick={() => void saveCurrentArchive()}>{archiveBusy ? "Working…" : "Save evidence package"}</button>
+      </div>}
+      {archives.length === 0 ? <div className="pit-archive-empty"><strong>No PIT evidence packages saved</strong><span>Build a reconstruction, then save the original source files and result here. Export and retain independent backups.</span></div> :
+        <div className="pit-archive-list">{archives.map((archive) => <article className="pit-archive-item" key={archive.archiveId}>
+          <div className="pit-archive-main">
+            <div className="pit-archive-title"><strong>{archive.indexId} · {archive.requestedStartDate} → {archive.requestedEndDate}</strong><span className={"pit-result-status pit-result-" + archive.status.toLowerCase()}>{archive.status}</span></div>
+            <small>{archive.archiveId.slice(0, 22)}… · saved {new Date(archive.createdAt).toLocaleString()}</small>
+            <span>{archive.baselineConstituentCount} baseline constituents · {archive.acceptedEventRows} events · {archive.circularDocumentCount} circulars · {bytesLabel(archive.totalBytes)}</span>
+            <span>Baseline as-of {archive.baselineDate}</span>
+          </div>
+          <div className="pit-archive-actions">
+            <button type="button" className="export-button" disabled={archiveBusy} onClick={() => void restoreArchive(archive.archiveId)}>↻ Verify &amp; restore</button>
+            <button type="button" className="export-button" disabled={archiveBusy} onClick={() => void exportArchiveManifest(archive.archiveId)}>↓ Manifest</button>
+            <details className="pit-archive-files"><summary>Original files ({archive.sourceFileNames.length})</summary><div>{archive.sourceFileNames.map((fileName, index) => <button key={archive.archiveId + index} type="button" disabled={archiveBusy} onClick={() => void exportArchiveFile(archive.archiveId, index)}>{fileName}</button>)}</div></details>
+            <button type="button" className="export-button pit-archive-delete" disabled={archiveBusy} onClick={() => void removeArchive(archive.archiveId)}>Delete</button>
+          </div>
+        </article>)}</div>}
+      <p className="pit-archive-caveat">Local archive only: clearing browser site data, changing browser profile/device or browser eviction can remove these files. Keep the exported manifest and original circulars in an independent backup. Checksums prove byte consistency after import, not NSE authenticity, event-ledger completeness or redistribution rights.</p>
+    </section>
   </section>;
 }
