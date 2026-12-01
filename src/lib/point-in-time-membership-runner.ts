@@ -42,6 +42,14 @@ export async function buildPitMembershipRun(input: {
   ledgerFile: PitEvidenceFileLike;
   sourceDocuments: PitEvidenceFileLike[];
 }): Promise<PitMembershipRunOutput> {
+  const sourceNames = [
+    input.baselineFile.name,
+    input.ledgerFile.name,
+    ...input.sourceDocuments.map((file) => file.name)
+  ].map((name) => name.trim().toLowerCase());
+  if (sourceNames.some((name) => !name) || new Set(sourceNames).size !== sourceNames.length) {
+    throw new Error("Baseline, event-ledger and circular source filenames must all be non-empty and unique.");
+  }
   const [baselineCsv, ledgerCsv, baselineHash, sourceHashes] = await Promise.all([
     input.baselineFile.blob.text(),
     input.ledgerFile.blob.text(),
