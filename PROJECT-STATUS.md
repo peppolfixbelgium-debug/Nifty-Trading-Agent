@@ -90,3 +90,18 @@ A dedicated command-center workstream has been started on `feature/trading-bot-c
 The command-center UI is a navigation and status improvement, not evidence that the underlying trading system is validated. Existing Yahoo-derived history remains unofficial and limited; backtest results remain exploratory until source, survivorship, execution and out-of-sample gaps are closed.
 
 - CI trigger coverage now includes stacked pull requests targeting the active development branch; the command-center PR must still pass its own verification before acceptance.
+
+
+## Delivery control board — 1 December 2026
+
+A follow-on implementation branch, `feature/trading-bot-delivery-control-center`, adds an evidence-based phase board to the command center and fixes desktop navigation clipping. The board intentionally uses named statuses and explicit exit criteria rather than invented percentage-complete figures.
+
+- Phase 0 specification/safety: IN REVIEW.
+- Phase 1 historical data: IN TEST with open source, point-in-time universe and corporate-action gaps.
+- Phase 2 backtest engine: IN DEVELOPMENT; adverse fills, complete costs, liquidity and multi-position accounting remain open.
+- Phase 3 strategy/regime validation: IN DEVELOPMENT; only the daily equity baseline is present.
+- Phase 4 portfolio risk: PLANNED.
+- Phase 5 paper trading: PLANNED and gated on historical validation.
+- Phase 6 live readiness: BLOCKED; broker order placement is not authorized.
+
+The command center is a delivery/status view, not evidence that these gates have passed. CI success is not a substitute for market-data, execution-model or profitability validation.
