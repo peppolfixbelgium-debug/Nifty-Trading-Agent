@@ -119,19 +119,23 @@ export default function PitMembershipWorkbench() {
     event.currentTarget.value = "";
     clearResult();
     if (selected.some((file) => !/\.(pdf|html?|htm)$/i.test(file.name))) {
+      setSourceFiles([]);
       setError("Only official circular PDFs or saved HTML source documents are accepted for change evidence.");
       return;
     }
     if (selected.some((file) => file.size > MAX_SOURCE_FILE_BYTES)) {
+      setSourceFiles([]);
       setError("A source document exceeds the 20 MB per-file limit.");
       return;
     }
     if (new Set(selected.map((file) => file.name.toLowerCase())).size !== selected.length) {
+      setSourceFiles([]);
       setError("Source document filenames must be unique. Rename duplicate files before import.");
       return;
     }
     const previousBytes = (baselineFile?.size ?? 0) + (ledgerFile?.size ?? 0);
     if (selected.reduce((sum, file) => sum + file.size, previousBytes) > MAX_SOURCE_BATCH_BYTES) {
+      setSourceFiles([]);
       setError("All baseline, ledger and evidence files together must stay under 50 MB.");
       return;
     }
