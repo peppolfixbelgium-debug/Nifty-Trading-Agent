@@ -41,6 +41,7 @@ export default function NseDataImportWorkbench() {
     event.currentTarget.value = "";
     setError(null);
     setResult(null);
+    setFiles([]);
     if (next.length === 0) return;
     if (next.some((file) => !file.name.toLowerCase().endsWith(".csv"))) {
       setError("Only NSE daily CSV files are accepted in this workbench.");
@@ -110,6 +111,17 @@ export default function NseDataImportWorkbench() {
       instruments: result.histories.length,
       equityCandles: result.histories.reduce((total, item) => total + item.sessionCount, 0)
     },
+    files: result.files.map((file, index) => ({
+      name: files[index]?.name ?? "unknown.csv",
+      fileDate: file.fileDate,
+      status: file.status,
+      sourceRowCount: file.sourceRowCount,
+      acceptedRowCount: file.acceptedRowCount,
+      rejectedRowCount: file.rejectedRowCount,
+      duplicateRowCount: file.duplicateRowCount,
+      ignoredSeriesRowCount: file.ignoredSeriesRowCount,
+      issues: file.issues
+    })),
     notes: result.notes
   } : null;
 
@@ -189,7 +201,7 @@ export default function NseDataImportWorkbench() {
           {issues.length > 40 && <p className="nse-more-files">Showing first 40 of {issues.length} issues. Full list is included in the exported audit.</p>}
         </section>
         <section className="nse-audit-panel"><h4>File-level validation <span>{result.sourceFiles.length}</span></h4>
-          <div className="nse-source-files">{result.sourceFiles.slice(0, 60).map((file, index) => <div key={file.name + index}><span title={file.name}>{file.name}</span><small>{file.fileDate ?? "DATE UNKNOWN"}</small><b className={"nse-file-status nse-file-" + file.status.toLowerCase()}>{file.status}</b></div>)}</div>
+          <div className="nse-source-files">{result.sourceFiles.slice(0, 60).map((file, index) => <details className="nse-source-file" key={file.name + index}><summary><span title={file.name}>{file.name}</span><small>{file.fileDate ?? "DATE UNKNOWN"}</small><b className={"nse-file-status nse-file-" + file.status.toLowerCase()}>{file.status}</b></summary>{result.files[index]?.issues.length ? <ul>{result.files[index]!.issues.slice(0, 12).map((issue, issueIndex) => <li key={issue.code + issueIndex}><b>{issue.code}</b><span>{issue.message}</span></li>)}</ul> : <p className="nse-clean-state">No row-level issues reported.</p>}</details>)}</div>
           {result.sourceFiles.length > 60 && <p className="nse-more-files">Showing first 60 files.</p>}
         </section>
       </div>
