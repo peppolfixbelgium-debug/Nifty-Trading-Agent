@@ -630,7 +630,7 @@ function App() {
             </article>
             <article className="delivery-phase">
               <span className="delivery-phase-number">02</span>
-              <div className="delivery-phase-main"><div><strong>Research-grade backtest engine</strong><span className="delivery-status status-progress">IN DEVELOPMENT</span></div><p>Daily long-only baseline exists. Adverse gap fills, itemized costs, liquidity/partial fills and multi-position portfolio accounting remain incomplete.</p></div>
+              <div className="delivery-phase-main"><div><strong>Research-grade backtest engine</strong><span className="delivery-status status-progress">IN DEVELOPMENT</span></div><p>Daily long-only baseline exists. Stop gaps now fill at the adverse open and target gaps are conservatively credited at the limit, with unit tests; itemized costs, slippage sensitivity, liquidity/partial fills and multi-position portfolio accounting remain incomplete.</p></div>
               <span className="delivery-phase-next">EXIT · Reconciled ledger + realistic execution model</span>
             </article>
             <article className="delivery-phase">
