@@ -30,6 +30,17 @@ export function buildHistoricalInstrumentSeries(input: {
       issues.push({ code: "INVALID_SYMBOL", symbol, date: null, message: "Raw history has an invalid ticker." });
       continue;
     }
+    const seenSessions = new Set<number>();
+    let hasDuplicateSession = false;
+    for (const candle of history.candles) {
+      if (seenSessions.has(candle.time)) {
+        issues.push({ code: "DUPLICATE_CANDLE", symbol, date: Number.isFinite(candle.time) ? new Date(candle.time).toISOString().slice(0, 10) : null, message: "Raw ticker history contains more than one candle for the same session." });
+        hasDuplicateSession = true;
+        break;
+      }
+      seenSessions.add(candle.time);
+    }
+    if (hasDuplicateSession) continue;
     const actions = (input.corporateActions ?? []).filter((event) => event.symbol.trim().toUpperCase() === symbol);
     const adjusted = adjustCandlesForCorporateActions(symbol, history.candles, actions);
     if (adjusted.status !== "PASS") {

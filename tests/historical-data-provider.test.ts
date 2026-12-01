@@ -22,7 +22,7 @@ test("preserves delisted historical candles but marks them non-tradable",()=>{
 });
 test("applies split adjustment to pre-ex-date candles and leaves ex-date candle unchanged",()=>{
  const event={eventId:"SPLIT-1",symbol:"OLD",type:"SPLIT" as const,exDate:"2023-06-01",newShares:2,oldShares:1,source:{title:"Official split notice",url:"https://www.nseindia.com/corporates/corporateActions",publishedDate:"2023-05-01",sha256:"b".repeat(64)}};
- const r=buildHistoricalInstrumentSeries({lifecycle,histories:[{symbol:"OLD",candles:[candle("2023-05-31",100),candle("2023-06-01",50)]}],corporateActions:[event]});
+ const r=buildHistoricalInstrumentSeries({lifecycle,histories:[{symbol:"OLD",candles:[candle("2023-05-31",100)]},{symbol:"NEW",candles:[candle("2023-06-01",50)]}],corporateActions:[event]});
  assert.equal(r.status,"LIMITED");assert.equal(r.series[0]!.candles[0]!.close,50);assert.equal(r.series[0]!.candles[0]!.volume,200);assert.equal(r.series[0]!.candles[1]!.close,50);
 });
 test("does not emit any series if corporate action evidence is invalid",()=>{
