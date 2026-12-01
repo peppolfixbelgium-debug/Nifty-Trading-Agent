@@ -105,3 +105,16 @@ A follow-on implementation branch, `feature/trading-bot-delivery-control-center`
 - Phase 6 live readiness: BLOCKED; broker order placement is not authorized.
 
 The command center is a delivery/status view, not evidence that these gates have passed. CI success is not a substitute for market-data, execution-model or profitability validation.
+
+
+## NSE daily-data ingestion milestone — 1 December 2026
+
+Added a deterministic batch adapter at `src/lib/nse-bhavcopy-ingestion.ts` on `feature/trading-bot-delivery-control-center`.
+
+- Validates NSE archive filename dates against each CSV's row dates.
+- Reuses the existing row parser and official scheduled-session archive audit.
+- Produces chronologically ordered EQ-only OHLCV histories; other series are excluded from standard-equity candles.
+- Keeps incomplete security-universe coverage at LIMITED and missing session files at FAIL.
+- Adds four focused ingestion tests.
+
+Still open: actual archive downloader, durable local archive, full multi-year NSE data reconciliation, dated expected-symbol lists, corporate-action adjusted prices, symbol continuity, delisted-security handling, and an independent index benchmark. No ingestion output is connected to the backtest yet.
