@@ -216,6 +216,7 @@ export function parsePitChangeLedgerCsv(
   if (!header) return result;
 
   const sourceMap = new Map<string, PitSourceFileHash>();
+  const referencedSourceFiles = new Set<string>();
   for (const file of sourceFiles) {
     const key = file.name.trim().toLowerCase();
     if (!key || sourceMap.has(key)) {
@@ -303,6 +304,7 @@ export function parsePitChangeLedgerCsv(
       publishedDate,
       sha256: sourceFile.sha256
     };
+    referencedSourceFiles.add(sourceFileName.toLowerCase());
     result.changes.push({
       indexId,
       effectiveDate,
@@ -310,6 +312,17 @@ export function parsePitChangeLedgerCsv(
       symbol,
       source
     });
+  }
+
+  for (const [fileName] of sourceMap) {
+    if (!referencedSourceFiles.has(fileName)) {
+      result.issues.push({
+        lineNumber: null,
+        code: "UNREFERENCED_SOURCE_DOCUMENT",
+        severity: "WARNING",
+        message: "Uploaded circular " + fileName + " is not referenced by any accepted ADD/REMOVE ledger row. Review whether it documents an event that was omitted from the ledger."
+      });
+    }
   }
 
   result.acceptedRows = result.changes.length;
