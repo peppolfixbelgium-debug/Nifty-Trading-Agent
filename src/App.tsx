@@ -627,7 +627,7 @@ function App() {
             </article>
             <article className="delivery-phase">
               <span className="delivery-phase-number">01</span>
-              <div className="delivery-phase-main"><div><strong>Historical data foundation</strong><span className="delivery-status status-testing">IN TEST · GAPS OPEN</span></div><p>Structural checks, NSE scheduled-session calendar, source diagnostics, Bhavcopy parser and deterministic multi-file EQ ingestion exist. A versioned IndexedDB raw-source archive with SHA-256 checksums, idempotent batch IDs, verified restore and export is implemented on the development branch. Cloud storage is intentionally absent; point-in-time universe and corporate-action reconciliation remain unresolved.</p></div>
+              <div className="delivery-phase-main"><div><strong>Historical data foundation</strong><span className="delivery-status status-testing">IN TEST · GAPS OPEN</span></div><p>Structural checks, NSE scheduled-session calendar, Bhavcopy parser, deterministic EQ ingestion and versioned IndexedDB raw-source archive are implemented on the development branch. A provenance-gated point-in-time membership reconstruction engine is now in development, but no authoritative event ledger has been imported or accepted. Community datasets remain rejected for ranking; corporate-action and symbol-continuity reconciliation remain open.</p></div>
               <span className="delivery-phase-next">EXIT · Auditable data, session and universe coverage</span>
             </article>
             <article className="delivery-phase">
