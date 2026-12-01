@@ -103,3 +103,10 @@ The application now has `src/lib/nse-bhavcopy-ingestion.ts`, a deterministic bat
 Four focused regression tests cover filename/date handling, multi-session EQ conversion, missing session detection and filename/content date mismatch.
 
 This is not yet a downloader, persistent archive, adjusted-price engine, or backtest provider. It does not claim full NSE-universe completeness. Corporate actions, symbol continuity, historical membership and a separately verified index benchmark remain hard gates.
+
+
+## Import workbench implementation — 1 December 2026
+
+A browser-local workbench is now exposed at Tools → Data workbench in the application. It accepts batches of user-selected official NSE daily Bhavcopy CSV files, derives a candidate audit window from archive filenames, applies file/batch size limits, runs the parser and session-aware archive audit, exposes row-level issues per file, and exports a compact JSON audit report. File contents are read in browser memory only; there is no server upload, durable storage, or backtest integration. The UI intentionally keeps session-file completeness distinct from expected-symbol completeness and does not promote a session-only pass into full universe PASS.
+
+Operational caveat: the calendar is bundled and finite. For any requested period outside its supported range, the audit must fail closed. Manual file upload also does not prove that the selected source files are authentic or complete; provenance verification and authoritative expected-symbol lists remain separate work.
