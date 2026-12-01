@@ -3,6 +3,7 @@ import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
 import OptionsDesk from "./components/OptionsDesk";
 import LongTermInvestorDesk from "./components/LongTermInvestorDesk";
+import NseDataImportWorkbench from "./components/NseDataImportWorkbench";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { BacktestDataSnapshot } from "./lib/backtest-snapshot.js";
 import {
@@ -15,12 +16,13 @@ import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
 type Filter = "ALL" | "TRIGGERED" | "WATCH" | "AVOID";
-type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest" | "data";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
   { id: "overview", label: "Command center" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional flow" }, { id: "charts", label: "Market charts" },
   { id: "options", label: "Options lab" }, { id: "scanner", label: "Opportunity scanner" },
-  { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Historical backtest" }
+  { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Historical backtest" },
+  { id: "data", label: "Data workbench" }
 ];
 function readPageFromLocation(): Page {
   const value = new URLSearchParams(window.location.search).get("view");
@@ -546,13 +548,13 @@ function App() {
           ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "research" ? "⌕" : "▤"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
 
           <div className="drawer-section-label">TOOLS</div>
-          {PAGE_OPTIONS.filter((page) => ["charts", "options", "scanner", "strategy", "backtest"].includes(page.id)).map((page) => <button
+          {PAGE_OPTIONS.filter((page) => ["charts", "options", "scanner", "strategy", "backtest", "data"].includes(page.id)).map((page) => <button
             key={page.id}
             type="button"
             className={"drawer-nav-item " + (activePage === page.id ? "active" : "")}
             aria-current={activePage === page.id ? "page" : undefined}
             onClick={() => { navigate(page.id); setMobileMenuOpen(false); }}
-          ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "charts" ? "↗" : page.id === "options" ? "◇" : page.id === "scanner" ? "⌁" : page.id === "strategy" ? "⚙" : "▥"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
+          ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "charts" ? "↗" : page.id === "options" ? "◇" : page.id === "scanner" ? "⌁" : page.id === "strategy" ? "⚙" : page.id === "backtest" ? "▥" : "⇧"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
 
           <div className="drawer-evidence-card">
             <span className="drawer-shield" aria-hidden="true">✓</span>
@@ -716,6 +718,7 @@ function App() {
 
       </>}
       {activePage === "options" && <OptionsDesk />}
+      {activePage === "data" && <NseDataImportWorkbench />}
 
       {activePage === "strategy" && <section id="strategy-lab" className="opportunity-section" aria-labelledby="opportunity-title">
         <div className="backtest-heading">
