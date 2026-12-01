@@ -88,3 +88,18 @@ This source is a stronger provenance candidate than the current Yahoo chart endp
 The feature branch now includes `src/lib/nse-bhavcopy.ts`, a dependency-free TypeScript parser for NSE's `sec_bhavdata_full` cash-market CSV schema. It validates the required columns, expected session date, supported series, finite and internally consistent OHLC values, non-negative integer volume/trade counts, turnover conversion from lacs to rupees and optional delivery fields. It reports rejected and ignored rows, detects identical duplicates and fails the affected key on conflicting duplicate prices.
 
 Regression coverage is in `tests/nse-bhavcopy.test.ts`. This parser is **not yet a downloader, persistent dataset store or backtest provider**. It has not yet been run against the full multi-year NSE archive. A companion `src/lib/nse-bhavcopy-archive.ts` now audits one-file-per-session completeness against the bundled NSE calendar and rejects missing sessions, unexpected dates, duplicate file dates, parser failures and unsupported date ranges. Regression tests include the 20 January 2024 Saturday live session. The archive auditor deliberately returns overall LIMITED when no complete, unique per-session expected-symbol list is supplied, even if every session file is present and parses cleanly. It reports session-file coverage separately from security-universe coverage; PASS requires both. An incomplete/blank/duplicate expected-symbol list remains NOT_ASSESSED. These are ingestion building blocks only; the EOD source's actual weekend fetching, archive completeness, row-level reconciliation, adjusted-price generation and benchmark-index source remain open.
+
+
+## Deterministic batch-ingestion adapter added
+
+The application now has `src/lib/nse-bhavcopy-ingestion.ts`, a deterministic batch adapter over the parser and archive auditor:
+
+- Extracts and validates the expected session date from NSE's `sec_bhavdata_full_DDMMYYYY.csv` filename.
+- Parses a batch of supplied daily CSV contents and enforces filename-to-row date consistency.
+- Runs the archive session-file audit across the requested period; missing sessions, duplicate file dates, malformed files and unsupported calendar ranges remain failures.
+- Builds chronologically sorted daily OHLCV histories from EQ-series rows only. Other accepted series remain in the source-file audit but are not silently mixed into ordinary equity histories.
+- Keeps overall status LIMITED when session files parse but expected per-session symbol membership has not been independently supplied and reconciled.
+
+Four focused regression tests cover filename/date handling, multi-session EQ conversion, missing session detection and filename/content date mismatch.
+
+This is not yet a downloader, persistent archive, adjusted-price engine, or backtest provider. It does not claim full NSE-universe completeness. Corporate actions, symbol continuity, historical membership and a separately verified index benchmark remain hard gates.
