@@ -236,7 +236,7 @@ export function reconstructPitMembership(input: {
     actionsByDate.set(date, dateActions);
 
     if (date > baseline.asOfDate) {
-      issues.push({ code: "CHANGE_AFTER_BASELINE", severity: "WARNING", date, message: "Future announced change for " + symbol + " is excluded until it is effective and a matching baseline exists." });
+      issues.push({ code: "FUTURE_CHANGE_IGNORED", severity: "WARNING", date, message: "Future announced change for " + symbol + " is excluded until it is effective and a matching baseline exists." });
       continue;
     }
     validChanges.push({ ...change, symbol });
@@ -316,7 +316,7 @@ export function reconstructPitMembership(input: {
       return { indexId, asOfDate: date, symbols, memberCount: symbols.length };
     });
 
-    intervals = snapshots.flatMap((snapshot, index) => {
+    const rawIntervals = snapshots.flatMap((snapshot, index) => {
       const validTo = boundaries[index + 1] ?? finalBoundary;
       return snapshot.symbols.map((symbol) => ({
         indexId,
@@ -325,6 +325,22 @@ export function reconstructPitMembership(input: {
         validTo
       }));
     });
+    // Coalesce adjacent slices for a constituent whose membership never changed.
+    // The snapshots can have multiple event dates for other names while this
+    // constituent remains present; those boundaries must not split its interval.
+    const bySymbol = new Map<string, PitMembershipInterval[]>();
+    for (const interval of rawIntervals) {
+      const symbolIntervals = bySymbol.get(interval.symbol) ?? [];
+      const previous = symbolIntervals[symbolIntervals.length - 1];
+      if (previous && previous.validTo === interval.validFrom) {
+        previous.validTo = interval.validTo;
+      } else {
+        symbolIntervals.push({ ...interval });
+      }
+      bySymbol.set(interval.symbol, symbolIntervals);
+    }
+    intervals = [...bySymbol.values()].flat()
+      .sort((a, b) => a.symbol.localeCompare(b.symbol) || a.validFrom.localeCompare(b.validFrom));
   }
 
   const hasErrors = issues.some((issue) => issue.severity === "ERROR");
