@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  buildPitMembershipArchiveId,
-  sha256Hex
-} from "../src/lib/pit-membership-archive-store.js";
+import { buildPitMembershipArchiveId } from "../src/lib/pit-membership-archive-store.js";
+import { sha256Hex } from "../src/lib/nse-bhavcopy-archive-store.js";
 
 const hashA = "a".repeat(64);
 const hashB = "b".repeat(64);
