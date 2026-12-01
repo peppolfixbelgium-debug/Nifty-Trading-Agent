@@ -156,3 +156,14 @@ The feature branch now contains `src/lib/point-in-time-membership.ts`. Given a d
 **This is an engine foundation, not a source dataset.** The current code validates that a SHA-256 value is present and well-formed; the future workbench must hash the actual imported PDF/CSV bytes and bind each event to the corresponding archived document. It cannot prove that every relevant press release was collected or that index membership is licensed for redistribution. Its `rankingEligible` output is deliberately hard-coded false until source completeness, security-price coverage, delisted names, symbol continuity and corporate-action handling are independently accepted.
 
 Nine focused regression tests cover reverse reconstruction, event contradictions, duplicate/conflicting changes, provenance gates, coverage gaps, baseline-period limits, cardinality and future-effective announcements.
+
+
+## Point-in-time event-ledger workbench and local evidence archive — 1 December 2026
+
+The Data workbench now provides a baseline + event-ledger workflow. A baseline CSV must contain a `SYMBOL` column; a `SERIES` column is filtered to EQ. A manually transcribed event ledger requires `INDEX_ID,EFFECTIVE_DATE,ACTION,SYMBOL,SOURCE_FILE_NAME,SOURCE_TITLE,SOURCE_URL,PUBLISHED_DATE`. Every row is linked by filename to an uploaded original PDF/HTML circular; the browser hashes the baseline CSV, event ledger and all circular bytes with SHA-256 before passing events into the reconstruction engine. Events without an uploaded source document block the build.
+
+Reconstruction outputs inspectable point-in-time snapshots and contiguous half-open validity intervals. The workbench surfaces cardinality and contradiction issues and exports the run as JSON. It never flips ranking eligibility: `rankingEligible` remains hard-coded false.
+
+A separate IndexedDB archive stores the complete source package (baseline, event ledger, circulars), configuration, checksums and reconstruction. It supports deterministic archive fingerprints, idempotent exact-batch saves, browser-quota checks, restore after verifying all checksums, reprocessing with the current parser, per-source download, manifest export and delete. The archive is local to the current browser profile and can be removed by site-data clearing or browser eviction; export independent backups.
+
+The evidence workflow is not an authoritative automatic collector. It does not OCR circular PDFs, discover every relevant press release, verify event-ledger completeness, authenticate the publisher, establish redistribution rights or load adjusted prices for removed/delisted securities. The user manually declares the source-coverage start. No historical stock ranking/backtest eligibility is granted by this reconstruction. Corporate-action and symbol-continuity processing remain open.
