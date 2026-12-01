@@ -105,9 +105,9 @@ function App() {
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "dark";
     try {
-      return window.localStorage.getItem("nifty-agent-theme") === "dark" ? "dark" : "light";
+      return window.localStorage.getItem("nifty-agent-theme-v2") === "light" ? "light" : "dark";
     } catch {
-      return "light";
+      return "dark";
     }
   });
   const [researchSymbol, setResearchSymbol] = useState("RELIANCE");
@@ -138,7 +138,7 @@ function App() {
   const [minimumTradesForRanking, setMinimumTradesForRanking] = useState("30");
   useEffect(() => {
     try {
-      window.localStorage.setItem("nifty-agent-theme", theme);
+      window.localStorage.setItem("nifty-agent-theme-v2", theme);
     } catch {
       // Keep the theme toggle usable when browser storage is unavailable.
     }
