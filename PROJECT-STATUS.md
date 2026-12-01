@@ -63,3 +63,28 @@ This repository is currently a market-research and screening application. The ap
 - **BLOCKED** — intentionally unavailable pending a gate, dependency or explicit decision.
 
 See [Trading Bot Implementation Plan](docs/TRADING-BOT-IMPLEMENTATION-PLAN.md) and [Backtest Validation Gates](docs/BACKTEST-VALIDATION-GATES.md).
+
+
+## Command-center implementation update — 1 December 2026
+
+A dedicated command-center workstream has been started on `feature/trading-bot-command-center`, based on the backtest-first foundation branch. It is intentionally not merged into `main`.
+
+- The default landing view is now trading operations, not long-term stock research.
+- The hero and navigation now communicate a backtest-first trading system.
+- The command center separates market-data limitations, strategy development, historical backtesting and disabled execution.
+- Direct actions lead to Historical Backtest, Strategy Lab and Opportunity Scanner.
+- The safety boundary is explicit: no broker orders, paper execution not yet available, live trading disabled.
+- The terminal defaults to dark mode with a new preference key so an old light-mode preference does not override the new default.
+- Responsive layout rules were added for the command-center cards and navigation; further browser QA is required.
+
+### Immediate engineering priorities
+
+1. Run typecheck, unit tests and production build on the command-center branch; fix every regression before acceptance.
+2. Review and improve the historical simulator: adverse gap fills, slippage/fees/taxes, liquidity and multi-position portfolio accounting.
+3. Validate source data, corporate actions and point-in-time universe before treating any strategy ranking as decision-grade.
+4. Implement a shared risk manager and deterministic paper-execution simulator only after the backtest acceptance gates are met.
+5. Keep broker order placement and live execution disabled. No deployment quota or visual completion is a reason to bypass these gates.
+
+### Acceptance caveat
+
+The command-center UI is a navigation and status improvement, not evidence that the underlying trading system is validated. Existing Yahoo-derived history remains unofficial and limited; backtest results remain exploratory until source, survivorship, execution and out-of-sample gaps are closed.
