@@ -110,3 +110,10 @@ This is not yet a downloader, persistent archive, adjusted-price engine, or back
 A browser-local workbench is now exposed at Tools → Data workbench in the application. It accepts batches of user-selected official NSE daily Bhavcopy CSV files, derives a candidate audit window from archive filenames, applies file/batch size limits, runs the parser and session-aware archive audit, exposes row-level issues per file, and exports a compact JSON audit report. File contents are read in browser memory only; there is no server upload, durable storage, or backtest integration. The UI intentionally keeps session-file completeness distinct from expected-symbol completeness and does not promote a session-only pass into full universe PASS.
 
 Operational caveat: the calendar is bundled and finite. For any requested period outside its supported range, the audit must fail closed. Manual file upload also does not prove that the selected source files are authentic or complete; provenance verification and authoritative expected-symbol lists remain separate work.
+
+
+## Local versioned raw-source archive — 1 December 2026
+
+The delivery-control branch now stores user-imported NSE Bhavcopy files in a separate IndexedDB database named `nifty-trading-agent-nse-historical-archive`. Each batch includes original CSV Blobs, SHA-256 file checksums, a deterministic batch fingerprint, audit metadata, session-calendar version and importer version. The UI supports exact-batch deduplication, checksum-verified restore/reprocessing, manifest export, individual source-file export and explicit deletion.
+
+This is browser-profile-local storage, not a cloud backup or shared archive. Browser quota and persistence are browser-controlled; independent backups remain necessary. File checksums establish byte integrity after import, not publisher authenticity. The archive retains raw source data and rebuilds parsed candles on restore; it does not claim corporate-action adjustment, point-in-time universe completeness or direct backtest integration.
