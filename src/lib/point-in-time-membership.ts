@@ -145,6 +145,7 @@ export function reconstructPitMembership(input: {
   const indexId = input.indexId.trim().toUpperCase();
   const baseline = input.baseline;
   const targetSize = input.targetSize ?? null;
+  const sourceCoverageFrom = input.sourceCoverageFrom;
 
   for (const [label, value] of [
     ["requested start date", input.requestedStartDate],
@@ -241,7 +242,6 @@ export function reconstructPitMembership(input: {
     validChanges.push({ ...change, symbol });
   }
 
-  const sourceCoverageFrom = input.sourceCoverageFrom;
   const coverageGap = isIsoDate(sourceCoverageFrom) && isIsoDate(input.requestedStartDate) &&
     input.requestedStartDate < sourceCoverageFrom;
   if (coverageGap) {
