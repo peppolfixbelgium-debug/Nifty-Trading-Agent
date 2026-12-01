@@ -7,7 +7,7 @@ function row(symbol: string, series: string, date: string, close: number) {
   return `${symbol},${series},${date},99,100,${close + 2},98,${close},${close},101,1000,10,20,500,50`;
 }
 function file(rows: string[]) {
-  return header + "\\n" + rows.join("\\n") + "\\n";
+  return header + "\n" + rows.join("\n") + "\n";
 }
 
 test("extracts only valid NSE DDMMYYYY archive filename dates", () => {
