@@ -88,3 +88,5 @@ A dedicated command-center workstream has been started on `feature/trading-bot-c
 ### Acceptance caveat
 
 The command-center UI is a navigation and status improvement, not evidence that the underlying trading system is validated. Existing Yahoo-derived history remains unofficial and limited; backtest results remain exploratory until source, survivorship, execution and out-of-sample gaps are closed.
+
+- CI trigger coverage now includes stacked pull requests targeting the active development branch; the command-center PR must still pass its own verification before acceptance.
