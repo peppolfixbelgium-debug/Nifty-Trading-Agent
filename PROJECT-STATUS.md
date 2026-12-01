@@ -150,3 +150,21 @@ Official-source review identifies a usable but labor-intensive primary-source pa
 Added `src/lib/point-in-time-membership.ts` on the feature branch. It reverse-reconstructs constituent intervals from a dated baseline and ADD/REMOVE events, validates source URL domain/hash format, rejects contradictory/duplicate events and cardinality mismatches, marks unsupported coverage LIMITED, and always leaves ranking eligibility false. Nine tests cover the reconstruction and failure paths.
 
 **No event ledger or historical universe has been imported yet.** The source coverage declaration, publisher bytes/checksums and event completeness still require a human-reviewed ingestion workbench. The two reviewed community candidates remain unaccepted; no reconstructed constituent data is used in backtests.
+
+
+## Point-in-time membership evidence workbench — 1 December 2026
+
+The Data workbench now includes a structured point-in-time index-membership workflow:
+
+- Import a dated baseline constituent CSV (`SYMBOL` required; `SERIES`, when present, filters to EQ).
+- Import a manually transcribed event ledger with one ADD/REMOVE row per index change, its effective date, and its source circular filename/title/official URL/publication date.
+- Attach the original official PDF/HTML circular files. The browser computes SHA-256 directly over the baseline, ledger and every circular's original bytes, then binds each event row to the checksum for the named uploaded circular.
+- Reconstruct historical membership by reversing later effective-date events from the dated baseline, with normalized half-open `[validFrom, validTo)` intervals.
+- Check index IDs, dates, duplicates/conflicts, impossible reverse operations, official HTTPS source domains, declared coverage start and fixed-size index cardinality.
+- Inspect reconstructed membership snapshots, intervals, source URL/checksum provenance and export a reconstruction JSON report.
+
+A separate IndexedDB PIT archive stores the baseline CSV, event ledger, source circular files, checksums, configuration and reconstructed result. It has deterministic content-based archive IDs, exact-batch deduplication, quota headroom checks, persistent-storage request where supported, SHA-256-verified restore/reprocessing, original-file export, manifest export and explicit delete. All bytes remain in the browser profile; independent backups are necessary.
+
+**What is not claimed:** the ledger is manually transcribed, no PDF OCR is performed, event completeness is not independently proven, a declared coverage start is a human attestation, and URL-domain plus SHA-256 checks do not prove publisher authenticity or data redistribution rights. The membership engine deliberately keeps `rankingEligible: false`. Historical prices for removed/delisted securities, corporate actions and symbol continuity remain outside this milestone. No constituent reconstruction is connected to the backtest provider.
+
+Latest verified branch-head GitHub Actions run #368: TypeScript, all 119 tests and production build passed. The same head's push and pull-request checks both passed. Vercel deployment/browser acceptance remains a separate release gate.
