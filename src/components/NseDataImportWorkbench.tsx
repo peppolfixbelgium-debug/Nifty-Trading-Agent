@@ -423,7 +423,7 @@ export default function NseDataImportWorkbench() {
           <div className="nse-archive-actions">
             <button type="button" className="export-button" disabled={archiveBusy} onClick={() => void restoreArchiveBatch(archive.archiveId)}>↻ Verify &amp; restore</button>
             <button type="button" className="export-button" disabled={archiveBusy} onClick={() => void exportArchiveManifest(archive.archiveId)}>↓ Manifest</button>
-            <details className="nse-archive-files-menu"><summary>Source CSVs ({archive.fileCount})</summary><div>{archive.files ? null : null}{Array.from({ length: archive.fileCount }, (_, index) => <button key={archive.archiveId + index} type="button" disabled={archiveBusy} onClick={() => void exportArchiveSourceFile(archive.archiveId, index)}>Download file {index + 1}</button>)}</div></details>
+            <details className="nse-archive-files-menu"><summary>Source CSVs ({archive.fileCount})</summary><div>{archive.sourceFileNames.map((fileName, index) => <button key={archive.archiveId + index} type="button" disabled={archiveBusy} onClick={() => void exportArchiveSourceFile(archive.archiveId, index)}>{fileName}</button>)}</div></details>
             <button type="button" className="export-button nse-archive-delete" disabled={archiveBusy} onClick={() => void removeArchiveBatch(archive.archiveId)}>Delete</button>
           </div>
         </article>)}</div>}
