@@ -168,6 +168,12 @@ export function reconstructPitMembership(input: {
       input.requestedEndDate > baseline.asOfDate) {
     issues.push({ code: "INVALID_DATE", severity: "ERROR", date: null, message: "Requested end date is after the baseline snapshot date." });
   }
+  if (baseline.symbols.length === 0) {
+    issues.push({ code: "INVALID_SYMBOL", severity: "ERROR", date: baseline.asOfDate, message: "Baseline snapshot must contain at least one constituent." });
+  }
+  if (isIsoDate(sourceCoverageFrom) && isIsoDate(baseline.asOfDate) && sourceCoverageFrom > baseline.asOfDate) {
+    issues.push({ code: "INVALID_DATE", severity: "ERROR", date: sourceCoverageFrom, message: "Source coverage start is after the baseline snapshot date." });
+  }
   if (targetSize !== null && (!Number.isInteger(targetSize) || targetSize <= 0)) {
     issues.push({ code: "CARDINALITY_MISMATCH", severity: "ERROR", date: baseline.asOfDate, message: "Target size must be a positive integer when supplied." });
   }
@@ -207,6 +213,9 @@ export function reconstructPitMembership(input: {
       continue;
     }
     validateSource(change.source, "Change source for " + symbol, issues, date);
+    if (change.source.publishedDate !== null && !isIsoDate(change.source.publishedDate)) {
+      issues.push({ code: "INVALID_DATE", severity: "ERROR", date, message: "Source publication date is invalid for " + symbol + "." });
+    }
     if (!SHA256.test(change.source.sha256) || !isOfficialUrl(change.source.url)) continue;
     addSource(sources, change.source);
 
