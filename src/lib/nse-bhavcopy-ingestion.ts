@@ -27,13 +27,13 @@ export type NseBhavcopyBatchResult = {
 
 /** Extract DDMMYYYY from NSE's published sec_bhavdata_full_DDMMYYYY.csv filename. */
 export function nseBhavcopyDateFromFilename(filename: string): string | null {
-  const match = /(?:^|[\\/])sec_bhavdata_full_(\d{2})(\d{2})(\d{4})\.csv$/i.exec(filename.trim());
+  const basename = filename.trim().split(/[\\\\/]/).at(-1) ?? "";
+  const match = /^sec_bhavdata_full_(\\d{2})(\\d{2})(\\d{4})\\.csv$/i.exec(basename);
   if (!match) return null;
   const iso = match[3] + "-" + match[2] + "-" + match[1];
   const parsed = new Date(iso + "T00:00:00Z");
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso ? iso : null;
 }
-
 /**
  * Parse a user-supplied batch of official NSE cash-market EOD CSV files.
  * This is a deterministic ingestion stage only: it never downloads, silently
