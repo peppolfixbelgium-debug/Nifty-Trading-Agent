@@ -1,15 +1,20 @@
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import type { PitCsvIssue } from "../lib/point-in-time-membership-csv.js";
+import type { PitMembershipBuildResult } from "../lib/point-in-time-membership.js";
 import {
-  parsePitBaselineCsv,
-  parsePitChangeLedgerCsv,
-  type PitCsvIssue
-} from "../lib/point-in-time-membership-csv.js";
+  buildPitMembershipRun,
+  type PitMembershipRunConfig
+} from "../lib/point-in-time-membership-runner.js";
 import {
-  reconstructPitMembership,
-  type PitMembershipBuildResult,
-  type PitSourceReference
-} from "../lib/point-in-time-membership.js";
-import { sha256Hex } from "../lib/nse-bhavcopy-archive-store.js";
+  deletePitMembershipArchive,
+  getPitMembershipArchiveStorageInfo,
+  listPitMembershipArchives,
+  loadPitMembershipArchive,
+  savePitMembershipArchive,
+  verifyPitMembershipArchive,
+  type PitArchiveStorageInfo,
+  type PitMembershipArchiveSummary
+} from "../lib/pit-membership-archive-store.js";
 
 const MAX_SOURCE_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_SOURCE_BATCH_BYTES = 50 * 1024 * 1024;
@@ -68,6 +73,12 @@ export default function PitMembershipWorkbench() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inspectDate, setInspectDate] = useState("");
+  const [archives, setArchives] = useState<PitMembershipArchiveSummary[]>([]);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [archiveMessage, setArchiveMessage] = useState<string | null>(null);
+  const [archiveStorage, setArchiveStorage] = useState<PitArchiveStorageInfo | null>(null);
+
+  useEffect(() => { void refreshArchives(); }, []);
 
   const totalSourceBytes = useMemo(
     () => [baselineFile, ledgerFile, ...sourceFiles].reduce((total, file) => total + (file?.size ?? 0), 0),
@@ -127,6 +138,198 @@ export default function PitMembershipWorkbench() {
     setSourceFiles(selected);
   }
 
+  function currentConfig(): PitMembershipRunConfig {
+    return {
+      indexId: indexId.trim().toUpperCase(),
+      targetSize: targetSize.trim() ? Number(targetSize) : null,
+      requestedStartDate,
+      requestedEndDate,
+      sourceCoverageFrom,
+      baselineDate,
+      baselineTitle: baselineTitle.trim(),
+      baselineUrl: baselineUrl.trim(),
+      baselinePublishedDate: baselinePublishedDate.trim() || null
+    };
+  }
+
+  async function refreshArchives() {
+    try {
+      const [saved, storage] = await Promise.all([
+        listPitMembershipArchives(),
+        getPitMembershipArchiveStorageInfo()
+      ]);
+      setArchives(saved);
+      setArchiveStorage(storage);
+    } catch (caught) {
+      setArchiveMessage(caught instanceof Error ? caught.message : "The local PIT archive is unavailable in this browser.");
+    }
+  }
+
+  async function saveCurrentArchive() {
+    if (!result || !baselineFile || !ledgerFile || sourceFiles.length === 0) return;
+    setArchiveBusy(true);
+    setArchiveMessage(null);
+    try {
+      const files = [
+        { role: "baseline" as const, name: baselineFile.name, blob: baselineFile, lastModified: baselineFile.lastModified, mimeType: baselineFile.type || "text/csv" },
+        { role: "event-ledger" as const, name: ledgerFile.name, blob: ledgerFile, lastModified: ledgerFile.lastModified, mimeType: ledgerFile.type || "text/csv" },
+        ...sourceFiles.map((file) => ({ role: "circular" as const, name: file.name, blob: file, lastModified: file.lastModified, mimeType: file.type || "application/pdf" }))
+      ];
+      const receipt = await savePitMembershipArchive({
+        config: currentConfig(),
+        result,
+        baselineConstituentCount: baselineSymbols.length,
+        acceptedEventRows: acceptedEvents,
+        files
+      });
+      await refreshArchives();
+      const persistence = receipt.storage.persisted === true
+        ? " Persistent browser storage is enabled."
+        : receipt.storage.persisted === false
+          ? " Browser persistence was not granted; keep independent backups."
+          : " Browser persistence status is unknown; keep independent backups.";
+      setArchiveMessage(
+        receipt.duplicate
+          ? "This exact evidence package is already archived · " + receipt.archiveId.slice(0, 14) + "."
+          : "Saved " + receipt.fileCount + " original evidence files · " + bytesLabel(receipt.totalBytes) + " · run " + receipt.archiveId.slice(0, 14) + "." + persistence
+      );
+    } catch (caught) {
+      setArchiveMessage(caught instanceof Error ? caught.message : "Could not save this PIT evidence package.");
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
+
+  async function restoreArchive(archiveId: string) {
+    setArchiveBusy(true);
+    setArchiveMessage(null);
+    setError(null);
+    try {
+      const saved = await loadPitMembershipArchive(archiveId);
+      if (!saved) throw new Error("The selected PIT archive no longer exists in this browser.");
+      if (saved.format !== "nifty-trading-agent/pit-membership-evidence" || saved.formatVersion !== 1) {
+        throw new Error("This PIT archive format is not supported by this application version.");
+      }
+      const verification = await verifyPitMembershipArchive(saved);
+      if (!verification.valid) {
+        throw new Error("SHA-256 verification failed for: " + verification.failedFiles.join(", ") + ". No source data was restored.");
+      }
+      const baselineRecord = saved.files.find((file) => file.role === "baseline");
+      const ledgerRecord = saved.files.find((file) => file.role === "event-ledger");
+      const circularRecords = saved.files.filter((file) => file.role === "circular");
+      if (!baselineRecord || !ledgerRecord || circularRecords.length === 0) {
+        throw new Error("The archived evidence package is incomplete.");
+      }
+      const toFile = (file: typeof baselineRecord) => new File([file.blob], file.name, {
+        type: file.mimeType,
+        lastModified: file.lastModified
+      });
+      const restoredBaseline = toFile(baselineRecord);
+      const restoredLedger = toFile(ledgerRecord);
+      const restoredSources = circularRecords.map((file) => toFile(file));
+      const rebuilt = await buildPitMembershipRun({
+        config: saved.config,
+        baselineFile: { name: restoredBaseline.name, blob: restoredBaseline, lastModified: restoredBaseline.lastModified, mimeType: restoredBaseline.type },
+        ledgerFile: { name: restoredLedger.name, blob: restoredLedger, lastModified: restoredLedger.lastModified, mimeType: restoredLedger.type },
+        sourceDocuments: restoredSources.map((file) => ({ name: file.name, blob: file, lastModified: file.lastModified, mimeType: file.type }))
+      });
+      if (!rebuilt.result) throw new Error("Source files passed checksum verification, but the current parser could not rebuild the archived run. Inspect CSV issues before proceeding.");
+      setIndexId(saved.config.indexId);
+      setTargetSize(saved.config.targetSize === null ? "" : String(saved.config.targetSize));
+      setRequestedStartDate(saved.config.requestedStartDate);
+      setRequestedEndDate(saved.config.requestedEndDate);
+      setSourceCoverageFrom(saved.config.sourceCoverageFrom);
+      setBaselineDate(saved.config.baselineDate);
+      setBaselineTitle(saved.config.baselineTitle);
+      setBaselineUrl(saved.config.baselineUrl);
+      setBaselinePublishedDate(saved.config.baselinePublishedDate ?? "");
+      setBaselineFile(restoredBaseline);
+      setLedgerFile(restoredLedger);
+      setSourceFiles(restoredSources);
+      setCsvIssues(rebuilt.csvIssues);
+      setBaselineSymbols(rebuilt.baselineSymbols);
+      setAcceptedEvents(rebuilt.acceptedEventRows);
+      setResult(rebuilt.result);
+      setInspectDate(rebuilt.result.snapshots[0]?.asOfDate ?? "");
+      setArchiveMessage(
+        "Archive restored · all " + verification.verifiedFiles + " source files passed SHA-256 verification · rebuilt with current parser and engine · status " + rebuilt.result.status + "."
+      );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not restore the PIT archive.");
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
+
+  async function exportArchiveManifest(archiveId: string) {
+    try {
+      const saved = await loadPitMembershipArchive(archiveId);
+      if (!saved) throw new Error("The selected PIT archive no longer exists.");
+      const verification = await verifyPitMembershipArchive(saved);
+      const manifest = {
+        format: saved.format,
+        formatVersion: saved.formatVersion,
+        archiveId: saved.archiveId,
+        createdAt: saved.createdAt,
+        engineVersion: saved.engineVersion,
+        config: saved.config,
+        result: saved.result,
+        totals: {
+          baselineConstituentCount: saved.baselineConstituentCount,
+          acceptedEventRows: saved.acceptedEventRows,
+          circularDocumentCount: saved.circularDocumentCount,
+          totalBytes: saved.totalBytes
+        },
+        sourceFiles: saved.files.map((file) => ({
+          role: file.role,
+          name: file.name,
+          mimeType: file.mimeType,
+          lastModified: file.lastModified,
+          size: file.blob.size,
+          sha256: file.sha256
+        })),
+        integrity: verification,
+        independentBackupRequired: true
+      };
+      downloadJson(manifest, "pit-membership-archive-" + saved.archiveId.slice(0, 16) + ".json");
+    } catch (caught) {
+      setArchiveMessage(caught instanceof Error ? caught.message : "Could not export the PIT archive manifest.");
+    }
+  }
+
+  async function exportArchiveFile(archiveId: string, fileIndex: number) {
+    try {
+      const saved = await loadPitMembershipArchive(archiveId);
+      const file = saved?.files[fileIndex];
+      if (!file) throw new Error("The requested source document is not available in this archive.");
+      const verification = await verifyPitMembershipArchive({ ...saved!, files: [file] });
+      if (!verification.valid) throw new Error("Source document checksum verification failed; export was blocked.");
+      const href = URL.createObjectURL(file.blob);
+      const anchor = document.createElement("a");
+      anchor.href = href;
+      anchor.download = file.name;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(href), 1_000);
+    } catch (caught) {
+      setArchiveMessage(caught instanceof Error ? caught.message : "Could not export the archived source file.");
+    }
+  }
+
+  async function removeArchive(archiveId: string) {
+    if (!window.confirm("Delete this PIT reconstruction and all its locally stored source files? This cannot be undone.")) return;
+    setArchiveBusy(true);
+    setArchiveMessage(null);
+    try {
+      await deletePitMembershipArchive(archiveId);
+      await refreshArchives();
+      setArchiveMessage("PIT evidence archive deleted from this browser.");
+    } catch (caught) {
+      setArchiveMessage(caught instanceof Error ? caught.message : "Could not delete the PIT evidence archive.");
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
+
   async function runReconstruction() {
     clearResult();
     if (!baselineFile || !ledgerFile) {
@@ -152,46 +355,18 @@ export default function PitMembershipWorkbench() {
 
     setBusy(true);
     try {
-      const [baselineCsv, ledgerCsv, baselineHash, sourceHashes] = await Promise.all([
-        baselineFile.text(),
-        ledgerFile.text(),
-        sha256Hex(baselineFile),
-        Promise.all(sourceFiles.map(async (file) => ({ name: file.name, sha256: await sha256Hex(file) })))
-      ]);
-      const baselineParsed = parsePitBaselineCsv(baselineCsv);
-      const ledgerParsed = parsePitChangeLedgerCsv(ledgerCsv, sourceHashes);
-      const issues = [...baselineParsed.issues, ...ledgerParsed.issues];
-      setCsvIssues(issues);
-      setBaselineSymbols(baselineParsed.symbols);
-      setAcceptedEvents(ledgerParsed.acceptedRows);
-      if (issues.some((issue) => issue.severity === "ERROR")) {
-        throw new Error("CSV validation found blocking issues. Fix the rows below before reconstructing membership.");
-      }
-
-      const baselineSource: PitSourceReference = {
-        title: baselineTitle.trim(),
-        url: baselineUrl.trim(),
-        publishedDate: baselinePublishedDate.trim() || baselineDate,
-        sha256: baselineHash
-      };
-      const built = reconstructPitMembership({
-        indexId,
-        requestedStartDate,
-        requestedEndDate,
-        sourceCoverageFrom,
-        targetSize: targetSize.trim() ? Number(targetSize) : null,
-        baseline: {
-          indexId,
-          asOfDate: baselineDate,
-          symbols: baselineParsed.symbols,
-          source: baselineSource
-        },
-        changes: ledgerParsed.changes
+      const built = await buildPitMembershipRun({
+        config: currentConfig(),
+        baselineFile: { name: baselineFile.name, blob: baselineFile, lastModified: baselineFile.lastModified, mimeType: baselineFile.type || "text/csv" },
+        ledgerFile: { name: ledgerFile.name, blob: ledgerFile, lastModified: ledgerFile.lastModified, mimeType: ledgerFile.type || "text/csv" },
+        sourceDocuments: sourceFiles.map((file) => ({ name: file.name, blob: file, lastModified: file.lastModified, mimeType: file.type || "application/pdf" }))
       });
-      setResult(built);
-      setInspectDate(built.snapshots[0]?.asOfDate ?? "");
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The point-in-time membership build failed.");
+      setCsvIssues(built.csvIssues);
+      setBaselineSymbols(built.baselineSymbols);
+      setAcceptedEvents(built.acceptedEventRows);
+      if (!built.result) throw new Error("CSV validation found blocking issues. Fix the rows below before reconstructing membership.");
+      setResult(built.result);
+      setInspectDate(built.result.snapshots[0]?.asOfDate ?? "");
     } finally {
       setBusy(false);
     }
