@@ -141,3 +141,12 @@ Implemented a versioned browser-local IndexedDB archive on `feature/trading-bot-
 The archive is local to the browser profile/device. It can be removed by clearing site data, and browser persistence is not guaranteed. The manifest contains checksums and audit metadata; the original CSVs must also be kept as independent backups. Checksums prove byte consistency after import, not that the source file was genuinely published by NSE. The archive is not yet a backtest provider and does not apply corporate actions or point-in-time security membership.
 
 Latest verified CI run #310: 97 tests passed, TypeScript passed and production build passed. PR check on the same head is running. Vercel preview remains a separate deployment gate and must be READY and browser-checked before merge.
+
+
+## Point-in-time membership engineering milestone — 1 December 2026
+
+Official-source review identifies a usable but labor-intensive primary-source path: current official index constituent CSV snapshots plus the dated Nifty Indices press-release archive and methodology/reconstitution calendar. The calendar states semi-annual broad-index reviews but also permits ad-hoc replacements for suspension, delisting and schemes of arrangement. The press-release archive has dated additions/removals/replacements and corporate-action notices. Licensing must be reviewed before redistribution because NSE Indices reserves rights in index composition and changes.
+
+Added `src/lib/point-in-time-membership.ts` on the feature branch. It reverse-reconstructs constituent intervals from a dated baseline and ADD/REMOVE events, validates source URL domain/hash format, rejects contradictory/duplicate events and cardinality mismatches, marks unsupported coverage LIMITED, and always leaves ranking eligibility false. Nine tests cover the reconstruction and failure paths.
+
+**No event ledger or historical universe has been imported yet.** The source coverage declaration, publisher bytes/checksums and event completeness still require a human-reviewed ingestion workbench. The two reviewed community candidates remain unaccepted; no reconstructed constituent data is used in backtests.
