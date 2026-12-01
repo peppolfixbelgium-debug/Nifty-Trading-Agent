@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  parsePitSourceInventoryCsv,
-  type PitSourceInventoryResult
+  parsePitSourceInventoryCsv
 } from "../src/lib/point-in-time-source-inventory.js";
 import type { PitMembershipChange } from "../src/lib/point-in-time-membership.js";
 import type { PitSourceFileHash } from "../src/lib/point-in-time-membership-csv.js";
