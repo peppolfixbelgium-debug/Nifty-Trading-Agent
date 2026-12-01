@@ -68,6 +68,21 @@ test("backtest replay API only accepts POST", () => {
   assert.deepEqual(response.body, { error: "Method not allowed. Use POST." });
 });
 
+test("backtest replay API rejects an empty body before attempting replay", () => {
+  const response = invokeHandler("POST");
+  assert.equal(response.statusCode, 400);
+  assert.deepEqual(response.body, { error: "A snapshot JSON body is required." });
+});
+
+test("backtest replay API rejects oversized snapshot requests", () => {
+  const response = invokeHandler("POST", { snapshot: { payload: "x".repeat(4 * 1024 * 1024) } });
+  assert.equal(response.statusCode, 413);
+  assert.equal(
+    (response.body as { error?: string }).error,
+    "The snapshot exceeds the 4 MB replay request limit."
+  );
+});
+
 test("backtest replay API rejects invalid snapshots without invoking a data provider", () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => {
