@@ -125,3 +125,19 @@ Still open: actual archive downloader, durable local archive, full multi-year NS
 A browser-local import screen is now available on the delivery-control branch under **Tools → Data workbench**. It accepts multiple user-supplied NSE daily Bhavcopy CSV files, applies 20 MB per-file / 50 MB per-batch limits, derives the audit window from recognized archive filenames, and runs the existing parser plus scheduled-session archive auditor. It displays session-file status separately from expected-symbol coverage, reports file-level and row-level parser issues, and exports a compact JSON audit report. Files are read in the browser and are not uploaded or persisted. The output is not connected to the backtest engine. Overall status remains LIMITED whenever independent expected-symbol membership has not been supplied; missing/unsupported sessions remain FAIL.
 
 Next data milestone: durable versioned archive and authoritative per-session expected-symbol references. Then corporate-action adjustment, symbol continuity/delisted-security handling, and only then a separately validated backtest-provider adapter. The current import workbench is a validation utility, not a complete historical-data pipeline.
+
+
+## NSE historical archive milestone — 1 December 2026
+
+Implemented a versioned browser-local IndexedDB archive on `feature/trading-bot-delivery-control-center`.
+
+- Persists original NSE Bhavcopy CSV files as Blobs, with per-file SHA-256 checksums.
+- Stores the audit result, session-calendar version, importer version, date range, coverage states and row/candle summary alongside the original sources.
+- Generates a deterministic SHA-256 archive ID from the date range, source filenames and file checksums; exact re-imports are idempotent.
+- Provides archive listing, checksum-verified restore/reprocessing, per-file source export, audit-manifest export and explicit deletion.
+- Checks browser quota before writes and requests persistent site storage after a successful user-initiated save when the browser supports it.
+- No cloud storage, account, paid database or upload is used.
+
+The archive is local to the browser profile/device. It can be removed by clearing site data, and browser persistence is not guaranteed. The manifest contains checksums and audit metadata; the original CSVs must also be kept as independent backups. Checksums prove byte consistency after import, not that the source file was genuinely published by NSE. The archive is not yet a backtest provider and does not apply corporate actions or point-in-time security membership.
+
+Latest verified CI run #310: 97 tests passed, TypeScript passed and production build passed. PR check on the same head is running. Vercel preview remains a separate deployment gate and must be READY and browser-checked before merge.
