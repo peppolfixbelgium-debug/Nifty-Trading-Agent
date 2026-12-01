@@ -27,7 +27,7 @@ export type NseBhavcopyBatchResult = {
 
 /** Extract DDMMYYYY from NSE's published sec_bhavdata_full_DDMMYYYY.csv filename. */
 export function nseBhavcopyDateFromFilename(filename: string): string | null {
-  const match = /(?:^|[\\/])sec_bhavdata_full_(\\d{2})(\\d{2})(\\d{4})\\.csv$/i.exec(filename.trim());
+  const match = /(?:^|[\\/])sec_bhavdata_full_(\d{2})(\d{2})(\d{4})\.csv$/i.exec(filename.trim());
   if (!match) return null;
   const iso = match[3] + "-" + match[2] + "-" + match[1];
   const parsed = new Date(iso + "T00:00:00Z");
