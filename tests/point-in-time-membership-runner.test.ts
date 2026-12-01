@@ -63,3 +63,12 @@ test("marks the reconstruction LIMITED when an uploaded circular is not referenc
   assert.ok(output.csvIssues.some((issue) => issue.code === "UNREFERENCED_SOURCE_DOCUMENT"));
   assert.equal(output.result?.rankingEligible, false);
 });
+
+test("rejects duplicate filenames across baseline, ledger and circular source roles", async () => {
+  await assert.rejects(() => buildPitMembershipRun({
+    config,
+    baselineFile: { name: "same.csv", blob: new Blob([baselineCsv]), lastModified: 1, mimeType: "text/csv" },
+    ledgerFile: { name: "same.csv", blob: new Blob([ledgerCsv]), lastModified: 2, mimeType: "text/csv" },
+    sourceDocuments: [{ name: "notice.pdf", blob: new Blob(["official circular bytes"]), lastModified: 3, mimeType: "application/pdf" }]
+  }), /filenames must all be non-empty and unique/);
+});
