@@ -50,7 +50,7 @@ This repository is currently a market-research and screening application. The ap
 1. Review PR #25; keep it separate from `main` until reviewed and approved.
 2. Complete the remaining 2021–2023 special-session audit and verify daily candle timestamps against the versioned NSE session calendar.
 3. Acquire and reconcile an auditable point-in-time NSE constituent dataset plus delisted-security prices; the first free candidate was rejected for now (see source audit) and ranking eligibility remains blocked.
-4. Expand the backtester with gap/slippage, liquidity, realistic costs and multi-position portfolio accounting.
+4. Expand the backtester with itemized fees/taxes, slippage sensitivity, liquidity/partial fills and multi-position portfolio accounting. Stop-gap and conservative target-gap fills are now explicit and unit-tested.
 5. Add futures/options simulation only when contract-specific historical data is available.
 6. Build a shared portfolio risk manager before paper execution; keep live broker order placement disabled.
 
