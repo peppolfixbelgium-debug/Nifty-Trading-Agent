@@ -627,7 +627,7 @@ function App() {
             </article>
             <article className="delivery-phase">
               <span className="delivery-phase-number">01</span>
-              <div className="delivery-phase-main"><div><strong>Historical data foundation</strong><span className="delivery-status status-testing">IN TEST · GAPS OPEN</span></div><p>Structural checks, NSE scheduled-session calendar, Bhavcopy parser, deterministic EQ ingestion and versioned IndexedDB raw-source archive are implemented on the development branch. A provenance-gated point-in-time membership reconstruction engine is now in development, but no authoritative event ledger has been imported or accepted. Community datasets remain rejected for ranking; corporate-action and symbol-continuity reconciliation remain open.</p></div>
+              <div className="delivery-phase-main"><div><strong>Historical data foundation</strong><span className="delivery-status status-testing">IN TEST · GAPS OPEN</span></div><p>Structural checks, NSE scheduled-session calendar, Bhavcopy import and versioned local raw-source archive are implemented on the development branch. The Data workbench now includes a point-in-time membership evidence workflow: dated baseline CSV, manually transcribed ADD/REMOVE ledger, original circular uploads, SHA-256 linking, historical interval reconstruction and local IndexedDB evidence archive. No complete event ledger has been independently accepted; ranking stays blocked. Corporate actions, symbol continuity and removed/delisted price coverage remain open.</p></div>
               <span className="delivery-phase-next">EXIT · Auditable data, session and universe coverage</span>
             </article>
             <article className="delivery-phase">
