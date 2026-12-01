@@ -83,6 +83,11 @@ export async function buildPitMembershipRun(input: {
     },
     changes: ledgerParsed.changes
   });
+  // Unreferenced official circulars are a source-completeness warning.
+  // Keep the reconstruction visible for review, but do not label it a clean PASS.
+  if (csvIssues.some((issue) => issue.severity === "WARNING") && result.status === "PASS") {
+    result.status = "LIMITED";
+  }
   return {
     result,
     csvIssues,
