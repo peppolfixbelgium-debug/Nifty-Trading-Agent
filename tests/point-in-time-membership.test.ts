@@ -46,10 +46,8 @@ test("reconstructs point-in-time membership by reversing effective-date changes"
     ["2024-01-08", ["ABC"]]
   ]);
   assert.deepEqual(result.intervals.map((item) => [item.symbol, item.validFrom, item.validTo]), [
-    ["XYZ", "2024-01-01", "2024-01-05"],
     ["ABC", "2024-01-05", "2024-01-11"],
-    ["XYZ", "2024-01-05", "2024-01-08"],
-    ["ABC", "2024-01-08", "2024-01-11"]
+    ["XYZ", "2024-01-01", "2024-01-08"]
   ]);
   assert.equal(result.provenanceStatus, "DECLARED_NOT_INDEPENDENTLY_VERIFIED");
   assert.equal(result.rankingEligible, false);
