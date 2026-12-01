@@ -84,7 +84,7 @@ test("warns when an uploaded circular is not referenced by any accepted membersh
   const csv = [
     "INDEX_ID,EFFECTIVE_DATE,ACTION,SYMBOL,SOURCE_FILE_NAME,SOURCE_TITLE,SOURCE_URL,PUBLISHED_DATE",
     "NIFTY_50,2024-01-05,ADD,ABC,replacement-2024-01.pdf,January index replacement,https://www.niftyindices.com/Press_Release/replacement-jan.pdf,2024-01-02"
-  ].join("\\n");
+  ].join("\n");
   const result = parsePitChangeLedgerCsv(csv, sourceFiles);
   assert.equal(result.acceptedRows, 1);
   assert.ok(result.issues.some((issue) =>
