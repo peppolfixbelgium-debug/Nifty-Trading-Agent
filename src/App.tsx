@@ -476,7 +476,7 @@ function App() {
           <span><strong>NIFTY</strong><small>TRADING SYSTEM</small></span>
         </button>
         <div className="topbar-right">
-          <span className="live-dot"></span>
+          <span className="system-mode-dot" aria-hidden="true"></span>
           <span>BACKTEST-FIRST TRADING</span>
           <span className="topbar-divider"></span>
           <span className="topbar-muted">NSE · SIMULATION ONLY</span>
@@ -593,7 +593,7 @@ function App() {
           <span className="command-mode-badge"><i></i> RESEARCH ONLY</span>
         </div>
         <div className="command-status-grid">
-          <article className="command-status-card"><div className="command-card-top"><span>01 / MARKET DATA</span><b className="status-limited">LIMITED</b></div><strong>Provider-backed EOD</strong><p>Daily market data is available for research. Provider quality, adjustment and completeness still require validation.</p></article>
+          <article className="command-status-card"><div className="command-card-top"><span>01 / MARKET DATA</span><b className="status-limited">LIMITED</b></div><strong>Unofficial EOD feed</strong><p>Yahoo Finance history is used for the current daily baseline. It is not exchange-certified; adjustment and completeness remain unverified.</p></article>
           <article className="command-status-card"><div className="command-card-top"><span>02 / STRATEGY ENGINE</span><b className="status-progress">IN DEVELOPMENT</b></div><strong>Rule-based signals</strong><p>Existing daily strategies are available for controlled testing. Cross-market and cross-timeframe validation is incomplete.</p></article>
           <article className="command-status-card"><div className="command-card-top"><span>03 / BACKTEST ENGINE</span><b className="status-progress">IN DEVELOPMENT</b></div><strong>Historical replay</strong><p>Deterministic inputs and local snapshots exist. Realistic fills, slippage, liquidity and portfolio accounting remain open gaps.</p></article>
           <article className="command-status-card"><div className="command-card-top"><span>04 / EXECUTION</span><b className="status-locked">DISABLED</b></div><strong>Paper / live orders off</strong><p>Paper trading is not yet available. Broker order placement and live trading remain intentionally blocked.</p></article>
