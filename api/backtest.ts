@@ -27,7 +27,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       years,
       capitalInr,
       riskPerTradeInr,
-      costBpsPerSide
+      costBpsPerSide,
+      includeSnapshot: req.query.includeSnapshot === "1"
     });
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");

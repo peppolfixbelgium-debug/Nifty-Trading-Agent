@@ -12,6 +12,16 @@ import type {
   TradeDirection
 } from "./opportunity-types.js";
 
+export function resolveOpportunityCoverageStatus(
+  universe: "all" | "stocks" | "indices",
+  completeCount: number,
+  requestedCount: number
+): "PASS" | "LIMITED" | "FAIL" {
+  if (completeCount <= 0) return "FAIL";
+  if (universe !== "indices" || completeCount !== requestedCount) return "LIMITED";
+  return "PASS";
+}
+
 const STRATEGIES: Array<{ id: StrategyId; name: string }> = [
   { id: "trend-following", name: "Trend following" },
   { id: "breakout-volume", name: "Breakout + volume" },
@@ -402,16 +412,25 @@ export async function runMarketOpportunityScan(input: {
     complete.push({ symbol: item.symbol, name: item.name, candles: [...item.candles].sort((a, b) => a.time - b.time) });
   }
 
-  const coverageStatus = complete.length === requestedSymbols.length
-    ? "PASS"
-    : complete.length > 0 ? "LIMITED" : "FAIL";
+  const hasPointInTimeStockUniverse = input.universe === "indices";
+  const coverageStatus = resolveOpportunityCoverageStatus(
+    input.universe,
+    complete.length,
+    requestedSymbols.length
+  );
   const strategies = input.strategy === "all" ? STRATEGIES : STRATEGIES.filter((item) => item.id === input.strategy);
   const directions: TradeDirection[] = input.direction === "both"
     ? ["LONG", "SHORT"]
     : input.direction === "long" ? ["LONG"] : ["SHORT"];
   const candidates: OpportunityCandidate[] = [];
   let evaluatedCombinations = 0;
-  const rankingBasis = "Sorted by validation-period net expectancy in R per trade; tie-break by validation net return, then lower validation drawdown. The untouched final-test period is not used to sort.";
+  const baseRankingBasis = "Sorted by validation-period net expectancy in R per trade; tie-break by validation net return, then lower validation drawdown. The untouched final-test period is not used to sort.";
+  const rankingBasis = hasPointInTimeStockUniverse
+    ? baseRankingBasis
+    : "Exploratory order only: point-in-time stock membership is unavailable. " + baseRankingBasis;
+  const universeCaveat = hasPointInTimeStockUniverse
+    ? ""
+    : " Historical point-in-time stock membership, delisted names and membership changes are not reconstructed; survivorship bias may affect results.";
 
   for (const stock of complete) {
     const candles = stock.candles;
@@ -476,9 +495,9 @@ export async function runMarketOpportunityScan(input: {
           finalTest,
           rankingBasis,
           executionStatus: directionIsLong ? "LONG_RESEARCH_ONLY" : "SHORT_THEORETICAL_ONLY",
-          caveat: directionIsLong
+          caveat: (directionIsLong
             ? "Research result only; costs are configurable estimates, not a broker/exchange fee model. This is an independent single-instrument simulation, not a multi-position portfolio."
-            : "The short side is a theoretical price-direction proxy. Stock borrow/availability, futures or options contracts, margin, roll/expiry, settlement and short-specific costs are not modeled; do not treat this row as an executable short trade."
+            : "The short side is a theoretical price-direction proxy. Stock borrow/availability, futures or options contracts, margin, roll/expiry, settlement and short-specific costs are not modeled; do not treat this row as an executable short trade.") + universeCaveat
         });
       }
     }
@@ -492,6 +511,11 @@ export async function runMarketOpportunityScan(input: {
   candidates.forEach((candidate, index) => { candidate.rank = index + 1; });
 
   const coverageNotes: string[] = [];
+  if (!hasPointInTimeStockUniverse) {
+    coverageNotes.push(
+      "Point-in-time stock-universe membership is unavailable. Today's fixed stock list is applied retrospectively, so survivorship bias may affect historical results. Candidate order is exploratory only, not ranking-grade evidence."
+    );
+  }
   if (complete.length !== requestedSymbols.length) {
     coverageNotes.push(`Only ${complete.length} of ${requestedSymbols.length} requested instruments have sufficiently complete daily history for the full ${years}-year window. Only this validated subset was evaluated.`);
   }
@@ -504,6 +528,7 @@ export async function runMarketOpportunityScan(input: {
   const limitations = [
     "The index universe uses Yahoo Finance index symbols as daily OHLCV research proxies. Runtime history/coverage checks exclude unsupported or incomplete symbols. Index price-series results are not automatically executable futures/options strategies.",
     "Strategy thresholds are fixed in source and evaluated once; there is no parameter grid search. A 30-trade threshold is a minimum sample gate, not a guarantee of statistical significance.",
+    "Historical membership of the equity universe and delisted securities are not reconstructed. Stock backtests therefore carry survivorship-bias risk; use the resulting candidate order for exploration only until a point-in-time universe is supplied.",
     "The validation period sorts candidates; the final-test period is kept out of ranking. After selecting a candidate from many comparisons, confirm it on a later untouched period before relying on it.",
     "Yahoo Finance chart data is unofficial. Missing corporate-action adjustments, dividends, market impact, exact fees/taxes and realistic fills can change results.",
     "Each symbol/strategy/direction is simulated independently with its own starting capital and one position at a time. Results are not a combined portfolio or a promise that all top-ranked rows can be held concurrently.",
