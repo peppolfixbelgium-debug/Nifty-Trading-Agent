@@ -1,4 +1,5 @@
 import { averageTrueRange, averageVolume, movingAverage, relativeStrengthIndex } from "./indicators.js";
+import { resolveDailyExit } from "./execution-model.js";
 import type { Candle, MarketRegime } from "./types.js";
 import type { HistoricalDataQualityReport } from "./historical-data-quality.js";
 import type { BacktestDataSnapshot } from "./backtest-snapshot.js";
@@ -66,6 +67,7 @@ export type BacktestResponse = {
     portfolioRule: string;
     entryRule: string;
     sameDayStopAndTargetRule: string;
+    gapFillRule: string;
   };
   period: { startDate: string; endDate: string };
   capitalInr: number;
@@ -365,36 +367,15 @@ export function simulateBacktest(options: BacktestOptions): BacktestResponse {
       const bar = stockIndex === undefined ? undefined : stock?.candles[stockIndex];
       if (bar) {
         const trade = openTrade;
-        let exitPrice: number | null = null;
-        let exitReason: BacktestTrade["exitReason"] | null = null;
-
-        if (bar.open <= trade.stop) {
-          exitPrice = bar.open;
-          exitReason = "STOP";
-        } else if (bar.open >= trade.target) {
-          exitPrice = bar.open;
-          exitReason = "TARGET";
-        } else if (bar.low <= trade.stop && bar.high >= trade.target) {
-          // With OHLC bars the intraday order is unknown; assume the adverse level won.
-          exitPrice = trade.stop;
-          exitReason = "STOP";
-        } else if (bar.low <= trade.stop) {
-          exitPrice = trade.stop;
-          exitReason = "STOP";
-        } else if (bar.high >= trade.target) {
-          exitPrice = trade.target;
-          exitReason = "TARGET";
-        } else if (dayIndex - trade.entryDayIndex + 1 >= MAX_HOLDING_DAYS) {
-          exitPrice = bar.close;
-          exitReason = "TIME_EXIT";
-        } else if (dayIndex === dates.length - 1) {
-          exitPrice = bar.close;
-          exitReason = "END_OF_DATA";
-        }
-
-        if (exitPrice !== null && exitReason !== null) {
-          closePosition(date, exitPrice, exitReason, dayIndex);
-        }
+        const exit = resolveDailyExit({
+          candle: bar,
+          stop: trade.stop,
+          target: trade.target,
+          heldSessions: dayIndex - trade.entryDayIndex + 1,
+          maxHoldingSessions: MAX_HOLDING_DAYS,
+          isLastSession: dayIndex === dates.length - 1
+        });
+        if (exit) closePosition(date, exit.exitPrice, exit.exitReason, dayIndex);
       } else if (dayIndex === dates.length - 1 && openTrade) {
         // Do not invent an entry-price exit when the provider omits the final bar.
         // Use the last actually observed close and report its actual date.
@@ -487,7 +468,8 @@ export function simulateBacktest(options: BacktestOptions): BacktestResponse {
       maxRiskPct: MAX_RISK_PCT,
       portfolioRule: "One open position at a time; strongest relative-volume signal is selected.",
       entryRule: "Signal calculated after a completed daily close; entry at the next session open.",
-      sameDayStopAndTargetRule: "If both stop and target fall within the same OHLC candle, assume the stop was hit first."
+      sameDayStopAndTargetRule: "If both stop and target fall within the same OHLC candle, assume the stop was hit first.",
+      gapFillRule: "A stop gap fills at the adverse session open; a target gap is conservatively credited at the target limit, not the better opening price."
     },
     period: { startDate, endDate },
     capitalInr: rounded(capitalInr),

@@ -50,7 +50,7 @@ This repository is currently a market-research and screening application. The ap
 1. Review PR #25; keep it separate from `main` until reviewed and approved.
 2. Complete the remaining 2021–2023 special-session audit and verify daily candle timestamps against the versioned NSE session calendar.
 3. Acquire and reconcile an auditable point-in-time NSE constituent dataset plus delisted-security prices; the first free candidate was rejected for now (see source audit) and ranking eligibility remains blocked.
-4. Expand the backtester with gap/slippage, liquidity, realistic costs and multi-position portfolio accounting.
+4. Expand the backtester with itemized fees/taxes, slippage sensitivity, liquidity/partial fills and multi-position portfolio accounting. Stop-gap and conservative target-gap fills are now explicit and unit-tested.
 5. Add futures/options simulation only when contract-specific historical data is available.
 6. Build a shared portfolio risk manager before paper execution; keep live broker order placement disabled.
 
@@ -90,3 +90,81 @@ A dedicated command-center workstream has been started on `feature/trading-bot-c
 The command-center UI is a navigation and status improvement, not evidence that the underlying trading system is validated. Existing Yahoo-derived history remains unofficial and limited; backtest results remain exploratory until source, survivorship, execution and out-of-sample gaps are closed.
 
 - CI trigger coverage now includes stacked pull requests targeting the active development branch; the command-center PR must still pass its own verification before acceptance.
+
+
+## Delivery control board — 1 December 2026
+
+A follow-on implementation branch, `feature/trading-bot-delivery-control-center`, adds an evidence-based phase board to the command center and fixes desktop navigation clipping. The board intentionally uses named statuses and explicit exit criteria rather than invented percentage-complete figures.
+
+- Phase 0 specification/safety: IN REVIEW.
+- Phase 1 historical data: IN TEST with open source, point-in-time universe and corporate-action gaps.
+- Phase 2 backtest engine: IN DEVELOPMENT; adverse fills, complete costs, liquidity and multi-position accounting remain open.
+- Phase 3 strategy/regime validation: IN DEVELOPMENT; only the daily equity baseline is present.
+- Phase 4 portfolio risk: PLANNED.
+- Phase 5 paper trading: PLANNED and gated on historical validation.
+- Phase 6 live readiness: BLOCKED; broker order placement is not authorized.
+
+The command center is a delivery/status view, not evidence that these gates have passed. CI success is not a substitute for market-data, execution-model or profitability validation.
+
+
+## NSE daily-data ingestion milestone — 1 December 2026
+
+Added a deterministic batch adapter at `src/lib/nse-bhavcopy-ingestion.ts` on `feature/trading-bot-delivery-control-center`.
+
+- Validates NSE archive filename dates against each CSV's row dates.
+- Reuses the existing row parser and official scheduled-session archive audit.
+- Produces chronologically ordered EQ-only OHLCV histories; other series are excluded from standard-equity candles.
+- Keeps incomplete security-universe coverage at LIMITED and missing session files at FAIL.
+- Adds four focused ingestion tests.
+
+Still open: actual archive downloader, durable local archive, full multi-year NSE data reconciliation, dated expected-symbol lists, corporate-action adjusted prices, symbol continuity, delisted-security handling, and an independent index benchmark. No ingestion output is connected to the backtest yet.
+
+
+### NSE data import workbench — 1 December 2026
+
+A browser-local import screen is now available on the delivery-control branch under **Tools → Data workbench**. It accepts multiple user-supplied NSE daily Bhavcopy CSV files, applies 20 MB per-file / 50 MB per-batch limits, derives the audit window from recognized archive filenames, and runs the existing parser plus scheduled-session archive auditor. It displays session-file status separately from expected-symbol coverage, reports file-level and row-level parser issues, and exports a compact JSON audit report. Files are read in the browser and are not uploaded or persisted. The output is not connected to the backtest engine. Overall status remains LIMITED whenever independent expected-symbol membership has not been supplied; missing/unsupported sessions remain FAIL.
+
+Next data milestone: durable versioned archive and authoritative per-session expected-symbol references. Then corporate-action adjustment, symbol continuity/delisted-security handling, and only then a separately validated backtest-provider adapter. The current import workbench is a validation utility, not a complete historical-data pipeline.
+
+
+## NSE historical archive milestone — 1 December 2026
+
+Implemented a versioned browser-local IndexedDB archive on `feature/trading-bot-delivery-control-center`.
+
+- Persists original NSE Bhavcopy CSV files as Blobs, with per-file SHA-256 checksums.
+- Stores the audit result, session-calendar version, importer version, date range, coverage states and row/candle summary alongside the original sources.
+- Generates a deterministic SHA-256 archive ID from the date range, source filenames and file checksums; exact re-imports are idempotent.
+- Provides archive listing, checksum-verified restore/reprocessing, per-file source export, audit-manifest export and explicit deletion.
+- Checks browser quota before writes and requests persistent site storage after a successful user-initiated save when the browser supports it.
+- No cloud storage, account, paid database or upload is used.
+
+The archive is local to the browser profile/device. It can be removed by clearing site data, and browser persistence is not guaranteed. The manifest contains checksums and audit metadata; the original CSVs must also be kept as independent backups. Checksums prove byte consistency after import, not that the source file was genuinely published by NSE. The archive is not yet a backtest provider and does not apply corporate actions or point-in-time security membership.
+
+Latest verified CI run #310: 97 tests passed, TypeScript passed and production build passed. PR check on the same head is running. Vercel preview remains a separate deployment gate and must be READY and browser-checked before merge.
+
+
+## Point-in-time membership engineering milestone — 1 December 2026
+
+Official-source review identifies a usable but labor-intensive primary-source path: current official index constituent CSV snapshots plus the dated Nifty Indices press-release archive and methodology/reconstitution calendar. The calendar states semi-annual broad-index reviews but also permits ad-hoc replacements for suspension, delisting and schemes of arrangement. The press-release archive has dated additions/removals/replacements and corporate-action notices. Licensing must be reviewed before redistribution because NSE Indices reserves rights in index composition and changes.
+
+Added `src/lib/point-in-time-membership.ts` on the feature branch. It reverse-reconstructs constituent intervals from a dated baseline and ADD/REMOVE events, validates source URL domain/hash format, rejects contradictory/duplicate events and cardinality mismatches, marks unsupported coverage LIMITED, and always leaves ranking eligibility false. Nine tests cover the reconstruction and failure paths.
+
+**No event ledger or historical universe has been imported yet.** The source coverage declaration, publisher bytes/checksums and event completeness still require a human-reviewed ingestion workbench. The two reviewed community candidates remain unaccepted; no reconstructed constituent data is used in backtests.
+
+
+## Point-in-time membership evidence workbench — 1 December 2026
+
+The Data workbench now includes a structured point-in-time index-membership workflow:
+
+- Import a dated baseline constituent CSV (`SYMBOL` required; `SERIES`, when present, filters to EQ).
+- Import a manually transcribed event ledger with one ADD/REMOVE row per index change, its effective date, and its source circular filename/title/official URL/publication date.
+- Attach the original official PDF/HTML circular files. The browser computes SHA-256 directly over the baseline, ledger and every circular's original bytes, then binds each event row to the checksum for the named uploaded circular.
+- Reconstruct historical membership by reversing later effective-date events from the dated baseline, with normalized half-open `[validFrom, validTo)` intervals.
+- Check index IDs, dates, duplicates/conflicts, impossible reverse operations, official HTTPS source domains, declared coverage start and fixed-size index cardinality.
+- Inspect reconstructed membership snapshots, intervals, source URL/checksum provenance and export a reconstruction JSON report.
+
+A separate IndexedDB PIT archive stores the baseline CSV, event ledger, source circular files, checksums, configuration and reconstructed result. It has deterministic content-based archive IDs, exact-batch deduplication, quota headroom checks, persistent-storage request where supported, SHA-256-verified restore/reprocessing, original-file export, manifest export and explicit delete. All bytes remain in the browser profile; independent backups are necessary.
+
+**What is not claimed:** the ledger is manually transcribed, no PDF OCR is performed, event completeness is not independently proven, a declared coverage start is a human attestation, and URL-domain plus SHA-256 checks do not prove publisher authenticity or data redistribution rights. The membership engine deliberately keeps `rankingEligible: false`. Historical prices for removed/delisted securities, corporate actions and symbol continuity remain outside this milestone. No constituent reconstruction is connected to the backtest provider.
+
+Latest verified branch-head GitHub Actions run #368: TypeScript, all 119 tests and production build passed. The same head's push and pull-request checks both passed. Vercel deployment/browser acceptance remains a separate release gate.

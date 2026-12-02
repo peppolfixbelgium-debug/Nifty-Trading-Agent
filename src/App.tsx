@@ -3,6 +3,7 @@ import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
 import OptionsDesk from "./components/OptionsDesk";
 import LongTermInvestorDesk from "./components/LongTermInvestorDesk";
+import NseDataImportWorkbench from "./components/NseDataImportWorkbench";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { BacktestDataSnapshot } from "./lib/backtest-snapshot.js";
 import {
@@ -15,12 +16,13 @@ import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
 type Filter = "ALL" | "TRIGGERED" | "WATCH" | "AVOID";
-type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest" | "data";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
   { id: "overview", label: "Command center" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional flow" }, { id: "charts", label: "Market charts" },
   { id: "options", label: "Options lab" }, { id: "scanner", label: "Opportunity scanner" },
-  { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Historical backtest" }
+  { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Historical backtest" },
+  { id: "data", label: "Data workbench" }
 ];
 function readPageFromLocation(): Page {
   const value = new URLSearchParams(window.location.search).get("view");
@@ -546,13 +548,13 @@ function App() {
           ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "research" ? "⌕" : "▤"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
 
           <div className="drawer-section-label">TOOLS</div>
-          {PAGE_OPTIONS.filter((page) => ["charts", "options", "scanner", "strategy", "backtest"].includes(page.id)).map((page) => <button
+          {PAGE_OPTIONS.filter((page) => ["charts", "options", "scanner", "strategy", "backtest", "data"].includes(page.id)).map((page) => <button
             key={page.id}
             type="button"
             className={"drawer-nav-item " + (activePage === page.id ? "active" : "")}
             aria-current={activePage === page.id ? "page" : undefined}
             onClick={() => { navigate(page.id); setMobileMenuOpen(false); }}
-          ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "charts" ? "↗" : page.id === "options" ? "◇" : page.id === "scanner" ? "⌁" : page.id === "strategy" ? "⚙" : "▥"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
+          ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "charts" ? "↗" : page.id === "options" ? "◇" : page.id === "scanner" ? "⌁" : page.id === "strategy" ? "⚙" : page.id === "backtest" ? "▥" : "⇧"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
 
           <div className="drawer-evidence-card">
             <span className="drawer-shield" aria-hidden="true">✓</span>
@@ -607,6 +609,60 @@ function App() {
           </div>
         </div>
         <div className="command-safety-note"><strong>Hard safety boundary</strong><span>Signals are not orders. No automatic execution, no broker order endpoint and no live-trading authorization are enabled.</span></div>
+
+        <section className="delivery-board" aria-labelledby="delivery-board-title">
+          <div className="delivery-board-heading">
+            <div>
+              <div className="section-kicker">DELIVERY CONTROL / VERIFIED WORK ONLY</div>
+              <h2 id="delivery-board-title">Build &amp; validation roadmap</h2>
+              <p>Progress is reported by implementation evidence and exit gates — not by visual completion or invented percentages.</p>
+            </div>
+            <span className="delivery-asof">STATUS · 01 DEC 2026</span>
+          </div>
+          <div className="delivery-phase-list">
+            <article className="delivery-phase">
+              <span className="delivery-phase-number">00</span>
+              <div className="delivery-phase-main"><div><strong>Specification &amp; safety boundary</strong><span className="delivery-status status-review">IN REVIEW</span></div><p>Backtest-first workflow and operating modes documented. Keep all live order paths disabled.</p></div>
+              <span className="delivery-phase-next">NEXT · Review and consolidate stacked development work</span>
+            </article>
+            <article className="delivery-phase">
+              <span className="delivery-phase-number">01</span>
+              <div className="delivery-phase-main"><div><strong>Historical data foundation</strong><span className="delivery-status status-testing">IN TEST · GAPS OPEN</span></div><p>Structural checks, NSE scheduled-session calendar, Bhavcopy import and versioned local raw-source archive are implemented on the development branch. The Data workbench now includes a point-in-time membership evidence workflow: dated baseline CSV, manually transcribed ADD/REMOVE ledger, original circular uploads, SHA-256 linking, historical interval reconstruction and local IndexedDB evidence archive. No complete event ledger has been independently accepted; ranking stays blocked. Corporate actions, symbol continuity and removed/delisted price coverage remain open.</p></div>
+              <span className="delivery-phase-next">EXIT · Auditable data, session and universe coverage</span>
+            </article>
+            <article className="delivery-phase">
+              <span className="delivery-phase-number">02</span>
+              <div className="delivery-phase-main"><div><strong>Research-grade backtest engine</strong><span className="delivery-status status-progress">IN DEVELOPMENT</span></div><p>Daily long-only baseline exists. Stop gaps now fill at the adverse open and target gaps are conservatively credited at the limit, with unit tests; itemized costs, slippage sensitivity, liquidity/partial fills and multi-position portfolio accounting remain incomplete.</p></div>
+              <span className="delivery-phase-next">EXIT · Reconciled ledger + realistic execution model</span>
+            </article>
+            <article className="delivery-phase">
+              <span className="delivery-phase-number">03</span>
+              <div className="delivery-phase-main"><div><strong>Strategy &amp; regime validation</strong><span className="delivery-status status-progress">IN DEVELOPMENT</span></div><p>Four daily equity strategy families are present. Intraday, swing, positional and validated regime-specific evidence are not complete.</p></div>
+              <span className="delivery-phase-next">EXIT · Walk-forward + untouched holdout evidence</span>
+            </article>
+            <article className="delivery-phase">
+              <span className="delivery-phase-number">04</span>
+              <div className="delivery-phase-main"><div><strong>Portfolio risk manager</strong><span className="delivery-status status-planned">PLANNED</span></div><p>One risk authority must govern capital, concurrent positions, concentration, drawdown and daily loss across instruments.</p></div>
+              <span className="delivery-phase-next">EXIT · Deterministic fail-closed risk tests</span>
+            </article>
+            <article className="delivery-phase">
+              <span className="delivery-phase-number">05</span>
+              <div className="delivery-phase-main"><div><strong>Paper trading &amp; operational resilience</strong><span className="delivery-status status-planned">PLANNED</span></div><p>Forward monitoring, simulated fills, persistent state, reconciliation and recovery are not implemented yet.</p></div>
+              <span className="delivery-phase-next">EXIT · Rehearsed paper operations and audit trail</span>
+            </article>
+            <article className="delivery-phase delivery-phase-blocked">
+              <span className="delivery-phase-number">06</span>
+              <div className="delivery-phase-main"><div><strong>Live readiness &amp; broker execution</strong><span className="delivery-status status-blocked">BLOCKED</span></div><p>No live order adapter or live authorization. Angel One options work is market-data only and must not be mistaken for execution.</p></div>
+              <span className="delivery-phase-next">GATE · Separate evidence review + explicit approval</span>
+            </article>
+          </div>
+          <div className="delivery-priority">
+            <div><span>01 · NOW</span><strong>Close historical data integrity gaps</strong><small>Session audit, point-in-time constituents, corporate actions and source provenance.</small></div>
+            <div><span>02 · NEXT</span><strong>Make backtests execution-realistic</strong><small>Gap/slippage, fees and taxes, liquidity, partial fills and portfolio ledger.</small></div>
+            <div><span>03 · AFTER VALIDATION</span><strong>Build central risk, then paper mode</strong><small>No paper execution until the historical acceptance gates pass.</small></div>
+          </div>
+          <p className="delivery-board-footnote">No numeric completion percentages are shown because the repository does not yet produce defensible feature-level completion measurements. A passing CI run verifies code checks, not market-data quality or strategy profitability.</p>
+        </section>
       </section>
 
       <section className="market-strip" aria-label="Market overview">
@@ -662,6 +718,7 @@ function App() {
 
       </>}
       {activePage === "options" && <OptionsDesk />}
+      {activePage === "data" && <NseDataImportWorkbench />}
 
       {activePage === "strategy" && <section id="strategy-lab" className="opportunity-section" aria-labelledby="opportunity-title">
         <div className="backtest-heading">

@@ -111,3 +111,15 @@ A companion `src/lib/nse-bhavcopy-archive.ts` aggregates per-file parser reports
 
 
 The multi-file archive auditor separates `sessionFileStatus` from `universeCoverageStatus`. A full archive result cannot be PASS unless every scheduled exchange session has exactly one clean file **and** an authoritative, valid, unique expected-symbol set has been supplied for every session with exact row-symbol equality. When no such symbol reference is supplied, the session-file result may PASS but the overall archive result remains LIMITED / `NOT_ASSESSED` for universe coverage. This prevents a one-row-per-day fixture or a structurally valid but truncated file from being called a complete market archive.
+
+
+## Daily-bar gap execution model
+
+The daily simulator resolves stop/target exits through `src/lib/execution-model.ts`:
+
+- A long stop-market exit that gaps below the stop fills at the session open, reflecting adverse price movement.
+- A target gap is credited at the target limit rather than the more favorable opening price, avoiding assumed price improvement.
+- If both stop and target are touched within one OHLC bar and intraday sequencing is unavailable, the stop is assumed first.
+- Malformed OHLC bars fail closed in the exit resolver.
+
+These rules are unit-tested. They improve the daily-bar execution assumption but do not model intraday order-book liquidity, queue priority, partial fills, bid/ask spread or variable slippage. The existing all-in basis-point cost remains an estimate, not an itemized statutory/broker fee calculation.

@@ -2,9 +2,9 @@ name: Verify Nifty Trading Agent
 
 on:
   push:
-    branches: [main, feature/trading-bot-research-foundation]
+    branches: [main, 'feature/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'feature/**']
   workflow_dispatch:
 
 permissions:
