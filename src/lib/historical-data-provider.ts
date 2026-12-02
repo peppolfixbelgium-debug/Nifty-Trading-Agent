@@ -99,3 +99,53 @@ export function buildHistoricalInstrumentSeries(input: {
     ]
   };
 }
+
+
+export type ExploratoryBacktestStock = { symbol: string; name: string; candles: Candle[] };
+export type ExploratoryBacktestBridge = {
+  status: "LIMITED";
+  stocks: ExploratoryBacktestStock[];
+  warnings: string[];
+};
+
+/**
+ * Explicit opt-in bridge for exploratory simulation only. It refuses failed
+ * provider output and delisted histories because the current backtest engine
+ * cannot yet enforce per-candle tradability or model delisting liquidation.
+ */
+export function toExploratoryBacktestStocks(input: {
+  provider: HistoricalProviderResult;
+  instrumentNames?: Readonly<Record<string, string>>;
+  acknowledgeLimitedData: boolean;
+}): ExploratoryBacktestBridge {
+  if (!input.acknowledgeLimitedData) {
+    throw new Error("Exploratory backtest requires explicit acknowledgement that historical data is LIMITED.");
+  }
+  if (input.provider.status !== "LIMITED" || input.provider.issues.length > 0) {
+    throw new Error("Historical provider output is not eligible for exploratory backtesting; only clean LIMITED output is accepted.");
+  }
+  if (input.provider.series.length === 0) {
+    throw new Error("Historical provider returned no instrument series.");
+  }
+  const stocks = input.provider.series.map((series) => {
+    if (series.candles.some((candle) => candle.delisted || !candle.tradable)) {
+      throw new Error("Delisted or non-tradable candles are present; current backtest engine cannot safely consume this series.");
+    }
+    return {
+      symbol: series.instrumentId,
+      name: input.instrumentNames?.[series.instrumentId] ?? series.instrumentId,
+      candles: series.candles.map(({ time, open, high, low, close, volume }) => ({
+        time, open, high, low, close, volume
+      }))
+    };
+  });
+  return {
+    status: "LIMITED",
+    stocks,
+    warnings: [
+      "Exploratory historical-provider bridge: source completeness, expected-universe coverage and publisher authenticity are not independently established.",
+      "Only instruments with clean, non-delisted, tradable candles are included; this exclusion can introduce survivorship bias.",
+      "This bridge does not enable live orders and is not a production-grade or ranking-eligible backtest dataset."
+    ]
+  };
+}
