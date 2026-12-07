@@ -1,5 +1,7 @@
 import { averageTrueRange, averageVolume, movingAverage, relativeStrengthIndex } from "./indicators.js";
 import type { Candle, MarketRegime } from "./types.js";
+import type { HistoricalDataQualityReport } from "./historical-data-quality.js";
+import type { BacktestDataSnapshot } from "./backtest-snapshot.js";
 
 export type BacktestStock = {
   symbol: string;
@@ -39,6 +41,22 @@ export type BacktestCompactMetrics = {
 export type BacktestResponse = {
   generatedAt: string;
   dataSource: string;
+  runMetadata?: {
+    runId: string;
+    inputFingerprint: string;
+    fingerprintAlgorithm: "SHA-256";
+    engineVersion: string;
+    dataValidationVersion: string;
+    strategyVersion: string;
+    requestedYears: number;
+    requestedPeriod: { startDate: string; endDate: string };
+    parameters: {
+      capitalInr: number;
+      riskPerTradeInr: number;
+      costBpsPerSide: number;
+    };
+    note: string;
+  };
   assumptions: {
     yearsRequested: number;
     costBpsPerSide: number;
@@ -94,9 +112,22 @@ export type BacktestResponse = {
     symbolsWithFullWindow: number;
     symbolsExcluded: number;
     marketHistoryComplete: boolean;
+    marketSessionCoverage: {
+      calendarVersion: string;
+      supported: boolean;
+      status: "PASS" | "LIMITED" | "FAIL";
+      expectedSessionCount: number;
+      observedExpectedSessionCount: number;
+      missingSessionCount: number;
+      missingSessionDates: string[];
+      unexpectedSessionDates: string[];
+      note: string;
+    };
     status: "PASS" | "LIMITED" | "FAIL";
     reasons: string[];
+    datasets: HistoricalDataQualityReport[];
   };
+  dataSnapshot?: BacktestDataSnapshot;
   rankingEligibility?: {
     eligible: boolean;
     minimumTrades: number;

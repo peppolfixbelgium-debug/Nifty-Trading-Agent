@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildOpportunityFeatures, matchesOpportunitySignal, type OpportunityFeature } from "../src/lib/opportunities.js";
+import { buildOpportunityFeatures, matchesOpportunitySignal, resolveOpportunityCoverageStatus, type OpportunityFeature } from "../src/lib/opportunities.js";
 import { INDEX_UNIVERSE } from "../src/lib/index-universe.js";
 import type { Candle } from "../src/lib/types.js";
 
@@ -90,4 +90,13 @@ test("broad and sector index universe is populated and has unique symbols", () =
   assert.ok(INDEX_UNIVERSE.some((item) => item.name === "Nifty IT"));
   assert.equal(new Set(INDEX_UNIVERSE.map((item) => item.symbol)).size, INDEX_UNIVERSE.length);
   assert.ok(INDEX_UNIVERSE.every((item) => item.symbol.startsWith("^") && item.name.length > 0));
+});
+
+
+test("stock-containing opportunity scans remain limited without point-in-time membership", () => {
+  assert.equal(resolveOpportunityCoverageStatus("stocks", 25, 25), "LIMITED");
+  assert.equal(resolveOpportunityCoverageStatus("all", 40, 40), "LIMITED");
+  assert.equal(resolveOpportunityCoverageStatus("indices", 15, 15), "PASS");
+  assert.equal(resolveOpportunityCoverageStatus("indices", 14, 15), "LIMITED");
+  assert.equal(resolveOpportunityCoverageStatus("stocks", 0, 25), "FAIL");
 });

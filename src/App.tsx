@@ -1,9 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
 import OptionsDesk from "./components/OptionsDesk";
 import LongTermInvestorDesk from "./components/LongTermInvestorDesk";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
+import type { BacktestDataSnapshot } from "./lib/backtest-snapshot.js";
+import {
+  listBacktestSnapshots,
+  loadBacktestSnapshot,
+  saveBacktestSnapshot,
+  type BacktestSnapshotSummary
+} from "./lib/backtest-snapshot-store.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
@@ -78,6 +85,16 @@ function downloadBacktestCsv(trades: BacktestTrade[]) {
   URL.revokeObjectURL(href);
 }
 
+function downloadBacktestSnapshot(snapshot: BacktestDataSnapshot) {
+  const serialized = JSON.stringify(snapshot, null, 2);
+  const href = URL.createObjectURL(new Blob([serialized], { type: "application/json;charset=utf-8;" }));
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = "nifty-backtest-input-" + snapshot.snapshotId + ".json";
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(href), 1_000);
+}
+
 function ActionPill({ action }: { action: ScanAction }) {
   return <span className={`action-pill action-${action.toLowerCase().replaceAll("_", "-")}`}>{actionLabel[action]}</span>;
 }
@@ -107,6 +124,10 @@ function App() {
   const [backtestLoading, setBacktestLoading] = useState(false);
   const [backtestError, setBacktestError] = useState<string | null>(null);
   const [backtestData, setBacktestData] = useState<BacktestResponse | null>(null);
+  const [archiveBacktestInputs, setArchiveBacktestInputs] = useState(false);
+  const [backtestSnapshotMessage, setBacktestSnapshotMessage] = useState<string | null>(null);
+  const [storedBacktestSnapshots, setStoredBacktestSnapshots] = useState<BacktestSnapshotSummary[]>([]);
+  const snapshotImportRef = useRef<HTMLInputElement | null>(null);
   const [opportunityData, setOpportunityData] = useState<OpportunityScanResponse | null>(null);
   const [opportunityLoading, setOpportunityLoading] = useState(false);
   const [opportunityError, setOpportunityError] = useState<string | null>(null);
@@ -122,6 +143,9 @@ function App() {
       // Keep the theme toggle usable when browser storage is unavailable.
     }
   }, [theme]);
+  useEffect(() => {
+    void refreshBacktestArchive();
+  }, []);
 
   const activeQualifiedSignalCount = useMemo(
     () => (opportunityData?.candidates ?? []).filter((candidate) => candidate.currentSignal).length,
@@ -234,6 +258,7 @@ function App() {
         risk,
         costBps: String(backtestCostBps.trim() !== "" && Number.isFinite(Number(backtestCostBps)) ? Math.max(0, Math.min(200, Number(backtestCostBps))) : 15)
       });
+      if (archiveBacktestInputs) query.set("includeSnapshot", "1");
       const response = await fetch("/api/backtest?" + query.toString(), {
         headers: { accept: "application/json" }
       });
@@ -244,10 +269,120 @@ function App() {
         const detail = typeof body.detail === "string" ? body.detail : "";
         throw new Error(detail ? message + " " + detail : message);
       }
-      setBacktestData(payload as BacktestResponse);
+      const backtestResult = payload as BacktestResponse;
+      setBacktestData(backtestResult);
+      setBacktestSnapshotMessage(null);
+      if (backtestResult.dataSnapshot) {
+        try {
+          const receipt = await saveBacktestSnapshot(backtestResult.dataSnapshot);
+          setBacktestSnapshotMessage(
+            "Snapshot saved locally in this browser · " +
+            receipt.retainedCount + " retained · " +
+            (receipt.retainedBytes / (1024 * 1024)).toFixed(1) + " MB archived."
+          );
+          await refreshBacktestArchive();
+        } catch (snapshotError) {
+          const detail = snapshotError instanceof Error ? snapshotError.message : "Browser storage is unavailable.";
+          setBacktestSnapshotMessage("Local archive not saved: " + detail + " Download the snapshot JSON to keep a copy.");
+        }
+      } else if (archiveBacktestInputs) {
+        setBacktestSnapshotMessage("No input snapshot was returned. Re-run the backtest or export the result separately.");
+      }
     } catch (caught) {
       setBacktestError(caught instanceof Error ? caught.message : "Could not connect to the backtest service.");
     } finally {
+      setBacktestLoading(false);
+    }
+  }
+
+  async function refreshBacktestArchive() {
+    try {
+      setStoredBacktestSnapshots(await listBacktestSnapshots());
+    } catch {
+      setStoredBacktestSnapshots([]);
+    }
+  }
+
+  async function exportStoredBacktestSnapshot(snapshotId: string) {
+    try {
+      const snapshot = await loadBacktestSnapshot(snapshotId);
+      if (!snapshot) throw new Error("This snapshot is no longer available in this browser.");
+      downloadBacktestSnapshot(snapshot);
+      setBacktestSnapshotMessage("Exported " + snapshotId + " from the local browser archive.");
+    } catch (caught) {
+      setBacktestSnapshotMessage(caught instanceof Error ? caught.message : "Could not export the saved snapshot.");
+    }
+  }
+
+  async function replayStoredBacktestSnapshot(snapshotId: string) {
+    setBacktestLoading(true);
+    setBacktestError(null);
+    setBacktestSnapshotMessage(null);
+    try {
+      const snapshot = await loadBacktestSnapshot(snapshotId);
+      if (!snapshot) throw new Error("This snapshot is no longer available in this browser.");
+      const replayed = await requestSnapshotReplay(snapshot);
+      setBacktestData({ ...replayed, dataSnapshot: snapshot });
+      setBacktestSnapshotMessage(
+        "Snapshot replayed · SHA-256 checksum matched · " +
+        snapshot.candleCount.toLocaleString("en-IN") +
+        " archived candles · no market-data provider fetch."
+      );
+    } catch (caught) {
+      setBacktestError(caught instanceof Error ? caught.message : "Could not replay the archived snapshot.");
+    } finally {
+      setBacktestLoading(false);
+    }
+  }
+
+  async function requestSnapshotReplay(snapshot: BacktestDataSnapshot): Promise<BacktestResponse> {
+    const response = await fetch("/api/backtest-replay", {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ snapshot })
+    });
+    const payload: unknown = await response.json();
+    if (!response.ok) {
+      const body = typeof payload === "object" && payload !== null ? payload as Record<string, unknown> : {};
+      const detail = typeof body.detail === "string" ? body.detail : "The snapshot replay request failed.";
+      throw new Error(detail);
+    }
+    return payload as BacktestResponse;
+  }
+
+  async function importBacktestSnapshot(event: ChangeEvent<HTMLInputElement>) {
+    const inputElement = event.currentTarget;
+    const file = inputElement.files?.[0];
+    if (!file) return;
+    setBacktestLoading(true);
+    setBacktestError(null);
+    setBacktestSnapshotMessage(null);
+    try {
+      if (file.size > 4 * 1024 * 1024) {
+        throw new Error("Snapshot import is limited to 4 MB per JSON file in this version.");
+      }
+      const parsed: unknown = JSON.parse(await file.text());
+      if (typeof parsed !== "object" || parsed === null) {
+        throw new Error("The selected JSON file does not contain a snapshot object.");
+      }
+      const snapshot = parsed as BacktestDataSnapshot;
+      const replayed = await requestSnapshotReplay(snapshot);
+      setBacktestData({ ...replayed, dataSnapshot: snapshot });
+      let archiveMessage = "The exported snapshot passed replay validation.";
+      try {
+        const receipt = await saveBacktestSnapshot(snapshot);
+        await refreshBacktestArchive();
+        archiveMessage += " Saved locally · " + receipt.retainedCount + " retained.";
+      } catch (storageError) {
+        archiveMessage += " Browser archive save failed: " +
+          (storageError instanceof Error ? storageError.message : "storage unavailable") +
+          ". The current replay is still available; keep your JSON file as backup.";
+      }
+      setBacktestSnapshotMessage(archiveMessage);
+    } catch (caught) {
+      setBacktestError(caught instanceof Error ? caught.message : "Could not import the selected snapshot.");
+    } finally {
+      inputElement.value = "";
       setBacktestLoading(false);
     }
   }
@@ -285,6 +420,20 @@ function App() {
     const handlePopState = () => setActivePage(readPageFromLocation());
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void listBacktestSnapshots()
+      .then((snapshots) => {
+        if (!cancelled) setStoredBacktestSnapshots(snapshots);
+      })
+      .catch(() => {
+        if (!cancelled) setStoredBacktestSnapshots([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function navigate(page: Page) {
@@ -622,8 +771,10 @@ function App() {
             <div className="recommended-heading">
               <div>
                 <div className="section-kicker">SHORTLIST / CURRENT SETUP + VALIDATION</div>
-                <h3 id="recommended-title">Recommended setups to review</h3>
-                <p>Separate from the full ranking. A candidate appears only with an active daily signal, positive validation expectancy and validation profit factor of at least 1.0. Candidates stay in validation-rank order; the final-test result is shown but does not decide which setups appear.</p>
+                <h3 id="recommended-title">{opportunityData.config.universe === "indices" ? "Recommended setups to review" : "Exploratory setups to review"}</h3>
+                <p>{opportunityData.config.universe === "indices"
+                  ? "Separate from the full ranking. A candidate appears only with an active daily signal, positive validation expectancy and validation profit factor of at least 1.0. Candidates stay in validation-rank order; the final-test result is shown but does not decide which setups appear."
+                  : "Signal-filtered research only. The fixed current stock list is being applied retrospectively, so historical constituent and delisted-stock coverage is incomplete. The order is exploratory, not ranking-grade, and must not be interpreted as a validated strategy shortlist."}</p>
               </div>
               <span className="recommended-count">{recommendedCandidates.length} / 5</span>
             </div>
@@ -631,7 +782,7 @@ function App() {
               ? <div className="recommendation-grid">
                   {recommendedCandidates.map((candidate) => <article className="recommendation-card" key={candidate.symbol + candidate.strategy + candidate.direction}>
                     <div className="recommendation-card-top">
-                      <span className="action-pill action-triggered">Passes shortlist rules</span>
+                      <span className="action-pill action-triggered">{opportunityData.config.universe === "indices" ? "Meets shortlist rules" : "Signal filters · exploratory"}</span>
                       <span className={`recommendation-direction ${candidate.direction === "LONG" ? "direction-long" : "direction-short"}`}>{candidate.direction}</span>
                     </div>
                     <h4>{candidate.symbol.replace(".NS", "")}</h4>
@@ -647,7 +798,7 @@ function App() {
                       <span>Target reference <b>{fixed(candidate.referenceTarget)}</b></span>
                     </div>
                     <div className="recommendation-test">Untouched test: {pct(candidate.finalTest.totalReturnPct)} · {candidate.finalTest.tradeCount} trades</div>
-                    <p className="recommendation-disclaimer">{candidate.executionStatus === "SHORT_THEORETICAL_ONLY" ? "Short-side hypothesis only; not execution-ready." : "Research candidate only; not a buy recommendation."}</p>
+                    <p className="recommendation-disclaimer">{(candidate.executionStatus === "SHORT_THEORETICAL_ONLY" ? "Short-side hypothesis only; not execution-ready." : "Research candidate only; not a buy recommendation.") + (opportunityData.config.universe === "indices" ? "" : " Historical universe membership is incomplete; candidate ordering is exploratory.")}</p>
                   </article>)}
                 </div>
               : <div className="no-recommendations">
@@ -661,10 +812,10 @@ function App() {
                 </div>}
           </section>
           <div className="opportunity-results-heading">
-            <div><strong>Ranked research candidates</strong><span>Sorted only by validation expectancy in R per trade. Final test is for confirmation, not ranking.</span></div>
+            <div><strong>{opportunityData.config.universe === "indices" ? "Research candidates" : "Exploratory research candidates"}</strong><span>{opportunityData.config.universe === "indices" ? "Sorted by validation expectancy in R per trade. Final test is for confirmation, not ranking." : "Order is exploratory only; the fixed current stock universe is not historically reconstructed. Final test is for confirmation, not ranking."}</span></div>
 
           </div>
-          <div className="opportunity-mobile-list" aria-label="Ranked research candidates for mobile">
+          <div className="opportunity-mobile-list" aria-label={opportunityData.config.universe === "indices" ? "Research candidates for mobile" : "Exploratory research candidates for mobile"}>
             {opportunityData.candidates.map((candidate) => <article className="opportunity-mobile-card" key={`mobile-${candidate.symbol}-${candidate.strategy}-${candidate.direction}`}>
               <div className="opportunity-mobile-card-head">
                 <span className="candidate-rank">#{candidate.rank}</span>
@@ -801,7 +952,10 @@ function App() {
             <h2 id="backtest-title">Historical backtest</h2>
             <p>Replay completed daily candles, include estimated costs, and compare the rule set with Nifty 50. This is a simulation, not a forecast.</p>
           </div>
-          {backtestData && <button className="export-button" onClick={() => downloadBacktestCsv(backtestData.trades)} disabled={backtestData.trades.length === 0}>↓ Export trades CSV</button>}
+          {backtestData && <div className="backtest-export-actions">
+            {backtestData.dataSnapshot && <button className="export-button" onClick={() => downloadBacktestSnapshot(backtestData.dataSnapshot!)}>↓ Export input snapshot JSON</button>}
+            <button className="export-button" onClick={() => downloadBacktestCsv(backtestData.trades)} disabled={backtestData.trades.length === 0}>↓ Export trades CSV</button>
+          </div>}
         </div>
 
         <div className="backtest-controls">
@@ -825,18 +979,50 @@ function App() {
             <span>Risk settings</span>
             <strong>{inr0.format(Number(capital) || 0)} capital · {inr0.format(Math.min(Number(risk) || 0, (Number(capital) || 0) * 0.01))} risk/trade</strong>
           </div>
+          <label className="backtest-snapshot-option">
+            <input type="checkbox" checked={archiveBacktestInputs} onChange={(event) => setArchiveBacktestInputs(event.target.checked)} />
+            <span><strong>Archive exact candle inputs</strong><small>Opt-in browser-only storage · latest 10 snapshots · 64 MB total</small></span>
+          </label>
           <button className="scan-button backtest-run-button" onClick={() => void runBacktest()} disabled={backtestLoading || Number(capital) <= 0 || Number(risk) <= 0}>
             {backtestLoading ? <><span className="spinner"></span> Running test…</> : <><span>↗</span> Run backtest</>}
           </button>
         </div>
         <p className="backtest-hint">Historical data requests can take 30–60 seconds. Today's potentially incomplete candle is excluded. Cost is a configurable all-in estimate on each side, not a broker-specific tax calculation.</p>
-        {backtestLoading && <div className="backtest-progress"><span className="spinner"></span> Loading multi-year daily history and replaying trades…</div>}
+        {backtestSnapshotMessage && <p className="backtest-snapshot-message" role="status">{backtestSnapshotMessage}</p>}
+        {archiveBacktestInputs && <p className="backtest-snapshot-message">Archiving adds all parsed instrument candles to the response. The archive stays in this browser; it is not uploaded to a cloud database. Raw Yahoo response JSON and rows skipped before parsing are not included.</p>}
+        <details className="backtest-archive-list">
+          <summary>Local archive · {storedBacktestSnapshots.length} saved snapshot(s)</summary>
+          <div className="backtest-archive-items">
+            {storedBacktestSnapshots.map((snapshot) => <div className="backtest-archive-item" key={snapshot.snapshotId}>
+              <span><strong>{snapshot.snapshotId}</strong><small>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.datasetCount} instruments · {integer.format(snapshot.candleCount)} candles · {(snapshot.byteLength / (1024 * 1024)).toFixed(1)} MB</small></span>
+              <div className="backtest-archive-actions">
+                <button className="export-button" type="button" disabled={backtestLoading} onClick={() => void replayStoredBacktestSnapshot(snapshot.snapshotId)}>↻ Replay</button>
+                <button className="export-button" type="button" onClick={() => void exportStoredBacktestSnapshot(snapshot.snapshotId)}>↓ Export JSON</button>
+              </div>
+            </div>)}
+          </div>
+          <div className="backtest-archive-toolbar">
+            <label className="export-button backtest-import-button">
+              ↑ Import snapshot JSON
+              <input
+                ref={snapshotImportRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={importBacktestSnapshot}
+                disabled={backtestLoading}
+              />
+            </label>
+            <small>Validate and replay a snapshot exported from another browser or device · max 4 MB</small>
+          </div>
+          {storedBacktestSnapshots.length === 0 && <p className="backtest-archive-empty">No local snapshots yet. Run a backtest with archiving enabled or import a saved JSON file.</p>}
+        </details>
+        {backtestLoading && <div className="backtest-progress"><span className="spinner"></span> Preparing historical inputs and replaying trades…</div>}
         {backtestError && <div className="error-banner"><strong>Backtest unavailable</strong><span>{backtestError}</span><button onClick={() => void runBacktest()}>Try again</button></div>}
         {backtestData && <>
           <div className="backtest-period-line">
             <span>FULL PERIOD <strong>{backtestData.period.startDate} → {backtestData.period.endDate}</strong></span>
             <span>SYMBOLS LOADED <strong>{backtestData.metrics.loadedSymbols} / 25</strong></span>
-            <span>DATA SOURCE <strong>Yahoo Finance daily candles</strong></span>
+            <span>DATA SOURCE <strong>{backtestData.dataSource}</strong></span>
           </div>
           {backtestData.dataQuality && <div className={`data-quality-panel data-quality-${backtestData.dataQuality.status.toLowerCase()}`}>
             <div className="data-quality-main">
@@ -859,6 +1045,33 @@ function App() {
               {(!backtestData.rankingEligibility || backtestData.rankingEligibility.reasons.length === 0) && <p>Ranking still requires validated strategy and direction coverage; this report covers the existing long breakout model only.</p>}
             </div>
           </div>}
+          {backtestData.runMetadata && <div className="backtest-run-integrity">
+            <div><small>REPRODUCIBLE RUN ID</small><strong>{backtestData.runMetadata.runId}</strong></div>
+            <div><small>SIMULATOR VERSION</small><strong>{backtestData.runMetadata.engineVersion}</strong></div>
+            <div><small>DATA VALIDATION</small><strong>{backtestData.runMetadata.dataValidationVersion}</strong></div>
+            <div className="backtest-fingerprint"><small>INPUT SHA-256 FINGERPRINT</small><code>{backtestData.runMetadata.inputFingerprint}</code></div>
+          </div>}
+          {backtestData.dataQuality?.datasets && <details className="backtest-data-details">
+            <summary>Inspect all {backtestData.dataQuality.datasets.length} instrument data-quality records</summary>
+            <div className="table-scroll">
+              <table className="backtest-data-table">
+                <thead><tr><th>INSTRUMENT</th><th>SOURCE</th><th>VALID / TOTAL BARS</th><th>SKIPPED PROVIDER ROWS</th><th>MISSING VOLUME</th><th>PRICE ADJUSTMENT</th><th>STATUS</th><th>ISSUES</th></tr></thead>
+                <tbody>
+                  {backtestData.dataQuality.datasets.map((dataset) => <tr key={dataset.instrumentId}>
+                    <td><strong>{dataset.instrumentId}</strong><small>{dataset.exchange} · {dataset.interval}</small></td>
+                    <td>{dataset.provider}<small>{dataset.sourceKind}</small></td>
+                    <td className="number-cell">{integer.format(dataset.validCandleCount)} / {integer.format(dataset.candleCount)}</td>
+                    <td className="number-cell">{integer.format(dataset.providerSkippedRows)}</td>
+                    <td className="number-cell">{integer.format(dataset.missingVolumeCount)}</td>
+                    <td>{dataset.priceAdjustment}</td>
+                    <td><span className={`data-quality-status data-quality-status-${dataset.status.toLowerCase()}`}>{dataset.status}</span></td>
+                    <td className="backtest-data-issues">{dataset.issues.length ? dataset.issues.map((issue) => issue.code + ": " + issue.message).join(" · ") : "No structural issues reported"}</td>
+                  </tr>)}
+                </tbody>
+              </table>
+            </div>
+            <p>These are per-instrument structural checks. They do not prove official-source accuracy, complete exchange-session coverage, correct corporate actions or a survivorship-bias-free universe.</p>
+          </details>}
           <div className="backtest-metrics">
             <div className="backtest-metric"><small>NET STRATEGY RETURN</small><strong className={backtestData.metrics.totalReturnPct >= 0 ? "positive" : "negative"}>{fixed(backtestData.metrics.totalReturnPct)}%</strong><span>{inr0.format(backtestData.metrics.netProfitInr)} net P&amp;L</span></div>
             <div className="backtest-metric"><small>NIFTY 50 BENCHMARK</small><strong className={backtestData.metrics.benchmarkReturnPct >= 0 ? "positive" : "negative"}>{fixed(backtestData.metrics.benchmarkReturnPct)}%</strong><span>Buy-and-hold reference, cost-adjusted</span></div>
