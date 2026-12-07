@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { UNIVERSE } from "./lib/universe";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
 import OptionsDesk from "./components/OptionsDesk";
@@ -10,7 +11,7 @@ import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/t
 type Filter = "ALL" | "TRIGGERED" | "WATCH" | "AVOID";
 type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Overview" }, { id: "research", label: "Stock research" },
+  { id: "overview", label: "Command centre" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
@@ -85,10 +86,12 @@ function ActionPill({ action }: { action: ScanAction }) {
 function App() {
   const [activePage, setActivePage] = useState<Page>(readPageFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [stockLookup, setStockLookup] = useState("");
+  const [sidebarCompact, setSidebarCompact] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
     try {
-      return window.localStorage.getItem("nifty-agent-theme") === "dark" ? "dark" : "light";
+      return window.localStorage.getItem("nifty-v2-theme") === "light" ? "light" : "dark";
     } catch {
       return "light";
     }
@@ -117,7 +120,7 @@ function App() {
   const [minimumTradesForRanking, setMinimumTradesForRanking] = useState("30");
   useEffect(() => {
     try {
-      window.localStorage.setItem("nifty-agent-theme", theme);
+      window.localStorage.setItem("nifty-v2-theme", theme);
     } catch {
       // Keep the theme toggle usable when browser storage is unavailable.
     }
@@ -320,100 +323,30 @@ function App() {
   const riskCapHit = data !== null && data.params.effectiveRiskInr < data.params.requestedRiskInr;
 
   return (
-    <main className={`app-shell theme-${theme}`} data-page={activePage}>
-      <header className="topbar">
-        <button className="brand brand-button" type="button" onClick={() => navigate("overview")} aria-label="Nifty Trading Agent home">
-          <span className="brand-mark"><span></span><span></span><span></span></span>
-          <span><strong>NIFTY</strong><small>INVESTOR INTELLIGENCE</small></span>
-        </button>
-        <div className="topbar-right">
-          <span className="live-dot"></span>
-          <span>RESEARCH MODE</span>
-          <span className="topbar-divider"></span>
-          <span className="topbar-muted">NSE · Investor-first</span>
-          <button
-            className="theme-toggle"
-            type="button"
-            onClick={() => setTheme((current) => current === "light" ? "dark" : "light")}
-            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-            aria-pressed={theme === "dark"}
-            title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-          >
-            <span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span>
-            <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>
-          </button>
-          <button
-            className="mobile-menu-toggle"
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation menu"
-            aria-expanded={mobileMenuOpen}
-            aria-controls="nifty-mobile-navigation"
-            title="Open menu"
-          >
-            <span aria-hidden="true">☰</span>
-          </button>
-        </div>
+    <main className={`app-shell v2-shell theme-${theme}`} data-page={activePage}>
+      <aside className="v2-sidebar" aria-label="Main workspace navigation" data-open={mobileMenuOpen} data-compact={sidebarCompact}>
+        <button className="v2-brand" onClick={() => navigate("overview")}><span className="v2-logo">N</span><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
+        <button className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
+        {[
+          { name: "WORKSPACE", pages: ["overview", "scanner", "research", "institutional"] },
+          { name: "MARKET TOOLS", pages: ["charts", "options"] },
+          { name: "RESEARCH LAB", pages: ["strategy", "backtest"] }
+        ].map(group => <div className="v2-nav-group" key={group.name}>
+          <span className="v2-nav-label">{group.name}</span>
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+        </div>)}
+        <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
+      </aside>
+      {mobileMenuOpen && <button className="v2-scrim" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
+      <div className="v2-main" data-compact={sidebarCompact}>
+      <header className="v2-header">
+        <button className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
+        <div className="v2-breadcrumb"><small>Workspace</small><strong>{PAGE_OPTIONS.find(page => page.id === activePage)?.label}</strong></div>
+        <form className="v2-search" onSubmit={event => { event.preventDefault(); if (stockLookup.trim()) { openResearchSymbol(stockLookup.split(" · ")[0]); setStockLookup(""); } }}>
+          <span aria-hidden="true">⌕</span><input aria-label="Search NSE stock symbol" placeholder="Search NSE stocks" list="v2-stock-symbols" value={stockLookup} onChange={event => setStockLookup(event.target.value)} /><datalist id="v2-stock-symbols">{UNIVERSE.map(stock => <option key={stock.symbol} value={stock.symbol.replace(".NS","") + " · " + stock.name}/>)}</datalist><button type="submit" disabled={!stockLookup.trim()}>Go</button>
+        </form>
+        <button className="v2-theme" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? "☀" : "☾"}</button>
       </header>
-      <nav className="terminal-nav" aria-label="Main navigation">
-        {PAGE_OPTIONS.map((page) => <button key={page.id} type="button"
-          className={(activePage === page.id ? "active " : "") + (page.id === "research" || page.id === "institutional" ? "terminal-nav-investor" : "")}
-          aria-current={activePage === page.id ? "page" : undefined}
-          onClick={() => navigate(page.id)}>{page.label}</button>)}
-      </nav>
-
-      {mobileMenuOpen && <div className="mobile-nav-overlay" onClick={() => setMobileMenuOpen(false)}>
-        <aside
-          id="nifty-mobile-navigation"
-          className="mobile-nav-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Nifty navigation"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="drawer-head">
-            <div className="drawer-brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div className="drawer-brand-copy"><strong>NIFTY</strong><small>INVESTOR INTELLIGENCE</small></div>
-            <button className="drawer-close" type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation">×</button>
-          </div>
-          <div className="drawer-market-pill"><span></span> INDIA EQUITY RESEARCH <b>DAILY</b></div>
-
-          <div className="drawer-section-label">WORKSPACE</div>
-          {PAGE_OPTIONS.filter((page) => page.id === "overview").map((page) => <button
-            key={page.id}
-            type="button"
-            className={"drawer-nav-item " + (activePage === page.id ? "active" : "")}
-            aria-current={activePage === page.id ? "page" : undefined}
-            onClick={() => { navigate(page.id); setMobileMenuOpen(false); }}
-          ><span className="drawer-nav-icon" aria-hidden="true">▦</span><span>{page.label}</span><span className="drawer-nav-chevron">›</span></button>)}
-
-          <div className="drawer-section-label">RESEARCH</div>
-          {PAGE_OPTIONS.filter((page) => page.id === "research" || page.id === "institutional").map((page) => <button
-            key={page.id}
-            type="button"
-            className={"drawer-nav-item " + (activePage === page.id ? "active" : "")}
-            aria-current={activePage === page.id ? "page" : undefined}
-            onClick={() => { navigate(page.id); setMobileMenuOpen(false); }}
-          ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "research" ? "⌕" : "▤"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
-
-          <div className="drawer-section-label">TOOLS</div>
-          {PAGE_OPTIONS.filter((page) => ["charts", "options", "scanner", "strategy", "backtest"].includes(page.id)).map((page) => <button
-            key={page.id}
-            type="button"
-            className={"drawer-nav-item " + (activePage === page.id ? "active" : "")}
-            aria-current={activePage === page.id ? "page" : undefined}
-            onClick={() => { navigate(page.id); setMobileMenuOpen(false); }}
-          ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "charts" ? "↗" : page.id === "options" ? "◇" : page.id === "scanner" ? "⌁" : page.id === "strategy" ? "⚙" : "▥"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
-
-          <div className="drawer-evidence-card">
-            <span className="drawer-shield" aria-hidden="true">✓</span>
-            <div><strong>Evidence first</strong><small>Source-backed research · no orders placed</small></div>
-            <span className="drawer-evidence-dot"></span>
-          </div>
-          <p className="drawer-footnote">Verify prices, filings and final terms against official sources before acting.</p>
-        </aside>
-      </div>}
-
       {(activePage === "research" || activePage === "institutional") && <LongTermInvestorDesk
         key={activePage + ":" + researchSymbol}
         initialTab={activePage === "institutional" ? "institutional" : "research"}
@@ -424,7 +357,7 @@ function App() {
       {activePage === "overview" && <div className="page-view page-overview">
       <section className="dashboard-intro">
         <div><div className="section-kicker">NSE / RESEARCH WORKSPACE</div>
-          <h1>Market overview</h1>
+          <h1>Market command centre</h1>
           <p>Daily market context, equity research and screening in one workspace.</p>
         </div>
         <button className="scan-button" onClick={() => void scan(true)} disabled={loading}>
@@ -460,6 +393,17 @@ function App() {
           <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data errors` : "Awaiting scan"}</div>
         </div>
       </section>
+      <div className="v2-dashboard-grid">
+        <div className="v2-chart-panel"><MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol}/></div>
+        <section className="v2-intelligence" aria-label="Research scan status">
+          <div className="section-kicker">RESEARCH ENGINE</div><h2>Agent intelligence</h2>
+          <div className="v2-agent-state"><i/><strong>{loading ? "Scanning market" : error ? "Data provider unavailable" : data ? "Scan received" : "Awaiting scan"}</strong></div>
+          <p>Rule-based research status and coverage. No automated orders.</p>
+          {([{label:"Triggered setups",value:triggeredCount},{label:"Watch candidates",value:watchCount},{label:"Provider errors",value:errorCount}]).map(item => <div className="v2-count" key={item.label}><span>{item.label}</span><strong>{data ? item.value : "—"}</strong></div>)}
+          <button className="v2-outline" onClick={() => navigate("scanner")}>Open market scanner ↗</button>
+          <button className="v2-outline" onClick={() => navigate("strategy")}>Open strategy lab ↗</button>
+        </section>
+      </div>
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
         <div className="workspace-grid">
@@ -919,8 +863,9 @@ function App() {
       <footer className="footer">
         <div className="footer-brand"><span className="brand-mark"><span></span><span></span><span></span></span><strong>NIFTY TRADING AGENT</strong></div>
         <p>For research and educational screening only. Prices may be delayed, incomplete or wrong. Signals are not personalized financial advice or guaranteed outcomes. Confirm data, liquidity, slippage, corporate actions and your own risk limits before trading. No broker connection or automatic order execution is implemented.</p>
-        <span className="footer-version">V1.0 · RULE-BASED</span>
+        <span className="footer-version">V2 · RESEARCH EDITION</span>
       </footer>
+      </div>
     </main>
   );
 }
