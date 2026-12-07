@@ -328,7 +328,7 @@ function App() {
         </button>
         <div className="topbar-right">
           <span className="live-dot"></span>
-          <span>LONG-TERM RESEARCH</span>
+          <span>RESEARCH MODE</span>
           <span className="topbar-divider"></span>
           <span className="topbar-muted">NSE · Investor-first</span>
           <button
@@ -422,53 +422,27 @@ function App() {
 
       <div className="quant-lab-content page-content-shell">
       {activePage === "overview" && <div className="page-view page-overview">
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-line"></span> MARKET INTELLIGENCE / 01</div>
-          <h1>Own the business.<br /><em>Not the noise.</em></h1>
-          <p>Research NSE stocks for long-term ownership using financial metrics, valuation, historical performance, analyst ratings and disclosed institutional activity. Existing trading tools remain available further below.</p>
-          <div className="hero-note"><span className="note-icon">↗</span><span>Research outputs need source checks; no orders are placed.</span></div>
+      <section className="dashboard-intro">
+        <div><div className="section-kicker">NSE / RESEARCH WORKSPACE</div>
+          <h1>Market overview</h1>
+          <p>Daily market context, equity research and screening in one workspace.</p>
         </div>
-        <div className="hero-stamp" aria-hidden="true">
-          <div className="stamp-ring"><span>RULES</span><b>01</b><span>OVER HUNCHES</span></div>
-          <svg viewBox="0 0 180 58" role="presentation">
-            <path d="M3 45 L27 38 L44 42 L61 20 L77 31 L99 9 L119 24 L139 14 L158 18 L177 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M3 45 L27 38 L44 42 L61 20 L77 31 L99 9 L119 24 L139 14 L158 18 L177 4 L177 58 L3 58 Z" fill="currentColor" opacity=".08"/>
-          </svg>
-        </div>
+        <button className="scan-button" onClick={() => void scan(true)} disabled={loading}>
+          {loading ? "Refreshing…" : "↻ Refresh market"}
+        </button>
       </section>
-
-      <section className="quick-start" aria-labelledby="quick-start-title">
-        <div className="quick-start-heading">
-          <div>
-            <div className="section-kicker">LONG-TERM INVESTING / QUICK GUIDE</div>
-            <h2 id="quick-start-title">Research before you invest</h2>
-            <p>Start with the stock’s business and valuation, then cross-check disclosures and ownership changes. Trading tools are available below if needed.</p>
-          </div>
-          <span className="quick-start-badge"><span></span> Research mode · no orders placed</span>
-        </div>
-        <div className="quick-start-steps">
-          <article className="quick-start-step">
-            <span className="step-index">01</span>
-            <div><strong>Understand the business</strong><p>Open Stock Research. Review valuation, profitability, revenue and earnings growth, long-range returns and the evidence behind the Buy / Hold / Sell screen.</p></div>
-          </article>
-          <article className="quick-start-step">
-            <span className="step-index">02</span>
-            <div><strong>Cross-check disclosed activity</strong><p>Use Institutional Activity for NSE bulk/block deals, FII/FPI and DII market-wide flows, and quarterly ownership disclosures. One large deal alone does not prove a fresh long-term holding.</p></div>
-          </article>
-          <article className="quick-start-step">
-            <span className="step-index">03</span>
-            <div><strong>Verify before deciding</strong><p>Open the linked source filings, compare brokers’ dated views, and assess valuation against sector peers. Existing charts, watchlists, backtests and options research remain secondary tools.</p></div>
-          </article>
-        </div>
-        <div className="quick-start-note"><span>Good to know</span> The screen is a starting point, not personalised financial advice. No source value means “not available,” not zero; no signal or institution’s activity is a guarantee of future returns.</div>
-      </section>
+      <div className="dashboard-status" role="status">
+        <span>{loading ? "Fetching market data…" : error ? "Market data unavailable" : data ? "Last scan: " + new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Awaiting market data"}</span>
+        <span>Research only · no orders placed</span>
+      </div>
+      {error && <div className="error-banner"><strong>Scanner unavailable</strong><span>{error}</span></div>}
+      {data?.warnings.map(warning => <div className="inline-warning" key={warning}>{warning}</div>)}
 
       <section className="market-strip" aria-label="Market overview">
         <div className="market-card">
           <div className="metric-label">NIFTY 50 <span className="tiny-tag">INDEX</span></div>
           <div className="metric-value">{data?.market.lastPrice === null || data?.market.lastPrice === undefined ? "—" : fixed(data.market.lastPrice)}</div>
-          <div className={`metric-change ${(data?.market.changePct ?? 0) >= 0 ? "positive" : "negative"}`}>{pct(data?.market.changePct ?? null)} <span>last daily candle</span></div>
+          <div className={`metric-change ${data?.market.changePct == null ? "" : data.market.changePct >= 0 ? "positive" : "negative"}`}>{pct(data?.market.changePct ?? null)} <span>last daily candle</span></div>
         </div>
         <div className="market-card">
           <div className="metric-label">MARKET REGIME</div>
@@ -482,10 +456,27 @@ function App() {
         </div>
         <div className="market-card market-card-last">
           <div className="metric-label">LONG SETUPS TRIGGERED</div>
-          <div className="metric-value">{data ? String(triggeredCount).padStart(2, "0") : "—"}<span className="metric-suffix"> / 25</span></div>
-          <div className="metric-foot">{watchCount} to watch · {errorCount} data errors</div>
+          <div className="metric-value">{data ? String(triggeredCount).padStart(2, "0") : "—"}<span className="metric-suffix"> / {data?.results.length ?? "—"}</span></div>
+          <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data errors` : "Awaiting scan"}</div>
         </div>
       </section>
+      <section className="dashboard-workspaces" aria-label="Research tools">
+        <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
+        <div className="workspace-grid">
+          {[
+            { id: "research", icon: "01", title: "Stock research", desc: "Fundamentals, valuation and company disclosures." },
+            { id: "institutional", icon: "02", title: "Institutional activity", desc: "Disclosed deals and market-wide flows." },
+            { id: "scanner", icon: "03", title: "Market scanner", desc: "Daily setups, watchlist and data-quality checks." },
+            { id: "charts", icon: "04", title: "Charts", desc: "Price history and technical indicators." },
+            { id: "strategy", icon: "05", title: "Strategy lab", desc: "Research candidates and validation gates." },
+            { id: "backtest", icon: "06", title: "Backtest", desc: "Historical performance and limitations." },
+            { id: "options", icon: "07", title: "Options", desc: "Provider-backed contracts and option chains." }
+          ].map(tool => <button key={tool.id} className="workspace-tile" onClick={() => navigate(tool.id as Page)}>
+            <span className="workspace-index">{tool.icon}</span><span><strong>{tool.title}</strong><small>{tool.desc}</small></span><span aria-hidden="true">↗</span>
+          </button>)}
+        </div>
+      </section>
+
 
       </div>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}

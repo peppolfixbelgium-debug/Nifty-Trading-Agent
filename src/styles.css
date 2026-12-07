@@ -2711,3 +2711,34 @@ body {
   .app-shell .market-card,.app-shell .market-card+.market-card{min-height:0;padding:12px}.app-shell .market-card .metric-value{font-size:20px}
   .app-shell .footer{grid-template-columns:1fr;gap:12px}.app-shell .footer-version{grid-column:auto}
 }
+
+/* Workspace layout: neutral, responsive terminal with consistent spacing. */
+.app-shell[data-page] .terminal-nav{top:0!important;justify-content:center;gap:4px;padding:8px 20px}
+.app-shell[data-page] .terminal-nav:before,.app-shell[data-page] .terminal-nav button.active:before{display:none}
+.app-shell[data-page] .terminal-nav button{width:auto;flex:0 0 auto;min-height:44px;font-size:13px;border-radius:8px}
+.app-shell[data-page] .topbar{border-left:0}
+.app-shell[data-page] .page-content-shell{max-width:1440px;margin:0 auto!important;padding:24px clamp(16px,3vw,44px);border:0}
+.app-shell[data-page] .page-view{min-width:0}
+.app-shell[data-page] .dashboard-intro{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
+.dashboard-intro h1{font:750 clamp(28px,4vw,42px)/1.12 var(--display);letter-spacing:-.045em;margin:8px 0;color:var(--text)}
+.dashboard-intro p,.dashboard-section-heading p{margin:0;font-size:14px;color:var(--muted);line-height:1.6}
+.dashboard-status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-bottom:14px}
+.app-shell[data-page] .market-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:transparent;border:0;padding:0;margin:0 0 28px}
+.app-shell[data-page] .market-card{min-width:0;min-height:125px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.app-shell[data-page] .metric-label{font-size:11px;line-height:1.5;flex-wrap:wrap}
+.app-shell[data-page] .metric-value{font-size:clamp(22px,2.5vw,32px);font-variant-numeric:tabular-nums}
+.app-shell[data-page] .metric-foot,.app-shell[data-page] .metric-change{font-size:12px;line-height:1.5}
+.dashboard-section-heading{margin:0 0 16px}
+.dashboard-section-heading h2{font:700 22px var(--display);margin:0 0 5px;color:var(--text)}
+.workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.workspace-tile{display:flex;align-items:center;gap:14px;text-align:left;min-height:104px;padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text)}
+.workspace-tile:hover{border-color:var(--page-accent)}
+.workspace-tile>span:nth-child(2){flex:1;min-width:0}
+.workspace-tile strong,.workspace-tile small{display:block;line-height:1.5}
+.workspace-tile strong{font-size:15px;margin-bottom:4px}
+.workspace-tile small{font-size:13px;color:var(--muted)}
+.workspace-index{font:12px var(--mono);color:var(--page-strong);background:var(--page-soft);padding:11px;border-radius:8px}
+.workspace-tile:focus-visible,.scan-button:focus-visible{outline:3px solid var(--page-accent);outline-offset:3px}
+@media(max-width:1100px){.app-shell[data-page] .terminal-nav{justify-content:flex-start}.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.app-shell[data-page] .market-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.app-shell[data-page] .terminal-nav{display:none!important}.app-shell[data-page] .page-content-shell{padding:18px 12px}.app-shell[data-page] .dashboard-intro{align-items:flex-start;flex-direction:column;gap:12px}.workspace-grid{grid-template-columns:1fr}.app-shell[data-page] .market-card{padding:12px;min-height:105px}.dashboard-status{font-size:11px}.workspace-tile{min-height:84px}}
