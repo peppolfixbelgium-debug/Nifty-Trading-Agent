@@ -17,9 +17,9 @@ import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
 import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
-type Page = "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+type Page = "heatmap" | "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Command centre" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "research", label: "Stock research" },
+  { id: "overview", label: "Command centre" }, { id: "heatmap", label: "Market heatmaps" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
@@ -376,11 +376,11 @@ function App() {
         <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
           { name: "WORKSPACE", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
-          { name: "MARKET TOOLS", pages: ["directory", "ipo", "charts", "options"] },
+          { name: "MARKET TOOLS", pages: ["heatmap", "directory", "ipo", "charts", "options"] },
           { name: "RESEARCH LAB", pages: ["strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
           <span className="v2-nav-label">{group.name}</span>
-          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",heatmap:"▧",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
         </div>)}
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
@@ -453,7 +453,7 @@ function App() {
           <button className="v2-outline" onClick={() => navigate("strategy")}>Open strategy lab ↗</button>
         </section>
       </div>
-      <IndexHeatmap onChart={openChart}/>
+      <section className="v2-breadth"><div className="v2-breadth-header"><div><div className="section-kicker">MARKET EXPLORER</div><h2>Explore the entire market</h2><p>Browse broad-market, index and sector heatmaps in a dedicated workspace.</p></div><button className="v2-outline" onClick={()=>navigate("heatmap")}>Open market heatmaps ↗</button></div></section>
       <MarketBreadth data={data} loading={loading} error={!!error} onChart={openChart}/>
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
@@ -475,6 +475,7 @@ function App() {
 
       </div>}
       {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol}/>}
+      {activePage === "heatmap" && <IndexHeatmap onChart={openChart}/>}
       {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage}/>}
       {activePage === "activity" && <ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}

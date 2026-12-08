@@ -11,3 +11,8 @@ export function parseIndexHeatmap(payload:unknown,scope:string):HeatmapRow[]{
  return [{symbol:r.symbol,name:typeof r.meta?.companyName==="string"?r.meta.companyName:r.symbol,change:num(r.pChange),volume:num(r.totalTradedVolume)}];
  });
 }
+
+export function joinListingCoverage(listings:readonly {symbol:string;name:string}[],quotes:readonly HeatmapRow[]):HeatmapRow[]{
+ const lookup=new Map(quotes.map(r=>[r.symbol,r]));
+ return listings.map(r=>({...r,change:lookup.get(r.symbol)?.change??null,volume:lookup.get(r.symbol)?.volume??null}));
+}

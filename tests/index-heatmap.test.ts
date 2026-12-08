@@ -7,3 +7,7 @@ test("index constituent normalization excludes aggregate and duplicates, preserv
  assert.equal(new Set(HEATMAP_SCOPES).size,17);
  assert.throws(()=>parseIndexHeatmap({},"NIFTY 50"));
 });
+import {joinListingCoverage} from "../src/lib/index-heatmap.js";
+test("all-listing coverage retains instruments without a quote and preserves zero",()=>{
+ assert.deepEqual(joinListingCoverage([{symbol:"A",name:"A"},{symbol:"B",name:"B"}],[{symbol:"A",name:"A",change:0,volume:2}]).map(r=>r.change),[0,null]);
+});
