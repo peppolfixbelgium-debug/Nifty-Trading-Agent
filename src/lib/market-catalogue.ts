@@ -48,3 +48,11 @@ export function parseGmpSample(payload:unknown):{rows:PublicIpo[];tracked:number
   return parsed?[{...parsed,board:str(r.type),status:str(r.status),subscription:finite(r.subscription),priceBand:finite(r.price_band)===null?null:"Reported reference ₹"+r.price_band}]:[];
  })};
 }
+
+export function filterIpos<T extends Ipo>(rows:readonly T[],query:string,status:string,board:string):T[]{
+ const needle=query.trim().toLowerCase();
+ return rows.filter(r=>{
+  const item=r as T & Partial<PublicIpo>;
+  return (!needle||r.name.toLowerCase().includes(needle))&&(status==="all"||item.status?.toLowerCase()===status)&&(board==="all"||item.board?.toLowerCase()===board);
+ });
+}

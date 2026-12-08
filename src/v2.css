@@ -267,3 +267,14 @@
 .v2-catalogue-grid button,.v2-catalogue-pages button{min-height:44px;background:var(--v2-bg);color:var(--v2-accent);border:1px solid var(--v2-border);border-radius:8px;padding:8px 12px}
 .v2-catalogue-pages{display:flex;align-items:center;justify-content:space-between;gap:8px}.v2-catalogue-grid dl{display:grid;gap:8px;margin:0}.v2-catalogue-grid dt{color:var(--v2-muted);font-size:12px}.v2-catalogue-grid dd{margin:4px 0;color:var(--v2-text);font-weight:600}
 .v2-catalogue a{color:var(--v2-accent);text-decoration:underline}.v2-catalogue section[aria-label="Unofficial GMP sample"]{display:grid;gap:12px}.v2-catalogue>h2,.v2-catalogue section>h2{font-size:20px;color:var(--v2-text);margin:0}
+.v2-ipo-controls{display:grid;gap:12px;padding:16px;background:var(--v2-panel);border:1px solid var(--v2-border);border-radius:12px}
+.v2-ipo-controls label,.v2-filter-label{display:block;color:var(--v2-muted);font-size:13px;font-weight:600;margin-bottom:6px}
+.app-shell.v2-shell[data-page] .v2-ipo-controls input{display:block;width:100%;margin-top:8px;min-height:44px;background:var(--v2-bg)!important;color:var(--v2-text)!important;border:1px solid var(--v2-border)!important;border-radius:8px;padding:10px}
+.v2-ipo-controls [role=group]{display:flex;flex-wrap:wrap;gap:6px}
+.v2-ipo-controls button{min-height:44px;padding:8px 12px;border:1px solid var(--v2-border);border-radius:8px;background:var(--v2-bg);color:var(--v2-text)}
+.v2-ipo-controls button[aria-pressed=true]{background:var(--v2-active);color:var(--v2-accent);border-color:var(--v2-accent)}
+.v2-catalogue-grid article{grid-auto-rows:auto;align-content:stretch;grid-template-rows:minmax(44px,auto) auto auto}
+.v2-catalogue-grid article .v2-note-tag{justify-self:start;align-self:start}
+.v2-catalogue-grid article button{align-self:end}
+.v2-catalogue-grid dl{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+@media(min-width:1000px){.v2-ipo-controls{grid-template-columns:1fr 1.4fr 1fr;align-items:end}}

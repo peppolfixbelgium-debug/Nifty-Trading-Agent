@@ -109,6 +109,17 @@ try {
    await page.screenshot({path:`ui-evidence/${width}-${theme}-notebook-populated.png`,fullPage:true});
    await page.getByRole("button",{name:"Remove",exact:true}).click();
    await page.getByText("Start your research collection").waitFor();
+   await page.route("**/api/ipos",route=>route.fulfill({json:{source:"Synthetic IPO fixture",fetchedAt:"2026-12-08T10:00:00Z",rows:[{name:"Fixture Mainboard",exchange:"NSE",opens:"2026-12-07",closes:"2026-12-09",board:"mainboard",status:"Open",subscription:2,priceBand:"100–110",gmp:null},{name:"Fixture SME",exchange:"NSE",opens:"2026-12-10",closes:"2026-12-12",board:"sme",status:"Upcoming",subscription:null,priceBand:"50",gmp:null}]}}));
+   await page.goto("http://127.0.0.1:4173/?view=ipo");
+   await page.getByText("2 matching issues · 2 in calendar").waitFor();
+   await page.getByRole("group",{name:"IPO board"}).getByRole("button",{name:"SME",exact:true}).click();
+   await page.getByText("1 matching issues · 2 in calendar").waitFor();
+   await page.getByLabel("Find an IPO").fill("no match");
+   await page.getByText("No IPO records match these filters.").waitFor();
+   await page.getByLabel("Find an IPO").fill("");
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-ipo-populated.png`,fullPage:true});
+   const ipoSize=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+   if(ipoSize.document>ipoSize.viewport+1)failures.push({width,theme,view:"ipo",...ipoSize});
    await page.close();
   }
  }

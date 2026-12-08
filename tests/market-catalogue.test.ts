@@ -19,3 +19,11 @@ test("public index filters non-IPOs and stale issues; sample preserves null and 
  const sample=parseGmpSample({sample:true,updated_at:"2026-12-08T10:00:00Z",n_ipos_tracked:26,ipos:[{name:"Fixture",open_date:"2026-12-07",close_date:"2026-12-09",gmp_median:0}]});
  assert.equal(sample.rows[0].gmp,0);assert.equal(sample.tracked,26);assert.equal(sample.rows[0].subscription,null);
 });
+import {filterIpos} from "../src/lib/market-catalogue.js";
+test("IPO filters combine company, board and status without mutating",()=>{
+ const base={name:"Fixture",offer_type:"ipo",open:"2026-12-07",close:"2026-12-09",board:"sme"};
+ const rows=parsePublicIpoIndex({issues:[base,{...base,name:"Other",board:"mainboard"}]},"2026-12-08");
+ assert.equal(filterIpos(rows,"fixture","open","sme").length,1);
+ assert.equal(filterIpos(rows,"fixture","listed","sme").length,0);
+ assert.equal(rows.length,2);
+});
