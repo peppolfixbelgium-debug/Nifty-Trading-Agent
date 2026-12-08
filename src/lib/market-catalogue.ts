@@ -35,6 +35,8 @@ export function parsePublicIpoIndex(payload:unknown,today:string):PublicIpo[]{
   if(!r||r.offer_type!=="ipo"||typeof r.close!=="string"||r.close<cutoff.toISOString().slice(0,10))return [];
   const parsed=parseIpos([{name:r.name,exchange:"Indian exchanges",opens:r.open,closes:r.close,priceLow:null,priceHigh:null}])[0];
   if(!parsed)return [];
+  // Contradictory historical listing dates indicate an unreliable issue record.
+  if(typeof r.listing==="string"&&r.listing<parsed.closes)return [];
   return [{...parsed,slug:typeof r.slug==="string"?r.slug:undefined,listingDate:typeof r.listing==="string"?r.listing:undefined,board:str(r.board),status:parsed.opens>today?"Upcoming":parsed.closes>=today?"Open":r.listing&&r.listing<=today?"Listed":"Closed",subscription:finite(r.sub),priceBand:str(r.band)||null}];
  }).sort((a,b)=>a.opens.localeCompare(b.opens));
 }

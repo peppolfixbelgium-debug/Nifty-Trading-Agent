@@ -27,3 +27,8 @@ test("IPO filters combine company, board and status without mutating",()=>{
  assert.equal(filterIpos(rows,"fixture","listed","sme").length,0);
  assert.equal(rows.length,2);
 });
+test("reject contradictory historical listing date on a purported current IPO",()=>{
+ const base={name:"Atul fixture",offer_type:"ipo",open:"2026-12-07",close:"2026-12-09",listing:"1998-05-06",board:"mainboard"};
+ assert.equal(parsePublicIpoIndex({issues:[base]},"2026-12-08").length,0);
+ assert.equal(parsePublicIpoIndex({issues:[{...base,listing:"2026-12-12"}]},"2026-12-08").length,1);
+});
