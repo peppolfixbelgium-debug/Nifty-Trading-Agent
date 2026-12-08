@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveStockSearch } from "./lib/stock-search";
 import { UNIVERSE } from "./lib/universe";
+import MarketCatalogue from "./components/MarketCatalogue";
 import MarketBreadth from "./components/MarketBreadth";
 import ResearchNotebook from "./components/ResearchNotebook";
 import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, type ResearchNote } from "./lib/research-notebook";
@@ -15,9 +16,9 @@ import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
 import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
-type Page = "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+type Page = "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Command centre" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "research", label: "Stock research" },
+  { id: "overview", label: "Command centre" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
@@ -374,11 +375,11 @@ function App() {
         <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
           { name: "WORKSPACE", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
-          { name: "MARKET TOOLS", pages: ["charts", "options"] },
+          { name: "MARKET TOOLS", pages: ["directory", "ipo", "charts", "options"] },
           { name: "RESEARCH LAB", pages: ["strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
           <span className="v2-nav-label">{group.name}</span>
-          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",activity:"◷",notebook:"▤",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
         </div>)}
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
@@ -471,6 +472,7 @@ function App() {
 
 
       </div>}
+      {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol}/>}
       {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage}/>}
       {activePage === "activity" && <ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}
