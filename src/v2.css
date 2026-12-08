@@ -152,3 +152,26 @@
 .app-shell.v2-shell[data-page] .premium-select-trigger{min-width:0;max-width:100%;text-align:left}
 .app-shell.v2-shell[data-page] .premium-select-value,.app-shell.v2-shell[data-page] .premium-select-option-copy{min-width:0;overflow-wrap:anywhere}
 .app-shell.v2-shell[data-page] .premium-select-option{min-height:44px}
+
+/* V2 surface contract: use paired semantic colors, not inherited legacy theme colors. */
+.v2-shell{--v2-positive:#86efac;--v2-negative:#fda4af;--v2-warning:#fcd34d;--v2-on-accent:#0b1019;--v2-positive-bg:#193329;--v2-negative-bg:#39212a;--v2-warning-bg:#332b1b}
+.v2-shell.theme-light{--v2-positive:#166534;--v2-negative:#9f1239;--v2-warning:#854d0e;--v2-on-accent:#ffffff;--v2-positive-bg:#e7f5ed;--v2-negative-bg:#fff0ed;--v2-warning-bg:#fef3c7}
+.app-shell.v2-shell[data-page] :is(.backtest-section,.opportunity-section,.terminal-chart-section,.options-desk-section,.premium-chart-section){min-width:0;padding:clamp(16px,2vw,24px)!important;margin:0 0 16px!important;background:var(--v2-panel)!important;color:var(--v2-text)!important;border:1px solid var(--v2-border)!important;border-radius:14px;box-shadow:none!important}
+.app-shell.v2-shell[data-page] :is(.backtest-metric,.backtest-chart-block,.recommendation-card,.opportunity-mobile-card,.watchlist-mobile-card,.lt-metric-card,.lt-factor,.lt-flow-card){min-width:0;padding:16px!important;border:1px solid var(--v2-border)!important;border-radius:10px;background:var(--v2-panel)!important;color:var(--v2-text)!important;box-shadow:none!important}
+.app-shell.v2-shell[data-page] :is(.backtest-metric strong,.metric-value,.lt-metric-value,.options-kpi-grid strong){font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.app-shell.v2-shell[data-page] :is(.positive,.lt-positive,.target-cell,.chain-call-ltp){color:var(--v2-positive)!important}
+.app-shell.v2-shell[data-page] :is(.negative,.lt-negative,.risk-cell,.chain-put-ltp){color:var(--v2-negative)!important}
+.app-shell.v2-shell[data-page] :is(.lt-neutral,.vix-elevated){color:var(--v2-warning)!important}
+.app-shell.v2-shell[data-page] :is(.scan-button,.backtest-run-button,.lt-primary-btn,.v2-logo){background:var(--v2-accent)!important;color:var(--v2-on-accent)!important;border-color:var(--v2-accent)!important}
+.app-shell.v2-shell[data-page] :is(.scan-button,.backtest-run-button,.lt-primary-btn) :is(span,strong,small){color:inherit!important}
+.app-shell.v2-shell[data-page] :is(.action-triggered,.lt-metric-status-positive){background:var(--v2-positive-bg)!important;color:var(--v2-positive)!important}
+.app-shell.v2-shell[data-page] :is(.action-avoid,.action-error,.lt-metric-status-negative){background:var(--v2-negative-bg)!important;color:var(--v2-negative)!important}
+.app-shell.v2-shell[data-page] :is(.action-watch,.lt-metric-status-neutral,.inline-warning,.provider-setup-callout,.options-history-message){background:var(--v2-warning-bg)!important;color:var(--v2-warning)!important}
+.app-shell.v2-shell[data-page] :is(.error-banner,.lt-error){background:var(--v2-negative-bg)!important;color:var(--v2-negative)!important}
+.app-shell.v2-shell[data-page] :is(.error-banner,.lt-error,.inline-warning,.provider-setup-callout,.options-history-message) :is(strong,p,small,span,li,code){color:inherit!important}
+.app-shell.v2-shell[data-page] :is(.section-kicker,.eyebrow){color:var(--v2-accent)!important}
+.app-shell.v2-shell[data-page] :is(.filter-tab.selected,.premium-select-option.is-selected,.chart-range-tabs button.active,.options-mode-tabs button.active){background:var(--v2-active)!important;color:var(--v2-text)!important;border-color:var(--v2-accent)!important}
+.app-shell.v2-shell[data-page] :is(.filter-tab.selected span,.premium-select-option.is-selected strong){color:var(--v2-text)!important}
+.app-shell.v2-shell[data-page] :is(.premium-select-option.is-selected .premium-select-radio){background:var(--v2-accent)!important;color:var(--v2-on-accent)!important}
+.app-shell.v2-shell[data-page] :is(.backtest-heading h2,.terminal-section-top h2,.results-heading h2,.lt-heading h2){font-size:clamp(22px,2.5vw,30px);line-height:1.25;color:var(--v2-text)!important}
+@media(max-width:600px){.app-shell.v2-shell[data-page] :is(.backtest-section,.opportunity-section,.terminal-chart-section,.options-desk-section,.premium-chart-section){padding:14px!important}.app-shell.v2-shell[data-page] :is(.backtest-metric,.recommendation-card,.opportunity-mobile-card,.watchlist-mobile-card,.lt-metric-card,.lt-factor,.lt-flow-card){padding:12px!important}}
