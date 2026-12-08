@@ -1,9 +1,11 @@
 import type { ApiRequest, ApiResponse } from "../src/lib/api-types.js";
+import { summarizeScheduledScan } from "../src/lib/cron-health.js";
 import { runScan } from "../src/lib/scanner.js";
 
 export const config = { maxDuration: 60 };
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed. Use GET." });
@@ -19,13 +21,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   try {
     const result = await runScan({ forceRefresh: true });
-    return res.status(200).json({
-      ok: result.results.some((item) => item.action !== "ERROR"),
-      generatedAt: result.generatedAt,
-      marketRegime: result.market.regime,
-      scanned: result.results.length,
-      warningCount: result.warnings.length
-    });
+    const summary = summarizeScheduledScan(result);
+    return res.status(summary.ok ? 200 : 502).json(summary);
   } catch {
     return res.status(502).json({ ok: false, error: "Scheduled scan failed." });
   }
