@@ -109,3 +109,17 @@
 .v2-activity-coverage{font-size:12px;color:var(--v2-muted);font-variant-numeric:tabular-nums}
 .v2-activity-note{margin:16px 0}
 @media(max-width:600px){.v2-activity-header{align-items:stretch;flex-direction:column}.v2-activity-grid{grid-template-columns:1fr}.v2-activity-event{grid-template-columns:10px minmax(0,1fr) auto;gap:8px}.v2-activity-coverage{grid-column:2}.v2-activity-status{grid-column:3;grid-row:1 / span 2}}
+
+/* Equity and institutional research use the same terminal surfaces and scale. */
+.app-shell.v2-shell[data-page] .long-term-desk .lt-heading h2{font-size:clamp(26px,3vw,38px);letter-spacing:-.045em}
+.app-shell.v2-shell[data-page] .long-term-desk .lt-heading p{font-size:14px;line-height:1.65;color:var(--v2-muted)}
+.app-shell.v2-shell[data-page] .long-term-desk :is(.lt-stock-hero,.lt-assessment-summary,.lt-entry-plan,.lt-metric-card,.lt-flow-card,.lt-table-wrap,.lt-search-form,.lt-activity-controls,.lt-deal-filter-bar,.lt-accumulation-panel){background:var(--v2-panel)!important;border-color:var(--v2-border)!important;border-radius:12px;box-shadow:none}
+.app-shell.v2-shell[data-page] .long-term-desk :is(.lt-metric-label,.lt-metric-card p,.lt-subheading>small){font-size:12px;line-height:1.5;color:var(--v2-muted)}
+.app-shell.v2-shell[data-page] .long-term-desk .lt-metric-label{flex-wrap:wrap}
+.app-shell.v2-shell[data-page] .long-term-desk .lt-metric-value{font-size:20px;font-variant-numeric:tabular-nums}
+.app-shell.v2-shell[data-page] .long-term-desk .lt-table td{font-size:12px;line-height:1.5}
+.app-shell.v2-shell[data-page] .long-term-desk .lt-table th{font-size:11px}
+.app-shell.v2-shell[data-page] .long-term-desk .lt-table-wrap:focus-visible{outline:2px solid var(--v2-accent);outline-offset:2px}
+.app-shell.v2-shell[data-page] .long-term-desk :is(.lt-primary-btn,.lt-ghost-btn,.lt-search-field input,.lt-search-field select){min-height:44px;font-size:13px;border-radius:8px}
+.app-shell.v2-shell[data-page] .long-term-desk .lt-primary-btn{background:var(--v2-accent)!important;color:var(--v2-bg)!important;border-color:var(--v2-accent)!important}
+@media(max-width:600px){.app-shell.v2-shell[data-page] .long-term-desk .lt-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app-shell.v2-shell[data-page] .long-term-desk .lt-subheading{align-items:flex-start;flex-direction:column;gap:6px}.app-shell.v2-shell[data-page] .long-term-desk .lt-subheading>small{text-align:left}}
