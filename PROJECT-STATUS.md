@@ -25,3 +25,4 @@ This project is a research and screening tool. It is not an autonomous trading s
 - Main includes PR #30 cron-health reporting. The repository config declares weekday cron at 03:00 UTC (08:30 IST); actual execution history is not available in the browser activity log.
 - The V2 activity view stores only the most recent 25 local request summaries, not portfolio balances, credentials, raw scan snapshots, or authenticated server-side cron history. Server persistence and paper simulation remain separate future work.
 - Acceptance still requires protected-preview browser/device verification and exact-provider validation. No live orders or profitability claims.
+- Research notebook: browser-local saved instruments, research notes, scanner save actions and links to existing research/chart pages; no brokerage activity or server synchronization. Browser acceptance requires add/edit/reload/remove checks in both themes and all supported viewport sizes.

@@ -11,7 +11,7 @@ try {
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.route("**/api/**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Fixture: provider unavailable"})}));
    await page.addInitScript(theme=>localStorage.setItem("nifty-v2-theme",theme),theme);
-   for (const view of ["overview","scanner","institutional","research","charts","options","strategy","backtest","activity"]) {
+   for (const view of ["overview","scanner","institutional","research","charts","options","strategy","backtest","activity","notebook"]) {
     await page.goto("http://127.0.0.1:4173/?view="+view);
     await page.locator(".v2-header").waitFor();
     await page.locator(".v2-main").waitFor();
@@ -89,6 +89,19 @@ try {
      await shortlist.screenshot({path:`ui-evidence/${width}-${theme}-strategy-${active?"active":"empty"}.png`});
      await page.unroute("**/api/opportunities?**");
    }
+   await page.goto("http://127.0.0.1:4173/?view=notebook");
+   await page.getByLabel("Add an instrument").fill("Reliance");
+   await page.getByRole("button",{name:/RELIANCE Reliance Industries/}).click();
+   await page.getByRole("button",{name:"Edit note"}).click();
+   await page.getByLabel("Research thesis").fill("Synthetic research note, no trading instruction.");
+   await page.getByRole("button",{name:"Save note"}).click();
+   await page.reload();
+   await page.getByText("Synthetic research note, no trading instruction.",{exact:true}).waitFor();
+   const notebookSize=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+   if(notebookSize.document>notebookSize.viewport+1)failures.push({width,theme,view:"notebook",...notebookSize});
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-notebook-populated.png`,fullPage:true});
+   await page.getByRole("button",{name:"Remove",exact:true}).click();
+   await page.getByText("Start your research collection").waitFor();
    await page.close();
   }
  }

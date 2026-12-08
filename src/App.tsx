@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveStockSearch } from "./lib/stock-search";
 import { UNIVERSE } from "./lib/universe";
+import ResearchNotebook from "./components/ResearchNotebook";
+import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, type ResearchNote } from "./lib/research-notebook";
 import ResearchActivity from "./components/ResearchActivity";
 import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Activity } from "./lib/research-activity";
 import PremiumSelect from "./components/PremiumSelect";
@@ -12,9 +14,9 @@ import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
 import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
-type Page = "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+type Page = "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Command centre" }, { id: "activity", label: "Agent activity" }, { id: "research", label: "Stock research" },
+  { id: "overview", label: "Command centre" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
@@ -84,6 +86,11 @@ function ActionPill({ action }: { action: ScanAction }) {
 }
 
 function App() {
+  const [notebook, setNotebook] = useState<ResearchNote[]>(() => { try { return decodeNotebook(localStorage.getItem(NOTEBOOK_KEY)); } catch { return []; } });
+  const [notebookStorage, setNotebookStorage] = useState(true);
+  useEffect(() => { try { localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(notebook)); } catch { setNotebookStorage(false); } }, [notebook]);
+  const saveNote = (symbol: string, note: string) => setNotebook(prev => saveResearchNote(prev, symbol, note));
+  const pin = (symbol: string) => setNotebook(prev => prev.some(n => n.symbol === symbol) ? prev : saveResearchNote(prev, symbol, ""));
   const [activePage, setActivePage] = useState<Page>(readPageFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [stockLookup, setStockLookup] = useState("");
@@ -365,12 +372,12 @@ function App() {
         <button className="v2-brand" onClick={() => navigate("overview")}><span className="v2-logo">N</span><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
         <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
-          { name: "WORKSPACE", pages: ["overview", "activity", "scanner", "research", "institutional"] },
+          { name: "WORKSPACE", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
           { name: "MARKET TOOLS", pages: ["charts", "options"] },
           { name: "RESEARCH LAB", pages: ["strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
           <span className="v2-nav-label">{group.name}</span>
-          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",activity:"◷",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",activity:"◷",notebook:"▤",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
         </div>)}
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
@@ -462,6 +469,7 @@ function App() {
 
 
       </div>}
+      {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage}/>}
       {activePage === "activity" && <ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}
 
@@ -731,6 +739,7 @@ function App() {
               <div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small></div>
               <ActionPill action={row.action} /><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Chart ↗</button>
             </div>
+            <button type="button" className="v2-pin" disabled={notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved to notebook":"＋ Save to notebook"}</button>
             <p className="watchlist-mobile-reason">{row.reason}</p>
             <div className="watchlist-mobile-price">
               <span><small>LAST PRICE</small><strong>{fixed(row.lastPrice)}</strong></span>
@@ -758,7 +767,7 @@ function App() {
               {loading && Array.from({ length: 7 }, (_, index) => <tr key={index} className="skeleton-row"><td colSpan={10}><span></span></td></tr>)}
               {!loading && rows.map((row) => (
                 <tr key={row.symbol}>
-                  <td><div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Open chart ↗</button></div></td>
+                  <td><div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Open chart ↗</button><button type="button" className="v2-pin" disabled={notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved":"＋ Save"}</button></div></td>
                   <td className="reason-cell"><ActionPill action={row.action} /><small title={row.reason}>{row.reason}</small></td>
                   <td className="number-cell">{fixed(row.lastPrice)}</td>
                   <td className={`number-cell ${row.changePct == null ? "" : row.changePct >= 0 ? "positive" : "negative"}`}>{pct(row.changePct)}</td>
