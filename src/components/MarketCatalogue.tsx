@@ -1,3 +1,4 @@
+import IpoFinancialArchive from "./IpoFinancialArchive";
 import IpoResearch from "./IpoResearch";
 import {useEffect,useState} from "react";
 import {filterIpos,prioritizeIpos} from "../lib/market-catalogue";
@@ -21,6 +22,7 @@ export default function MarketCatalogue({ipo,onResearch}:{ipo:boolean;onResearch
  if(ipo&&selected)return <IpoResearch key={selected.name} issue={selected} onBack={()=>setSelected(null)}/>;
  return <section className="v2-catalogue"><header className="v2-catalogue-title"><div><div className="section-kicker">MARKET INTELLIGENCE</div><h1>{ipo?"IPO intelligence":"Market directory"}</h1><p>{ipo?"Track issue windows, subscription demand and attributed grey-market observations.":"Search the NSE equity listing catalogue, independently of the 50-stock daily scanner."}</p></div><button className="scan-button" onClick={()=>setRequest(v=>v+1)} disabled={busy}>Refresh</button></header>
  {!ipo&&<label className="v2-catalogue-search">Search listed equities<input value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}} placeholder="Ticker, company or series"/></label>}
+ {ipo&&<IpoFinancialArchive/>}
  {ipo&&<p className="inline-warning">GMP is unofficial, can change rapidly, and does not guarantee a listing price. Unattributed values are omitted.</p>}
  {busy&&<p role="status">Loading source data…</p>}{error&&<div className="error-banner" role="alert">{error}</div>}
  {listings&&<><p className="v2-catalogue-meta">{listings.total} matches · {listings.universeSize} in source · {listings.source} · {listings.stale?"Cached, refresh failed":"Fetched"} {new Date(listings.asOf).toLocaleString("en-IN")}</p><div className="v2-catalogue-grid">{listings.rows.map(r=><article key={r.symbol}><div><h2>{r.symbol}</h2><p>{r.name}</p></div><span className="v2-note-tag">{r.exchange} · {r.series}</span><button onClick={()=>onResearch(r.symbol)}>Stock research ↗</button></article>)}</div>{!listings.rows.length&&<p>No matching listings.</p>}<div className="v2-catalogue-pages"><button disabled={page===1} onClick={()=>setPage(v=>v-1)}>Previous</button><span>Page {page}</span><button disabled={page*30>=listings.total} onClick={()=>setPage(v=>v+1)}>Next</button></div></>}
