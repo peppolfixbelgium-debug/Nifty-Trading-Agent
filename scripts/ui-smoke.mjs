@@ -1,3 +1,4 @@
+import {scanFixture,chartFixture} from "./ui-fixtures.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -45,7 +46,24 @@ try {
      assert.equal(await menu.count(),0);
     }
    }
-  await page.close();
+   // Populated research states are checked separately from provider failures.
+   await page.route("**/api/scan?**",route=>route.fulfill({json:scanFixture}));
+   await page.route("**/api/chart?**",route=>route.fulfill({json:chartFixture(new URL(route.request().url()))}));
+   for (const view of ["overview","scanner","charts"]) {
+     await page.goto("http://127.0.0.1:4173/?view="+view);
+     if(view==="scanner") {
+       await page.getByRole("button",{name:/watch 1/i,exact:true}).waitFor();
+       await page.getByRole("button",{name:/watch 1/i,exact:true}).click();
+       await page.getByRole("button",{name:"Clear filters"}).click();
+       await page.getByRole("textbox",{name:"Search ticker or company"}).fill("INFY");
+       assert.equal(await page.locator(".v2-scan-summary").innerText().then(s=>s.includes("1 displayed")),true);
+       await page.getByRole("button",{name:"Clear filters"}).click();
+     } else { await page.locator(".terminal-svg-chart").waitFor(); }
+     const size=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+     if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
+     await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
+   }
+   await page.close();
   }
  }
 } finally { await browser.close(); }

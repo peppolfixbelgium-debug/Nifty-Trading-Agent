@@ -175,3 +175,9 @@
 .app-shell.v2-shell[data-page] :is(.premium-select-option.is-selected .premium-select-radio){background:var(--v2-accent)!important;color:var(--v2-on-accent)!important}
 .app-shell.v2-shell[data-page] :is(.backtest-heading h2,.terminal-section-top h2,.results-heading h2,.lt-heading h2){font-size:clamp(22px,2.5vw,30px);line-height:1.25;color:var(--v2-text)!important}
 @media(max-width:600px){.app-shell.v2-shell[data-page] :is(.backtest-section,.opportunity-section,.terminal-chart-section,.options-desk-section,.premium-chart-section){padding:14px!important}.app-shell.v2-shell[data-page] :is(.backtest-metric,.recommendation-card,.opportunity-mobile-card,.watchlist-mobile-card,.lt-metric-card,.lt-factor,.lt-flow-card){padding:12px!important}}
+.app-shell.v2-shell[data-page] .watchlist-mobile-card .stock-cell{min-width:0;flex:1}
+.app-shell.v2-shell[data-page] .watchlist-mobile-card .stock-cell small{white-space:normal;overflow-wrap:anywhere}
+.app-shell.v2-shell[data-page] .watchlist-mobile-card-head .watch-chart-open{min-height:40px;flex:none}
+.app-shell.v2-shell[data-page] .watchlist-mobile-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.app-shell.v2-shell[data-page] .watchlist-mobile-metrics span{min-width:0}
+@media(max-width:360px){.app-shell.v2-shell[data-page] .watchlist-mobile-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
