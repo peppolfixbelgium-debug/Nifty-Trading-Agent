@@ -24,3 +24,27 @@ export function parseIpos(input:unknown):Ipo[]{
  const attributed=typeof r.gmpSource==="string"&&r.gmpSource.trim()&&typeof r.gmpAsOf==="string"&&Number.isFinite(Date.parse(r.gmpAsOf));
  return [{name:r.name,exchange:r.exchange,opens:r.opens,closes:r.closes,priceLow:num(r.priceLow),priceHigh:num(r.priceHigh),gmp:attributed?num(r.gmp):null,gmpSource:attributed?r.gmpSource:null,gmpAsOf:attributed?r.gmpAsOf:null}];});
 }
+
+export type PublicIpo = Ipo & {board:string;status:string;subscription:number|null;priceBand:string|null};
+const finite = (n:unknown):number|null => typeof n==="number"&&Number.isFinite(n)?n:null;
+const str = (v:unknown):string => typeof v==="string"?v:"";
+export function parsePublicIpoIndex(payload:unknown,today:string):PublicIpo[]{
+ const data=payload as {issues?:unknown};if(!Array.isArray(data?.issues))throw Error("Invalid IPO index");
+ const cutoff=new Date(today+"T00:00:00Z");cutoff.setUTCDate(cutoff.getUTCDate()-45);
+ return data.issues.flatMap(r=>{
+  if(!r||r.offer_type!=="ipo"||typeof r.close!=="string"||r.close<cutoff.toISOString().slice(0,10))return [];
+  const parsed=parseIpos([{name:r.name,exchange:"Indian exchanges",opens:r.open,closes:r.close,priceLow:null,priceHigh:null}])[0];
+  if(!parsed)return [];
+  return [{...parsed,board:str(r.board),status:parsed.opens>today?"Upcoming":parsed.closes>=today?"Open":r.listing&&r.listing<=today?"Listed":"Closed",subscription:finite(r.sub),priceBand:str(r.band)||null}];
+ }).sort((a,b)=>a.opens.localeCompare(b.opens));
+}
+export function parseGmpSample(payload:unknown):{rows:PublicIpo[];tracked:number|null;asOf:string}{
+ const data=payload as {ipos?:unknown;updated_at?:unknown;n_ipos_tracked?:unknown;sample?:unknown};
+ if(!Array.isArray(data?.ipos)||data.sample!==true||typeof data.updated_at!=="string"||!Number.isFinite(Date.parse(data.updated_at)))throw Error("Invalid GMP sample");
+ const asOf=data.updated_at;
+ return {asOf,tracked:finite(data.n_ipos_tracked),rows:data.ipos.flatMap(r=>{
+  if(!r)return [];
+  const parsed=parseIpos([{name:r.name,exchange:"Indian exchanges",opens:r.open_date,closes:r.close_date,priceLow:null,priceHigh:null,gmp:r.gmp_median,gmpSource:"GMP Today (median of reported trackers; sample)",gmpAsOf:asOf}])[0];
+  return parsed?[{...parsed,board:str(r.type),status:str(r.status),subscription:finite(r.subscription),priceBand:finite(r.price_band)===null?null:"Reported reference ₹"+r.price_band}]:[];
+ })};
+}

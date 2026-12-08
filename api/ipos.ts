@@ -1,9 +1,24 @@
 import type {ApiRequest,ApiResponse} from "../src/lib/api-types.js";
-import {parseIpos} from "../src/lib/market-catalogue.js";
+import {parseIpos,parsePublicIpoIndex,parseGmpSample} from "../src/lib/market-catalogue.js";
+let cache:{payload:unknown;at:number}|null=null;
+let pending:Promise<unknown>|null=null;
+async function json(url:string){const r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error("Provider unavailable");return r.json();}
+async function load(){
+ const override=process.env.IPO_RESEARCH_FEED_URL;
+ if(override){if(new URL(override).protocol!=="https:")throw Error("Invalid source");const payload=await json(override);if(!Array.isArray(payload))throw Error("Invalid feed");return {rows:parseIpos(payload),fetchedAt:new Date().toISOString(),source:"Configured IPO research feed"};}
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const [index,gmp]=await Promise.allSettled([
+  json("https://ipos.markets/data/issues_index.json").then(data=>parsePublicIpoIndex(data,today)),
+  json("https://gmptoday.in/api/gmp.json").then(parseGmpSample)
+ ]);
+ if(index.status==="rejected"&&gmp.status==="rejected")throw Error("Both public feeds unavailable");
+ return {rows:index.status==="fulfilled"?index.value:[],fetchedAt:new Date().toISOString(),source:"ipos.markets · curated exchange data",indexUnavailable:index.status==="rejected",gmpSample:gmp.status==="fulfilled"?gmp.value:null,gmpUnavailable:gmp.status==="rejected"};
+}
 export default async function handler(req:ApiRequest,res:ApiResponse){
  if(req.method!=="GET")return res.status(405).json({error:"Use GET"});
- const url=process.env.IPO_RESEARCH_FEED_URL;
- if(!url)return res.status(503).json({error:"IPO research feed is not configured. No IPO or GMP values are available."});
- try{if(new URL(url).protocol!=="https:")throw Error("Invalid source");const response=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error("Provider unavailable");const payload=await response.json();if(!Array.isArray(payload))throw Error("Invalid feed");return res.status(200).json({rows:parseIpos(payload),fetchedAt:new Date().toISOString(),source:"Configured IPO research feed"});}
- catch{return res.status(502).json({error:"IPO research feed unavailable. Retry later."});}
+ try{
+  if(!cache||Date.now()-cache.at>300000){if(!pending)pending=load().then(payload=>{cache={payload,at:Date.now()};return payload;}).finally(()=>{pending=null;});await pending;}
+  res.setHeader("Cache-Control","public, s-maxage=300, stale-while-revalidate=60");
+  return res.status(200).json(cache!.payload);
+ }catch{return res.status(502).json({error:"Public IPO research sources unavailable. Retry later."});}
 }

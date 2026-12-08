@@ -11,3 +11,11 @@ test("IPO GMP must have attribution and timestamp",()=>{
  assert.equal(parseIpos([{...base,gmpSource:"Fixture source",gmpAsOf:"2026-12-02T10:00:00Z"}])[0].gmp,20);
  assert.equal(parseIpos([{...base,closes:"2025-01-01"}]).length,0);
 });
+import {parsePublicIpoIndex,parseGmpSample} from "../src/lib/market-catalogue.js";
+test("public index filters non-IPOs and stale issues; sample preserves null and zero",()=>{
+ const base={name:"Fixture",offer_type:"ipo",open:"2026-12-07",close:"2026-12-09",board:"sme",sub:0,band:"100-110"};
+ const rows=parsePublicIpoIndex({issues:[base,{...base,offer_type:"fpo"},{...base,close:"2020-01-01"}]},"2026-12-08");
+ assert.equal(rows.length,1);assert.equal(rows[0].status,"Open");assert.equal(rows[0].subscription,0);
+ const sample=parseGmpSample({sample:true,updated_at:"2026-12-08T10:00:00Z",n_ipos_tracked:26,ipos:[{name:"Fixture",open_date:"2026-12-07",close_date:"2026-12-09",gmp_median:0}]});
+ assert.equal(sample.rows[0].gmp,0);assert.equal(sample.tracked,26);assert.equal(sample.rows[0].subscription,null);
+});
