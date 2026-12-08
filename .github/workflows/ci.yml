@@ -32,3 +32,18 @@ jobs:
           node -e 'const a=require("/tmp/npm-audit.json"); console.log("Full dependency audit:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name,v] of Object.entries(a.vulnerabilities ?? {})) console.log(`${v.severity}: ${name} | direct=${v.isDirect} | fix=${JSON.stringify(v.fixAvailable)}`);'
       - name: Type-check, test, and build
         run: npm run verify
+      - name: Install browser verification runner
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Verify responsive UI and capture screenshots
+        run: |
+          npm run preview -- --port 4173 > /tmp/nifty-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          node scripts/ui-smoke.mjs
+      - name: Upload UI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-ui-evidence
+          path: ui-evidence/

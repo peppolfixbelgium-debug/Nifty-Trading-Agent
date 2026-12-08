@@ -1,3 +1,4 @@
+import { selectPlacement } from "../lib/select-placement.js";
 import { useEffect, useId, useRef, useState } from "react";
 
 export type PremiumSelectOption = {
@@ -23,6 +24,7 @@ export default function PremiumSelect({
   className = ""
 }: PremiumSelectProps) {
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<ReturnType<typeof selectPlacement> | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
@@ -35,7 +37,11 @@ export default function PremiumSelect({
 
   useEffect(() => {
     if (!open) return;
-    focusOption();
+    const reposition = () => { if (triggerRef.current) setPlacement(selectPlacement(triggerRef.current.getBoundingClientRect(), {width: window.innerWidth, height: window.innerHeight})); };
+    reposition();
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    const frame = window.requestAnimationFrame(() => focusOption());
     const closeOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Node && !rootRef.current?.contains(target)) setOpen(false);
@@ -46,6 +52,9 @@ export default function PremiumSelect({
     document.addEventListener("pointerdown", closeOnOutsidePointer);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
       document.removeEventListener("pointerdown", closeOnOutsidePointer);
       document.removeEventListener("keydown", closeOnEscape);
     };
@@ -77,7 +86,7 @@ export default function PremiumSelect({
         <span className="premium-select-chevron" aria-hidden="true">⌄</span>
       </button>
       {open && (
-        <div className="premium-select-menu" id={listId} role="listbox" aria-label={ariaLabel}>
+        <div className="premium-select-menu" style={placement ? {position:"fixed",right:"auto", ...placement} : {visibility:"hidden"}} id={listId} role="listbox" aria-label={ariaLabel}>
           {options.map((option) => (
             <button
               type="button"
