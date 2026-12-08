@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveStockSearch } from "./lib/stock-search";
 import { UNIVERSE } from "./lib/universe";
+import ResearchActivity from "./components/ResearchActivity";
+import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Activity } from "./lib/research-activity";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
 import OptionsDesk from "./components/OptionsDesk";
@@ -10,9 +12,9 @@ import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
 import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
-type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+type Page = "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Command centre" }, { id: "research", label: "Stock research" },
+  { id: "overview", label: "Command centre" }, { id: "activity", label: "Agent activity" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
@@ -122,6 +124,10 @@ function App() {
   const [researchSymbol, setResearchSymbol] = useState("RELIANCE");
   const [data, setData] = useState<ScanResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const scanInFlight = useRef(false);
+  const [activity, setActivity] = useState<Activity[]>(() => { try { return decodeActivity(window.localStorage.getItem(ACTIVITY_KEY)); } catch { return []; } });
+  const [activityStorage, setActivityStorage] = useState(true);
+  useEffect(() => { try { window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(activity)); } catch { setActivityStorage(false); } }, [activity]);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [search, setSearch] = useState("");
@@ -194,6 +200,8 @@ function App() {
   }, [opportunityData, marketUniverse, strategySelection, directionSelection, scannerTimeframe, minimumTradesForRanking, backtestYears, backtestCostBps, capital, risk]);
 
   async function scan(forceRefresh = false) {
+    if (scanInFlight.current) return;
+    scanInFlight.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -209,12 +217,19 @@ function App() {
           : "The scan request failed.";
         throw new Error(message);
       }
-      setData(payload as ScanResponse);
+      const result = payload as ScanResponse;
+      if (!result || !Array.isArray(result.results) || !Array.isArray(result.warnings) || !result.params || !result.market) throw new Error("Unexpected scanner response.");
+      setData(result);
+      const event = recordActivity(result, forceRefresh ? "manual" : "navigation");
+      setActivity(previous => appendActivity(previous, event));
     } catch (caught) {
+      const event = recordActivity(null, forceRefresh ? "manual" : "navigation");
+      setActivity(previous => appendActivity(previous, event));
       setError(caught instanceof Error
         ? `${caught.message} Ensure the app is running through Vercel Dev or deployed on Vercel.`
         : "Could not connect to the scanner.");
     } finally {
+      scanInFlight.current = false;
       setLoading(false);
     }
   }
@@ -350,12 +365,12 @@ function App() {
         <button className="v2-brand" onClick={() => navigate("overview")}><span className="v2-logo">N</span><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
         <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
-          { name: "WORKSPACE", pages: ["overview", "scanner", "research", "institutional"] },
+          { name: "WORKSPACE", pages: ["overview", "activity", "scanner", "research", "institutional"] },
           { name: "MARKET TOOLS", pages: ["charts", "options"] },
           { name: "RESEARCH LAB", pages: ["strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
           <span className="v2-nav-label">{group.name}</span>
-          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",activity:"◷",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
         </div>)}
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
@@ -423,6 +438,7 @@ function App() {
           <div className="v2-agent-state"><i/><strong>{loading ? "Scanning market" : error ? "Data provider unavailable" : data ? "Scan received" : "Awaiting scan"}</strong></div>
           <p>Rule-based research status and coverage. No automated orders.</p>
           {([{label:"Triggered setups",value:triggeredCount},{label:"Watch candidates",value:watchCount},{label:"Provider errors",value:errorCount}]).map(item => <div className="v2-count" key={item.label}><span>{item.label}</span><strong>{data ? item.value : "—"}</strong></div>)}
+          <button className="v2-outline" onClick={() => navigate("activity")}>View research activity ↗</button>
           <button className="v2-outline" onClick={() => navigate("scanner")}>Open market scanner ↗</button>
           <button className="v2-outline" onClick={() => navigate("strategy")}>Open strategy lab ↗</button>
         </section>
@@ -446,6 +462,7 @@ function App() {
 
 
       </div>}
+      {activePage === "activity" && <ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}
 
       {activePage === "scanner" && <>
