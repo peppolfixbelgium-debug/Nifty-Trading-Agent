@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveStockSearch } from "./lib/stock-search";
 import { UNIVERSE } from "./lib/universe";
+import MarketBreadth from "./components/MarketBreadth";
 import ResearchNotebook from "./components/ResearchNotebook";
 import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, type ResearchNote } from "./lib/research-notebook";
 import ResearchActivity from "./components/ResearchActivity";
@@ -450,6 +451,7 @@ function App() {
           <button className="v2-outline" onClick={() => navigate("strategy")}>Open strategy lab ↗</button>
         </section>
       </div>
+      <MarketBreadth data={data} loading={loading} error={!!error} onChart={openChart}/>
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
         <div className="workspace-grid">

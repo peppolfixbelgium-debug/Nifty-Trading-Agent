@@ -59,6 +59,13 @@ try {
        assert.equal(await page.locator(".v2-scan-summary").innerText().then(s=>s.includes("1 displayed")),true);
        await page.getByRole("button",{name:"Clear filters"}).click();
      } else { await page.locator(".terminal-svg-chart").waitFor(); }
+     if(view==="overview"){
+       await page.getByText("3 of 4 with usable daily changes").waitFor();
+       await page.getByRole("button",{name:"No data",exact:true}).click();
+       assert.equal(await page.locator(".v2-heatmap button").count(),1);
+       await page.getByRole("button",{name:"All",exact:true}).click();
+       assert.equal(await page.locator(".v2-heatmap button").count(),4);
+     }
      const size=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
      if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
      await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
