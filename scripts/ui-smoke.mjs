@@ -1,4 +1,4 @@
-import {scanFixture,chartFixture} from "./ui-fixtures.mjs";
+import {scanFixture,chartFixture,strategyFixture} from "./ui-fixtures.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -62,6 +62,32 @@ try {
      const size=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
      if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
      await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
+   }
+   for (const active of [false,true]) {
+     await page.route("**/api/opportunities?**",route=>route.fulfill({json:strategyFixture(new URL(route.request().url()),active)}));
+     await page.goto("http://127.0.0.1:4173/?view=strategy");
+     await page.getByRole("button",{name:/run opportunity scan/i}).click();
+     const shortlist=page.locator(".recommended-section");
+     await shortlist.waitFor();
+     await shortlist.locator(active?".recommendation-card":".no-recommendations").waitFor();
+     const violations=await shortlist.evaluate(root=>{
+       const errors=[];
+       const rgb=s=>s.match(/[\d.]+/g)?.slice(0,4).map(Number);
+       const lum=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+       for(const el of [root,...root.querySelectorAll("*")]){
+         const css=getComputedStyle(el);
+         if(css.backgroundImage!=="none")errors.push("Unverified background image: "+el.className);
+         if(!el.getClientRects().length || ![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+         const fg=rgb(css.color);let bg;
+         for(let p=el;p;p=p.parentElement){const c=rgb(getComputedStyle(p).backgroundColor);if(c&&(c.length===3||c[3]===1)){bg=c;break;}}
+         if(fg&&bg){const a=lum(fg),b=lum(bg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);if(ratio<4.5)errors.push(el.textContent.trim().slice(0,60)+": "+ratio.toFixed(2));}
+       }
+       if(document.documentElement.scrollWidth>innerWidth+1)errors.push("Page overflow");
+       return errors;
+     });
+     if(violations.length)failures.push({width,theme,view:"strategy",active,violations});
+     await shortlist.screenshot({path:`ui-evidence/${width}-${theme}-strategy-${active?"active":"empty"}.png`});
+     await page.unroute("**/api/opportunities?**");
    }
    await page.close();
   }

@@ -181,3 +181,25 @@
 .app-shell.v2-shell[data-page] .watchlist-mobile-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
 .app-shell.v2-shell[data-page] .watchlist-mobile-metrics span{min-width:0}
 @media(max-width:360px){.app-shell.v2-shell[data-page] .watchlist-mobile-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Strategy Lab: theme-paired surfaces for populated results, including the empty shortlist. */
+.app-shell.v2-shell[data-page] .recommended-section{margin:20px 0;padding:clamp(12px,2vw,20px);background:var(--v2-bg)!important;border:1px solid var(--v2-border)!important;border-radius:12px;color:var(--v2-text)!important}
+.app-shell.v2-shell[data-page] .recommended-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.app-shell.v2-shell[data-page] .recommended-heading h3{color:var(--v2-text)!important;font-size:clamp(19px,2vw,24px);line-height:1.25}
+.app-shell.v2-shell[data-page] :is(.recommended-heading p,.no-recommendations p,.recommendation-company,.recommendation-strategy,.recommendation-disclaimer,.recommendation-test,.recommendation-levels span){color:var(--v2-muted)!important;font-size:13px;line-height:1.55}
+.app-shell.v2-shell[data-page] :is(.recommended-count,.candidate-rank){background:var(--v2-active)!important;color:var(--v2-accent)!important;border:1px solid var(--v2-border)!important;border-radius:8px}
+.app-shell.v2-shell[data-page] .no-recommendations{background:var(--v2-panel)!important;border:1px solid var(--v2-border)!important;border-radius:10px;padding:14px;color:var(--v2-text)!important}
+.app-shell.v2-shell[data-page] .no-recommendations strong{color:var(--v2-text)!important;font-size:14px}
+.app-shell.v2-shell[data-page] .no-recommendations-mark{color:var(--v2-accent)!important}
+.app-shell.v2-shell[data-page] .recommendation-levels b{color:var(--v2-text)!important}
+.app-shell.v2-shell[data-page] .direction-long{background:var(--v2-positive-bg)!important;color:var(--v2-positive)!important}
+.app-shell.v2-shell[data-page] .direction-short{background:var(--v2-warning-bg)!important;color:var(--v2-warning)!important}
+.app-shell.v2-shell[data-page] .signal-inactive{background:var(--v2-bg)!important;color:var(--v2-muted)!important;border-color:var(--v2-border)!important}
+.app-shell.v2-shell[data-page] .signal-active{background:var(--v2-positive-bg)!important;color:var(--v2-positive)!important}
+.app-shell.v2-shell[data-page] .opportunity-mobile-stock{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){.app-shell.v2-shell[data-page] .recommended-heading{grid-template-columns:minmax(0,1fr)}.app-shell.v2-shell[data-page] .recommended-count{justify-self:start}.app-shell.v2-shell[data-page] .recommended-section{padding:12px}.app-shell.v2-shell[data-page] .recommendation-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Give the scanner search its own usable track even when the heading is long. */
+.app-shell.v2-shell[data-page] .v2-watchlist .results-actions{width:min(100%,360px);flex:0 1 360px}
+.app-shell.v2-shell[data-page] .v2-watchlist .search-wrap{min-width:120px}
+@media(max-width:700px){.app-shell.v2-shell[data-page] .v2-watchlist .results-actions{width:100%;flex:0 0 auto}}
+@media(max-width:360px){.app-shell.v2-shell[data-page] .v2-watchlist .results-actions{display:grid;grid-template-columns:minmax(0,1fr)}.app-shell.v2-shell[data-page] .v2-watchlist .search-wrap{width:100%;min-width:0}}
