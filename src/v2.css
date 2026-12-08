@@ -295,3 +295,4 @@
 .ipo-gmp{align-self:end;border-top:1px solid var(--v2-border);padding-top:12px;display:grid;grid-template-columns:1fr auto;gap:5px}
 .ipo-gmp p{grid-column:1/-1;font-size:12px}
 @media(max-width:700px){.ipo-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.index-heatmap{display:grid;gap:14px}.index-heatmap label{display:grid;gap:6px;color:var(--v2-muted);font-size:13px;min-width:0}.index-heatmap select,.index-heatmap input,.index-heatmap header button{min-height:44px;background:var(--v2-bg);color:var(--v2-text);border:1px solid var(--v2-border);border-radius:8px;padding:8px 12px;max-width:100%}.index-heatmap .ipo-overview button:disabled{opacity:1;cursor:default}

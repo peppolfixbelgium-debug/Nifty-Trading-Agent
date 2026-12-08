@@ -1,3 +1,4 @@
+import IndexHeatmap from "./components/IndexHeatmap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveStockSearch } from "./lib/stock-search";
 import { UNIVERSE } from "./lib/universe";
@@ -452,6 +453,7 @@ function App() {
           <button className="v2-outline" onClick={() => navigate("strategy")}>Open strategy lab ↗</button>
         </section>
       </div>
+      <IndexHeatmap onChart={openChart}/>
       <MarketBreadth data={data} loading={loading} error={!!error} onChart={openChart}/>
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
