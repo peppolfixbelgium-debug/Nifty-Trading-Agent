@@ -9,7 +9,7 @@ import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
-type Filter = "ALL" | "TRIGGERED" | "WATCH" | "AVOID";
+import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
 type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
   { id: "overview", label: "Command centre" }, { id: "research", label: "Stock research" },
@@ -34,9 +34,6 @@ const actionLabel: Record<ScanAction, string> = {
   AVOID: "Avoid",
   INSUFFICIENT_DATA: "Need data",
   ERROR: "Data error"
-};
-const actionOrder: Record<ScanAction, number> = {
-  TRIGGERED: 0, WATCH: 1, AVOID: 2, INSUFFICIENT_DATA: 3, ERROR: 4
 };
 const regimeLabel: Record<MarketRegime, string> = {
   BULLISH: "Bullish", MIXED: "Mixed", BEARISH: "Bearish", UNAVAILABLE: "Unavailable"
@@ -335,14 +332,13 @@ function App() {
     navigate("charts");
   }
 
-  const rows = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return (data?.results ?? [])
-      .filter((row) => filter === "ALL" || row.action === filter)
-      .filter((row) => !needle || row.symbol.toLowerCase().includes(needle) || row.name.toLowerCase().includes(needle))
-      .sort((a, b) => actionOrder[a.action] - actionOrder[b.action] || (b.relativeVolume ?? -1) - (a.relativeVolume ?? -1));
-  }, [data, filter, search]);
-
+  const rows = useMemo(() => filterScanResults(data?.results ?? [], filter, search), [data, filter, search]);
+  const coverage = useMemo(() => scanCoverage(data?.results ?? []), [data]);
+  const settingsChanged = !!data && (data.params.capitalInr !== Number(capital) || data.params.requestedRiskInr !== Number(risk));
+  const watchlistEmpty = loading ? "Refreshing scanner…"
+    : error && !data ? "Scanner unavailable. Try again above."
+    : !data ? "No scan loaded. Select Scan market to begin."
+    : "No stocks match this filter.";
   const triggeredCount = data?.results.filter((row) => row.action === "TRIGGERED").length ?? 0;
   const watchCount = data?.results.filter((row) => row.action === "WATCH").length ?? 0;
   const errorCount = data?.results.filter((row) => row.action === "ERROR").length ?? 0;
@@ -684,26 +680,32 @@ function App() {
           <div className="backtest-assumptions"><strong>Research and execution limitations</strong><p>{opportunityData.limitations.join(" ")}</p></div>
         </>}
       </section>}
-      {activePage === "scanner" && <section id="setup-watchlist" className="results-section">
+      {activePage === "scanner" && <section id="setup-watchlist" className="results-section v2-watchlist" aria-labelledby="watchlist-title" aria-busy={loading}>
         <div className="results-heading">
           <div>
             <div className="section-kicker">SCANNER OUTPUT / 02</div>
-            <h2>Setup watchlist <span className="heading-count">{data ? data.results.length : 25}</span></h2>
+            <h2 id="watchlist-title">Setup watchlist <span className="heading-count">{data ? data.results.length : "—"}</span></h2>
           </div>
           <div className="results-actions">
             <div className="search-wrap"><span>⌕</span><input aria-label="Search ticker or company" placeholder="Find a stock…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-            <button className="export-button" disabled={!rows.length} onClick={() => downloadCsv(rows)}><span>↓</span> Export CSV</button>
+            <button className="export-button" disabled={!rows.length || loading || !!error || settingsChanged} onClick={() => downloadCsv(rows)}><span>↓</span> Export CSV</button>
           </div>
         </div>
 
-        <div className="filter-row" role="tablist" aria-label="Filter scanner results">
-          {(["ALL", "TRIGGERED", "WATCH", "AVOID"] as Filter[]).map((item) => (
-            <button key={item} role="tab" aria-selected={filter === item} className={`filter-tab ${filter === item ? "selected" : ""}`} onClick={() => setFilter(item)}>
-              {item === "ALL" ? "All stocks" : item === "TRIGGERED" ? "Triggered" : item === "WATCH" ? "Watch" : "Avoid"}
-              <span>{item === "ALL" ? (data?.results.length ?? 25) : data?.results.filter((row) => row.action === item).length ?? 0}</span>
+        <div className="v2-scan-summary" role="status">
+          <span>{loading ? "Refreshing market research" : data ? coverage.usable + " of " + coverage.counts.ALL + " instruments usable" : "Awaiting scan"}</span>
+          {data && <span>{coverage.counts.ERROR + coverage.counts.INSUFFICIENT_DATA} with data gaps · {rows.length} displayed</span>}
+          {data && <span>Snapshot: {new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST{data.cached ? " · cached" : ""}</span>}
+        </div>
+        {data && (error || settingsChanged) && <p className="inline-warning" role="status">Previous snapshot shown. {error ? "Refresh failed; values are not current." : "Risk settings changed; scan again to update theoretical quantities."}</p>}
+        <div className="filter-row" role="group" aria-label="Filter scanner results">
+          {scanFilters.map((item) => (
+            <button key={item} type="button" aria-pressed={filter === item} className={`filter-tab ${filter === item ? "selected" : ""}`} onClick={() => setFilter(item)}>
+              {item === "ALL" ? "All stocks" : actionLabel[item]}
+              <span>{data ? coverage.counts[item] : "—"}</span>
             </button>
           ))}
-          {data && <span className="last-updated">Updated {new Date(data.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}{data.cached ? " · cached" : ""}</span>}
+          {(search || filter !== "ALL") && <button className="filter-tab" type="button" onClick={() => { setSearch(""); setFilter("ALL"); }}>Clear filters</button>}
         </div>
 
         <div className="watchlist-mobile-list" aria-label="Stock watchlist for mobile">
@@ -715,7 +717,7 @@ function App() {
             <p className="watchlist-mobile-reason">{row.reason}</p>
             <div className="watchlist-mobile-price">
               <span><small>LAST PRICE</small><strong>{fixed(row.lastPrice)}</strong></span>
-              <span><small>DAY CHANGE</small><strong className={(row.changePct ?? 0) >= 0 ? "positive" : "negative"}>{pct(row.changePct)}</strong></span>
+              <span><small>DAY CHANGE</small><strong className={row.changePct == null ? "" : row.changePct >= 0 ? "positive" : "negative"}>{pct(row.changePct)}</strong></span>
             </div>
             <div className="watchlist-mobile-metrics">
               <span><small>RSI 14</small><b>{fixed(row.rsi14, 1)}</b></span>
@@ -726,22 +728,23 @@ function App() {
               <span><small>QTY*</small><b>{row.quantity ? integer.format(row.quantity) : "—"}</b></span>
             </div>
           </article>)}
-          {loading && !data && <div className="empty-state">Loading today's watchlist…</div>}
-          {!loading && rows.length === 0 && <div className="empty-state">{data ? "No stocks match this filter." : "Preparing scanner…"}</div>}
+          {loading && <div className="empty-state">{watchlistEmpty}</div>}
+          {!loading && rows.length === 0 && <div className="empty-state">{watchlistEmpty}</div>}
         </div>
-        <div className="table-scroll watchlist-table-scroll">
+        <div className="table-scroll watchlist-table-scroll" role="region" aria-label="Scanner results table" tabIndex={0}>
           <table>
+            <caption className="v2-sr-only">Daily research snapshot, not live trading signals</caption>
             <thead><tr>
               <th>STOCK</th><th>STATUS / REASON</th><th>LAST PRICE</th><th>DAY %</th><th>RSI (14)</th><th>REL. VOL</th><th>TRIGGER</th><th>STOP</th><th>TARGET</th><th>QTY*</th>
             </tr></thead>
             <tbody>
-              {loading && !data && Array.from({ length: 7 }, (_, index) => <tr key={index} className="skeleton-row"><td colSpan={10}><span></span></td></tr>)}
+              {loading && Array.from({ length: 7 }, (_, index) => <tr key={index} className="skeleton-row"><td colSpan={10}><span></span></td></tr>)}
               {!loading && rows.map((row) => (
                 <tr key={row.symbol}>
                   <td><div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Open chart ↗</button></div></td>
                   <td className="reason-cell"><ActionPill action={row.action} /><small title={row.reason}>{row.reason}</small></td>
                   <td className="number-cell">{fixed(row.lastPrice)}</td>
-                  <td className={`number-cell ${(row.changePct ?? 0) >= 0 ? "positive" : "negative"}`}>{pct(row.changePct)}</td>
+                  <td className={`number-cell ${row.changePct == null ? "" : row.changePct >= 0 ? "positive" : "negative"}`}>{pct(row.changePct)}</td>
                   <td className="number-cell">{fixed(row.rsi14, 1)}</td>
                   <td className="number-cell">{row.relativeVolume === null ? "—" : `${fixed(row.relativeVolume, 2)}×`}</td>
                   <td className="number-cell">{fixed(row.trigger)}</td>
@@ -750,7 +753,7 @@ function App() {
                   <td className="number-cell qty-cell">{row.quantity ? integer.format(row.quantity) : "—"}</td>
                 </tr>
               ))}
-              {(!loading && rows.length === 0) && <tr><td colSpan={10} className="empty-state">{data ? "No stocks match this filter." : "Preparing scanner…"}{!data && <small>Loading the latest daily candles and technical indicators.</small>}</td></tr>}
+              {(!loading && rows.length === 0) && <tr><td colSpan={10} className="empty-state">{watchlistEmpty}</td></tr>}
             </tbody>
           </table>
         </div>
