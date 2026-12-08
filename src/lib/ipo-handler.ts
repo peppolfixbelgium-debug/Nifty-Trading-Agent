@@ -1,5 +1,5 @@
-import type {ApiRequest,ApiResponse} from "../src/lib/api-types.js";
-import {parseIpos,parsePublicIpoIndex,parseGmpSample} from "../src/lib/market-catalogue.js";
+import type {ApiRequest,ApiResponse} from "./api-types.js";
+import {parseIpos,parsePublicIpoIndex,parseGmpSample} from "./market-catalogue.js";
 let cache:{payload:unknown;at:number}|null=null;
 let pending:Promise<unknown>|null=null;
 async function json(url:string){const r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error("Provider unavailable");return r.json();}

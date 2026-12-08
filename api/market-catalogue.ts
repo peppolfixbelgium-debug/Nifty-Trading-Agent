@@ -1,7 +1,9 @@
+import ipoHandler from "../src/lib/ipo-handler.js";
 import type {ApiRequest,ApiResponse} from "../src/lib/api-types.js";
 import {parseNseListings,searchListings,type Listing} from "../src/lib/market-catalogue.js";
 let cache:{rows:Listing[];at:number}|null=null;
 export default async function handler(req:ApiRequest,res:ApiResponse){
+ if(req.query.kind==="ipo")return ipoHandler(req,res);
  if(req.method!=="GET")return res.status(405).json({error:"Use GET"});
  const q=typeof req.query.q==="string"?req.query.q.slice(0,100):"";
  const page=Math.max(1,Math.min(10000,Number(req.query.page)||1));
