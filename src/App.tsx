@@ -363,7 +363,7 @@ function App() {
         </div>)}
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
-      {mobileMenuOpen && <button className="v2-scrim" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
+      {mobileMenuOpen && <button className="v2-scrim" tabIndex={-1} aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
       <div className="v2-main" data-compact={sidebarCompact} aria-hidden={mobileMenuOpen || undefined}>
       <header className="v2-header">
         <button ref={menuButtonRef} aria-controls="v2-navigation" className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>

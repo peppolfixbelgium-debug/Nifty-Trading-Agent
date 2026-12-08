@@ -65,7 +65,7 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
   const [data, setData] = useState<ChartResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshRequest, setRefreshRequest] = useState<{ symbol: string; range: ChartRange; nonce: number } | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   useEffect(() => { if (initialSymbol && initialSymbol !== symbol) setSymbol(initialSymbol); }, [initialSymbol, symbol]);
@@ -76,20 +76,22 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
     setData(null);
     setHoverIndex(null);
     setError(null);
-    fetch("/api/chart?symbol=" + encodeURIComponent(symbol) + "&range=" + range + "&refresh=" + refreshKey, { signal: controller.signal })
+    const forceRefresh = refreshRequest?.symbol === symbol && refreshRequest.range === range;
+    fetch("/api/chart?symbol=" + encodeURIComponent(symbol) + "&range=" + range + (forceRefresh ? "&refresh=1&request=" + refreshRequest.nonce : ""), { signal: controller.signal, cache: forceRefresh ? "no-store" : "default" })
       .then(async (response) => {
         const body = await response.json() as ChartResponse & { detail?: string; error?: string };
         if (!response.ok) throw new Error(body.detail || body.error || "Chart request failed.");
+        if (body.symbol !== symbol || body.range !== range || !Array.isArray(body.candles)) throw new Error("The provider returned an unexpected chart response. Please retry.");
         return body;
       })
       .then((body) => { if (!controller.signal.aborted) setData(body); })
       .catch((caught: unknown) => {
-        if (caught instanceof Error && caught.name === "AbortError") return;
+        if (controller.signal.aborted || (caught instanceof Error && caught.name === "AbortError")) return;
         setError(caught instanceof Error ? caught.message : "Chart data could not be loaded.");
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [symbol, range, refreshKey]);
+  }, [symbol, range, refreshRequest]);
 
   const currentData = data?.symbol === symbol && data?.range === range ? data : null;
   const candles = currentData?.candles ?? [];
@@ -156,14 +158,14 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
         <h2 id="terminal-chart-title">Price action, not just a signal</h2>
         <p>Interactive OHLC candles with moving averages, volume and RSI. Switch from intraday structure to multi-year context.</p>
       </div>
-      <span className="terminal-data-badge"><i /> {currentData?.freshness === "intraday-provider-snapshot" ? "INTRADAY SNAPSHOT" : "HISTORICAL CANDLES"}</span>
+      <span className="terminal-data-badge"><i /> {!currentData ? "NO CURRENT DATA" : currentData.freshness === "intraday-provider-snapshot" ? "INTRADAY SNAPSHOT" : "HISTORICAL CANDLES"}</span>
     </div>
     <div className="terminal-chart-toolbar">
       <label className="chart-instrument-picker">
         <span>INSTRUMENT</span>
         <PremiumSelect
           value={symbol}
-          onChange={(nextSymbol) => { setSymbol(nextSymbol); onSelectSymbol?.(nextSymbol); setHoverIndex(null); }}
+          onChange={(nextSymbol) => { setRefreshRequest(null); setSymbol(nextSymbol); onSelectSymbol?.(nextSymbol); setHoverIndex(null); }}
           ariaLabel="Chart instrument"
           className="chart-premium-select"
           options={[
@@ -172,10 +174,10 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
           ]}
         />
       </label>
-      <div className="chart-range-tabs" role="tablist" aria-label="Chart timeframe">
-        {ranges.map((item) => <button key={item} type="button" className={range === item ? "active" : ""} aria-selected={range === item} role="tab" onClick={() => { setRange(item); setHoverIndex(null); }}>{item}</button>)}
+      <div className="chart-range-tabs" role="group" aria-label="Chart timeframe">
+        {ranges.map((item) => <button key={item} type="button" className={range === item ? "active" : ""} aria-pressed={range === item} onClick={() => { setRefreshRequest(null); setRange(item); setHoverIndex(null); }}>{item}</button>)}
       </div>
-      <button type="button" className="chart-refresh" onClick={() => setRefreshKey((value) => value + 1)} disabled={loading} aria-label="Refresh chart">↻</button>
+      <button type="button" className="chart-refresh" onClick={() => setRefreshRequest({ symbol, range, nonce: Date.now() })} disabled={loading} aria-label="Refresh chart">↻</button>
     </div>
     <div className="terminal-chart-summary">
       <div><span>{currentData?.name ?? symbols.find((item) => item.symbol === symbol)?.name ?? symbol}</span><strong>{latest ? inr.format(latest.close) : "—"}</strong><small className={change !== null && change >= 0 ? "positive" : "negative"}>{change === null ? "Waiting for candles" : pct(change)} <b>previous candle</b></small></div>
@@ -183,7 +185,7 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
     </div>
     <div className="terminal-chart-legend"><span><i className="legend-candle" /> OHLC</span><span><i className="legend-sma20" /> SMA 20</span><span><i className="legend-sma50" /> SMA 50</span><span><i className="legend-sma200" /> SMA 200</span><span><i className="legend-volume" /> Volume</span><span><i className="legend-rsi" /> RSI 14</span></div>
     {loading && <div className="chart-loading"><span className="spinner" /> Loading candles and calculating indicators…</div>}
-    {error && <div className="error-banner"><strong>Chart unavailable</strong><span>{error}</span><button onClick={() => setRefreshKey((value) => value + 1)}>Retry</button></div>}
+    {error && <div className="error-banner"><strong>Chart unavailable</strong><span>{error}</span><button onClick={() => setRefreshRequest({ symbol, range, nonce: Date.now() })}>Retry</button></div>}
     {!error && !loading && currentData && drawing && <div className="terminal-svg-wrap">
       <svg className="terminal-svg-chart" viewBox="0 0 1000 510" role="img" aria-label={currentData.name + " candlestick chart with moving averages, volume and RSI"} onPointerMove={pointerMove} onPointerLeave={() => setHoverIndex(null)}>
         {drawing.horizontal.map((line) => <g key={line.y}><line x1={drawing.left} x2={drawing.right} y1={line.y} y2={line.y} className="chart-grid-line" /><text x="944" y={line.y + 4} className="chart-axis-label">{inr.format(line.value)}</text></g>)}

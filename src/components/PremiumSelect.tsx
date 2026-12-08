@@ -26,10 +26,16 @@ export default function PremiumSelect({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
-  const selected = options.find((option) => option.value === value) ?? options[0];
+  const selected = options.find((option) => option.value === value);
+  const enabled = options.some((option) => !option.disabled);
+  function focusOption(last = false) {
+    const items = Array.from(rootRef.current?.querySelectorAll<HTMLButtonElement>(".premium-select-option:not(:disabled)") ?? []);
+    (last ? items.at(-1) : items.find((item) => item.getAttribute("aria-selected") === "true") ?? items[0])?.focus();
+  }
 
   useEffect(() => {
     if (!open) return;
+    focusOption();
     const closeOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Node && !rootRef.current?.contains(target)) setOpen(false);
@@ -46,27 +52,22 @@ export default function PremiumSelect({
   }, [open]);
 
   return (
-    <div className={`premium-select ${open ? "is-open" : ""} ${className}`} ref={rootRef}>
+    <div className={`premium-select ${open ? "is-open" : ""} ${className}`} ref={rootRef} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
       <button
         ref={triggerRef}
         type="button"
         className="premium-select-trigger"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel + ": " + (selected?.label ?? "Choose an option")}
+        disabled={!enabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
           if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
           event.preventDefault();
           setOpen(true);
-          window.requestAnimationFrame(() => {
-            const items = Array.from(rootRef.current?.querySelectorAll<HTMLButtonElement>(".premium-select-option:not(:disabled)") ?? []);
-            if (!items.length) return;
-            const selectedIndex = options.findIndex((option) => option.value === value && !option.disabled);
-            const index = selectedIndex < 0 ? 0 : selectedIndex;
-            (event.key === "ArrowUp" ? items[items.length - 1] : items[index])?.focus();
-          });
+          if (event.key === "ArrowUp") window.requestAnimationFrame(() => focusOption(true));
         }}
       >
         <span className="premium-select-value">
@@ -82,6 +83,7 @@ export default function PremiumSelect({
               type="button"
               key={option.value}
               role="option"
+              tabIndex={-1}
               aria-selected={option.value === value}
               aria-disabled={option.disabled ?? false}
               disabled={option.disabled}
@@ -92,6 +94,12 @@ export default function PremiumSelect({
                 triggerRef.current?.focus();
               }}
               onKeyDown={(event) => {
+                if (event.key === "Tab") {
+                  // Continue from the trigger in normal tab order, not through every option.
+                  triggerRef.current?.focus();
+                  setOpen(false);
+                  return;
+                }
                 if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
                 const items = Array.from(rootRef.current?.querySelectorAll<HTMLButtonElement>(".premium-select-option:not(:disabled)") ?? []);

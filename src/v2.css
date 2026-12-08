@@ -40,3 +40,20 @@
   .v2-sidebar[data-compact=true] .v2-nav-label{display:block}
   .v2-search-error{margin:10px 14px 0}
 }
+
+/* One shared input treatment for chart, scanner and options workspaces. */
+.app-shell.v2-shell[data-page] .premium-select-trigger,
+.app-shell.v2-shell[data-page] .premium-select-menu{background:var(--v2-panel);color:var(--v2-text);border-color:var(--v2-border);border-radius:9px}
+.app-shell.v2-shell[data-page] .premium-select-trigger:hover:not(:disabled),
+.app-shell.v2-shell[data-page] .premium-select.is-open .premium-select-trigger,
+.app-shell.v2-shell[data-page] .premium-select-option:hover:not(:disabled),
+.app-shell.v2-shell[data-page] .premium-select-option:focus-visible,
+.app-shell.v2-shell[data-page] .premium-select-option.is-selected{background:var(--v2-active);color:var(--v2-text);border-color:var(--v2-accent)}
+.app-shell.v2-shell[data-page] .premium-select-option{color:var(--v2-text);border-radius:6px}
+.app-shell.v2-shell[data-page] .premium-select-value strong,
+.app-shell.v2-shell[data-page] .premium-select-option-copy strong{font-size:13px;line-height:1.4}
+.app-shell.v2-shell[data-page] .premium-select-value small,
+.app-shell.v2-shell[data-page] .premium-select-option-copy small{font-size:11px;color:var(--v2-muted)}
+.app-shell.v2-shell[data-page] .premium-select-chevron{color:var(--v2-accent)}
+.app-shell.v2-shell[data-page] .premium-select-option.is-selected .premium-select-radio{background:var(--v2-accent);border-color:var(--v2-accent);color:var(--v2-bg)}
+.app-shell.v2-shell[data-page] .premium-select-trigger:disabled{opacity:.55;cursor:not-allowed}
