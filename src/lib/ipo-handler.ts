@@ -1,3 +1,4 @@
+import {parseSubscription,validIssueSlug} from "./ipo-research.js";
 import type {ApiRequest,ApiResponse} from "./api-types.js";
 import {parseIpos,parsePublicIpoIndex,parseGmpSample} from "./market-catalogue.js";
 let cache:{payload:unknown;at:number}|null=null;
@@ -16,6 +17,10 @@ async function load(){
 }
 export default async function handler(req:ApiRequest,res:ApiResponse){
  if(req.method!=="GET")return res.status(405).json({error:"Use GET"});
+ if(req.query.issue!==undefined){
+ const slug=req.query.issue;if(!validIssueSlug(slug))return res.status(400).json({error:"Invalid issue identifier"});
+ try{const data=await json("https://ipos.markets/api/v1/subscription?symbol="+encodeURIComponent(slug));const result=parseSubscription(data,slug);res.setHeader("Cache-Control","public, s-maxage=300");return res.status(200).json(result);}catch{return res.status(502).json({error:"Subscription book unavailable for this issue."});}
+ }
  try{
   if(!cache||Date.now()-cache.at>300000){if(!pending)pending=load().then(payload=>{cache={payload,at:Date.now()};return payload;}).finally(()=>{pending=null;});await pending;}
   res.setHeader("Cache-Control","public, s-maxage=300, stale-while-revalidate=60");

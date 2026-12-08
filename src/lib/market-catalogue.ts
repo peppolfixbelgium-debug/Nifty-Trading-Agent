@@ -25,7 +25,7 @@ export function parseIpos(input:unknown):Ipo[]{
  return [{name:r.name,exchange:r.exchange,opens:r.opens,closes:r.closes,priceLow:num(r.priceLow),priceHigh:num(r.priceHigh),gmp:attributed?num(r.gmp):null,gmpSource:attributed?r.gmpSource:null,gmpAsOf:attributed?r.gmpAsOf:null}];});
 }
 
-export type PublicIpo = Ipo & {board:string;status:string;subscription:number|null;priceBand:string|null};
+export type PublicIpo = Ipo & {slug?:string;listingDate?:string;board:string;status:string;subscription:number|null;priceBand:string|null};
 const finite = (n:unknown):number|null => typeof n==="number"&&Number.isFinite(n)?n:null;
 const str = (v:unknown):string => typeof v==="string"?v:"";
 export function parsePublicIpoIndex(payload:unknown,today:string):PublicIpo[]{
@@ -35,7 +35,7 @@ export function parsePublicIpoIndex(payload:unknown,today:string):PublicIpo[]{
   if(!r||r.offer_type!=="ipo"||typeof r.close!=="string"||r.close<cutoff.toISOString().slice(0,10))return [];
   const parsed=parseIpos([{name:r.name,exchange:"Indian exchanges",opens:r.open,closes:r.close,priceLow:null,priceHigh:null}])[0];
   if(!parsed)return [];
-  return [{...parsed,board:str(r.board),status:parsed.opens>today?"Upcoming":parsed.closes>=today?"Open":r.listing&&r.listing<=today?"Listed":"Closed",subscription:finite(r.sub),priceBand:str(r.band)||null}];
+  return [{...parsed,slug:typeof r.slug==="string"?r.slug:undefined,listingDate:typeof r.listing==="string"?r.listing:undefined,board:str(r.board),status:parsed.opens>today?"Upcoming":parsed.closes>=today?"Open":r.listing&&r.listing<=today?"Listed":"Closed",subscription:finite(r.sub),priceBand:str(r.band)||null}];
  }).sort((a,b)=>a.opens.localeCompare(b.opens));
 }
 export function parseGmpSample(payload:unknown):{rows:PublicIpo[];tracked:number|null;asOf:string}{
