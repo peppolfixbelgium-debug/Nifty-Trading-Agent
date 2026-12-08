@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { resolveStockSearch } from "./lib/stock-search";
 import { UNIVERSE } from "./lib/universe";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
@@ -87,6 +88,31 @@ function App() {
   const [activePage, setActivePage] = useState<Page>(readPageFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [stockLookup, setStockLookup] = useState("");
+  const [lookupError, setLookupError] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    closeButtonRef.current?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") { setMobileMenuOpen(false); return; }
+      if (event.key !== "Tab") return;
+      const buttons = Array.from(sidebarRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []).filter(button => button.getClientRects().length > 0);
+      const first = buttons[0], last = buttons.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    }
+    const media = window.matchMedia("(min-width: 901px)");
+    const onResize = () => { if (media.matches) setMobileMenuOpen(false); };
+    document.addEventListener("keydown", onKey);
+    media.addEventListener("change", onResize);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      media.removeEventListener("change", onResize);
+      menuButtonRef.current?.focus();
+    };
+  }, [mobileMenuOpen]);
   const [sidebarCompact, setSidebarCompact] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
@@ -324,9 +350,9 @@ function App() {
 
   return (
     <main className={`app-shell v2-shell theme-${theme}`} data-page={activePage}>
-      <aside className="v2-sidebar" aria-label="Main workspace navigation" data-open={mobileMenuOpen} data-compact={sidebarCompact}>
+      <aside ref={sidebarRef} id="v2-navigation" className="v2-sidebar" role={mobileMenuOpen ? "dialog" : undefined} aria-modal={mobileMenuOpen || undefined} aria-label="Main workspace navigation" data-open={mobileMenuOpen} data-compact={sidebarCompact}>
         <button className="v2-brand" onClick={() => navigate("overview")}><span className="v2-logo">N</span><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
-        <button className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
+        <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
           { name: "WORKSPACE", pages: ["overview", "scanner", "research", "institutional"] },
           { name: "MARKET TOOLS", pages: ["charts", "options"] },
@@ -338,15 +364,16 @@ function App() {
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
       {mobileMenuOpen && <button className="v2-scrim" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
-      <div className="v2-main" data-compact={sidebarCompact}>
+      <div className="v2-main" data-compact={sidebarCompact} aria-hidden={mobileMenuOpen || undefined}>
       <header className="v2-header">
-        <button className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
+        <button ref={menuButtonRef} aria-controls="v2-navigation" className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
         <div className="v2-breadcrumb"><small>Workspace</small><strong>{PAGE_OPTIONS.find(page => page.id === activePage)?.label}</strong></div>
-        <form className="v2-search" onSubmit={event => { event.preventDefault(); if (stockLookup.trim()) { openResearchSymbol(stockLookup.split(" · ")[0]); setStockLookup(""); } }}>
-          <span aria-hidden="true">⌕</span><input aria-label="Search NSE stock symbol" placeholder="Search NSE stocks" list="v2-stock-symbols" value={stockLookup} onChange={event => setStockLookup(event.target.value)} /><datalist id="v2-stock-symbols">{UNIVERSE.map(stock => <option key={stock.symbol} value={stock.symbol.replace(".NS","") + " · " + stock.name}/>)}</datalist><button type="submit" disabled={!stockLookup.trim()}>Go</button>
+        <form className="v2-search" onSubmit={event => { event.preventDefault(); const symbol = resolveStockSearch(stockLookup); if (symbol) { openResearchSymbol(symbol); setStockLookup(""); setLookupError(false); } else { setLookupError(true); } }}>
+          <span aria-hidden="true">⌕</span><input aria-label="Search NSE stock symbol" aria-invalid={lookupError} aria-describedby={lookupError ? "v2-search-error" : undefined} placeholder="Search NSE stocks" list="v2-stock-symbols" value={stockLookup} onChange={event => { setStockLookup(event.target.value); setLookupError(false); }} /><datalist id="v2-stock-symbols">{UNIVERSE.map(stock => <option key={stock.symbol} value={stock.symbol.replace(".NS","") + " · " + stock.name}/>)}</datalist><button type="submit" disabled={!stockLookup.trim()}>Go</button>
         </form>
         <button className="v2-theme" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? "☀" : "☾"}</button>
       </header>
+      {lookupError && <div id="v2-search-error" className="v2-search-error" role="alert">Choose an exact ticker or company from the supported NSE stock suggestions.</div>}
       {(activePage === "research" || activePage === "institutional") && <LongTermInvestorDesk
         key={activePage + ":" + researchSymbol}
         initialTab={activePage === "institutional" ? "institutional" : "research"}

@@ -27,3 +27,16 @@
 @media(max-width:900px){.v2-sidebar{position:fixed;inset:0 auto 0 0;width:250px;max-width:85vw;transform:translateX(-100%);transition:transform .18s ease;height:100dvh}.v2-sidebar[data-open=true]{transform:translateX(0)}.v2-sidebar[data-compact=true] .v2-brand-copy,.v2-sidebar[data-compact=true] .v2-nav-text,.v2-sidebar[data-compact=true] .v2-nav-label,.v2-sidebar[data-compact=true] .v2-research-mode{display:revert}.v2-menu,.v2-close{display:block}.v2-close{position:absolute;right:12px;top:20px;width:36px}.v2-collapse{display:none}.v2-scrim{display:block;position:fixed;inset:0;background:#0008;border:0;z-index:99}.v2-header{padding:10px 14px;gap:10px}.v2-main{width:100%}.app-shell.v2-shell[data-page] .page-content-shell,.app-shell.v2-shell[data-page] .v2-main>.long-term-desk{padding:18px 14px}.v2-breadcrumb strong{white-space:normal}.v2-search{width:40%}}
 @media(max-width:540px){.v2-header{flex-wrap:wrap}.v2-search{order:4;width:100%}.v2-shell .workspace-grid{grid-template-columns:1fr}.v2-shell .market-strip{gap:8px}.v2-shell .market-card{padding:12px!important}.v2-shell .dashboard-intro{gap:12px}.v2-dashboard-grid{gap:12px}.v2-chart-panel .terminal-chart-section{padding:10px!important}.v2-shell .v2-main>.footer{padding:16px}.v2-breadcrumb{min-width:0}}
 @media(prefers-reduced-motion:reduce){.v2-sidebar{transition:none}}
+
+/* Accessible drawer: closed mobile navigation is removed from keyboard navigation. */
+.v2-search-error{margin:10px 28px 0;padding:10px 14px;border:1px solid var(--v2-border);border-radius:8px;color:var(--red);background:var(--v2-panel);font-size:13px}
+.v2-search:focus-within{border-color:var(--v2-accent)}
+.v2-search input[aria-invalid=true]{color:var(--red)!important}
+.v2-sidebar[data-open=true]~.v2-main{pointer-events:none}
+@media(max-width:900px){
+  .v2-sidebar[data-open=false]{visibility:hidden}
+  .v2-sidebar[data-open=true]{visibility:visible}
+  .v2-sidebar[data-compact=true] .v2-research-mode{display:flex}
+  .v2-sidebar[data-compact=true] .v2-nav-label{display:block}
+  .v2-search-error{margin:10px 14px 0}
+}
