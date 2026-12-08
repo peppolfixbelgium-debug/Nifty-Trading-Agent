@@ -278,3 +278,20 @@
 .v2-catalogue-grid article button{align-self:end}
 .v2-catalogue-grid dl{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 @media(min-width:1000px){.v2-ipo-controls{grid-template-columns:1fr 1.4fr 1fr;align-items:end}}
+/* IPO intelligence: action-first overview and consistent data hierarchy */
+.ipo-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ipo-overview button{min-width:0;text-align:left;display:grid;gap:6px;padding:16px;border:1px solid var(--v2-border);border-radius:12px;background:var(--v2-panel);color:var(--v2-text)}
+.ipo-overview button[aria-pressed=true]{border-color:var(--v2-accent);background:var(--v2-active)}
+.ipo-overview span,.ipo-overview small{font-size:12px;color:var(--v2-muted);overflow-wrap:anywhere}
+.ipo-overview strong{font-size:clamp(25px,3vw,34px);font-variant-numeric:tabular-nums;line-height:1.15;color:var(--v2-text)}
+.ipo-issue-grid article{grid-template-rows:auto auto auto 1fr;gap:14px;padding:18px}
+.ipo-card-heading{display:grid;gap:10px;align-content:start}
+.ipo-card-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ipo-status{font-size:12px;font-weight:650;padding:4px 8px;border-radius:6px;border:1px solid var(--v2-border);color:var(--v2-muted);background:var(--v2-bg)}
+.ipo-status[data-status=open],.ipo-status[data-status=upcoming]{color:var(--v2-accent);background:var(--v2-active);border-color:var(--v2-accent)}
+.ipo-window{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:8px;background:var(--v2-bg)}
+.ipo-window span,.ipo-gmp>span{display:grid;gap:5px;font-size:12px;color:var(--v2-muted)}
+.ipo-window strong,.ipo-gmp strong{font-size:14px;color:var(--v2-text);font-variant-numeric:tabular-nums}
+.ipo-gmp{align-self:end;border-top:1px solid var(--v2-border);padding-top:12px;display:grid;grid-template-columns:1fr auto;gap:5px}
+.ipo-gmp p{grid-column:1/-1;font-size:12px}
+@media(max-width:700px){.ipo-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}

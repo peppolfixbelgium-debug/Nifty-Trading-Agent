@@ -56,3 +56,8 @@ export function filterIpos<T extends Ipo>(rows:readonly T[],query:string,status:
   return (!needle||r.name.toLowerCase().includes(needle))&&(status==="all"||item.status?.toLowerCase()===status)&&(board==="all"||item.board?.toLowerCase()===board);
  });
 }
+
+export function prioritizeIpos<T extends Ipo>(rows:readonly T[]):T[]{
+ const rank=(r:T)=>({open:0,upcoming:1,closed:2,listed:3}[((r as T & Partial<PublicIpo>).status??"").toLowerCase()]??4);
+ return [...rows].sort((a,b)=>rank(a)-rank(b)||(rank(a)<2?a.opens.localeCompare(b.opens):b.closes.localeCompare(a.closes))||a.name.localeCompare(b.name));
+}
