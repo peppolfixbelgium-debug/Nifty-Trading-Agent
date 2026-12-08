@@ -1,3 +1,4 @@
+import { UNIVERSE } from "../lib/universe";
 import { useState } from "react";
 import type { ScanResponse } from "../lib/types";
 import { dailyChange, marketBreadth, freshnessLabel } from "../lib/market-breadth";
@@ -8,7 +9,7 @@ export default function MarketBreadth({data, loading, error, onChart}: {data:Sca
  const groups=[{name:"Advancing",value:breadth.advances,tone:"up"},{name:"Declining",value:breadth.declines,tone:"down"},{name:"Unchanged",value:breadth.unchanged,tone:"flat"},{name:"Unavailable",value:breadth.unavailable,tone:"missing"}];
  const visible=rows.filter(row=>{const change=dailyChange(row);return filter==="all"||(filter==="missing"?change===null:change!==null&&(filter==="up"?change>0:change<0));}).sort((a,b)=>(dailyChange(b)??-Infinity)-(dailyChange(a)??-Infinity));
  return <section className="v2-breadth" aria-labelledby="breadth-title" aria-busy={loading}>
- <header className="v2-breadth-header"><div><div className="section-kicker">MARKET INTERNALS</div><h2 id="breadth-title">Market breadth &amp; heatmap</h2><p>Daily price movement across the scanned universe, equally weighted by instrument.</p></div><span className="v2-breadth-stamp">{data?freshnessLabel(data.generatedAt,data.cached):"Awaiting snapshot"}</span></header>
+ <header className="v2-breadth-header"><div><div className="section-kicker">MARKET INTERNALS</div><h2 id="breadth-title">Market breadth &amp; heatmap</h2><p>Daily moves across a curated {UNIVERSE.length}-stock NSE universe, equally weighted. Not the official Nifty 50 index.</p></div><span className="v2-breadth-stamp">{data?freshnessLabel(data.generatedAt,data.cached):"Awaiting snapshot"}</span></header>
  {error&&data&&<p className="inline-warning">Refresh failed. Previous snapshot displayed.</p>}
  {data&&breadth.total>0?<><div className="v2-breadth-bar" role="img" aria-label={groups.map(g=>g.name+": "+g.value).join(", ")}>{groups.filter(g=>g.value>0).map(g=><span key={g.tone} className={g.tone} style={{flex:g.value}}/>)}</div>
  <div className="v2-breadth-metrics">{groups.map(g=><div key={g.tone}><span className={"v2-breadth-dot "+g.tone}/><span>{g.name}</span><strong>{g.value}</strong></div>)}</div>

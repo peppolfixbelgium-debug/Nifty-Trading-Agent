@@ -245,3 +245,13 @@
 .v2-heatmap-empty{padding:18px;text-align:center;color:var(--v2-muted);border:1px dashed var(--v2-border);border-radius:8px}
 .v2-breadth footer{margin-top:14px;font-size:12px}
 @media(max-width:600px){.v2-breadth-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Equal tile geometry and stable baselines, even for long tickers and narrow devices. */
+.v2-heatmap{grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr))}
+.v2-heatmap button{height:76px;grid-template-rows:24px 18px;align-content:center;align-items:center;justify-items:center;gap:4px;padding:8px 4px;line-height:1.2}
+.v2-heatmap button strong{max-width:100%;font-size:clamp(10px,2.7vw,12px);line-height:1.2;overflow-wrap:anywhere}
+.v2-heatmap button span{font-variant-numeric:tabular-nums;line-height:1.2}
+.v2-breadth-metrics>div{grid-template-rows:32px 30px;align-items:center;line-height:1.2}
+.v2-breadth-metrics strong{line-height:1;font-variant-numeric:tabular-nums}
+.v2-breadth-metrics>div>span:nth-child(2){overflow-wrap:anywhere}
+@media(max-width:600px){.v2-heatmap{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){.v2-heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}}

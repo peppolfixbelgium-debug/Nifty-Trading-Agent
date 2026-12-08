@@ -522,7 +522,7 @@ function App() {
               onChange={setMarketUniverse}
               ariaLabel="Market universe"
               options={[
-                { value: "all", label: "All supported instruments", hint: "Stocks + supported broad/sector indices" },
+                { value: "all", label: "Core stocks + indices", hint: "25 core equities + supported indices" },
                 { value: "stocks", label: "Current NSE stock universe", hint: "Registered stock list" },
                 { value: "indices", label: "Broad / sector indices", hint: "Broad market + sector index price history" },
                 { value: "futures", label: "Index futures", hint: "Expiry / roll data pending", disabled: true },
@@ -580,7 +580,7 @@ function App() {
           <div>
             <span className={`gate-state ${scannerReadiness.ready ? "gate-open" : "gate-blocked"}`}>{scannerReadiness.ready ? "RESEARCH CANDIDATES QUALIFIED" : "RANKING GATE ACTIVE"}</span>
             <h3>{scannerReadiness.ready ? "Qualified research candidates are available" : "Evidence gates are active"}</h3>
-            <p>Defaults: all supported instruments · all validated strategies · both directions · daily · at least {Math.max(30, Number(minimumTradesForRanking) || 30)} training trades. Ranking uses validation expectancy; the final test is displayed separately and never used to sort.</p>
+            <p>Defaults: validated core research universe (25 equities + supported indices) · all validated strategies · both directions · daily · at least {Math.max(30, Number(minimumTradesForRanking) || 30)} training trades. Ranking uses validation expectancy; the final test is displayed separately and never used to sort.</p>
             {opportunityData && <p className="coverage-summary">Data coverage: {opportunityData.coverage.status} · {opportunityData.coverage.symbolsWithFullWindow}/{opportunityData.coverage.symbolsRequested} instruments have full-window history · {opportunityData.evaluatedCombinations} combinations evaluated · {opportunityData.qualifiedCombinations} passed all gates.</p>}
           </div>
           <div className="opportunity-blockers">
