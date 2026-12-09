@@ -18,6 +18,7 @@ import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
+import { summarizeSourceSessions } from "./lib/scan-source-sessions";
 import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
 type Page = "paper" | "heatmap" | "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
@@ -395,6 +396,7 @@ function App() {
   }
 
   const rows = useMemo(() => filterScanResults(data?.results ?? [], filter, search), [data, filter, search]);
+  const sourceSessions = useMemo(() => data ? summarizeSourceSessions(data) : null, [data]);
   const coverage = useMemo(() => scanCoverage(data?.results ?? []), [data]);
   const settingsChanged = !!data && (data.params.capitalInr !== Number(capital) || data.params.requestedRiskInr !== Number(risk));
   const watchlistEmpty = loading ? "Refreshing scanner…"
@@ -762,11 +764,20 @@ function App() {
           </div>
         </div>
 
-        <div className="v2-scan-summary" role="status">
+        <div className="v2-scan-summary" role="status" aria-label="Scan coverage">
           <span>{loading ? "Refreshing market research" : data ? coverage.usable + " of " + coverage.counts.ALL + " instruments usable" : "Awaiting scan"}</span>
           {data && <span>{coverage.counts.ERROR + coverage.counts.INSUFFICIENT_DATA} with data gaps · {rows.length} displayed</span>}
           {data && <span>Snapshot: {new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST{restoredSnapshot ? " · saved browser snapshot" : data.cached ? " · cached" : ""}</span>}
         </div>
+        {sourceSessions && <div className="v2-scan-summary" role="status" aria-label="Source sessions">
+          <span>Latest observed session (IST): {sourceSessions.latestObservedDate ?? "Unknown"}</span>
+          <span>{sourceSessions.alignment === "MIXED" ? "Mixed source dates" : sourceSessions.alignment === "INCOMPLETE" ? "Source dates incomplete" : "Source dates agree"}</span>
+          {sourceSessions.indexDate && <span>Nifty 50: {sourceSessions.indexDate}</span>}
+          {sourceSessions.vixDate && <span>India VIX: {sourceSessions.vixDate}</span>}
+          {sourceSessions.olderStockDates > 0 && <span>Usable stocks with earlier dates: {sourceSessions.olderStockDates}</span>}
+          {sourceSessions.missingStockDates > 0 && <span>Usable stocks without dates: {sourceSessions.missingStockDates}</span>}
+          <span>Exchange-calendar freshness not verified</span>
+        </div>}
         {data && (error || settingsChanged || restoredSnapshot) && <p className="inline-warning" role="status">Previous snapshot shown. {error ? "Refresh failed; values are not current." : restoredSnapshot ? "Saved browser snapshot; refresh before exporting." : "Risk settings changed; scan again to update theoretical quantities."}</p>}
         {!snapshotStorage && <p className="inline-warning" role="status">Browser storage unavailable. The scan will not be retained after reload.</p>}
         <div className="filter-row" role="group" aria-label="Filter scanner results">

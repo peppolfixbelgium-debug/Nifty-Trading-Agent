@@ -11,6 +11,13 @@ export const scanFixture = {
   {...base,symbol:"WIPRO.NS",name:"Wipro",action:"ERROR",lastPrice:null,changePct:null,relativeVolume:null,reason:"Synthetic provider failure."}
  ],warnings:["UI test fixture: one instrument unavailable."]
 };
+export const mixedSourceScanFixture = {
+  ...scanFixture,
+  market: {...scanFixture.market, sourceSessionDate:"2026-12-07", vixSourceSessionDate:"2026-12-07"},
+  results: scanFixture.results.map((row, i) => ({
+    ...row, sourceSessionDate: ["2026-12-07", "2026-12-04", null, null][i]
+  }))
+};
 export function chartFixture(url){
  const symbol=url.searchParams.get("symbol")??"^NSEI",range=url.searchParams.get("range")??"1Y";
  return {symbol,name:symbol==="NEWCO.NS"?"New Company Fixture":symbol,instrumentSource:symbol==="NEWCO.NS"?"NSE listing file":"curated",range,interval:"1d",dataSource:"Synthetic UI test data",freshness:"completed-candles",generatedAt:"2026-12-08T10:00:00Z",candles:Array.from({length:220},(_,i)=>{const open=24000+i*4+Math.sin(i/6)*180;return {time:Date.UTC(2025,0,1+i),open,high:open+50,low:open-40,close:open+Math.sin(i)*25,volume:100000+i*200};})};

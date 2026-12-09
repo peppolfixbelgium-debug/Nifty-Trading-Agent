@@ -1,4 +1,4 @@
-import {scanFixture,chartFixture,strategyFixture} from "./ui-fixtures.mjs";
+import {scanFixture,mixedSourceScanFixture,chartFixture,strategyFixture} from "./ui-fixtures.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -9,6 +9,7 @@ try {
  for (const width of [320,390,768,1440]) {
   for (const theme of ["dark","light"]) {
   const page=await browser.newPage({viewport:{width,height:900}});
+  await page.route("**/*",route=>new URL(route.request().url()).origin === "http://127.0.0.1:4173" ? route.continue() : route.abort());
   await page.route("**/api/**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Fixture: provider unavailable"})}));
    await page.addInitScript(theme=>localStorage.setItem("nifty-v2-theme",theme),theme);
    for (const view of ["overview","scanner","institutional","research","charts","options","strategy","backtest","activity","notebook","paper","heatmap","directory","ipo"]) {
@@ -87,7 +88,7 @@ try {
        await page.getByRole("button",{name:/watch 1/i,exact:true}).click();
        await page.getByRole("button",{name:"Clear filters"}).click();
        await page.getByRole("textbox",{name:"Search ticker or company"}).fill("INFY");
-       assert.equal(await page.locator(".v2-scan-summary").innerText().then(s=>s.includes("1 displayed")),true);
+       assert.equal(await page.getByRole("status",{name:"Scan coverage"}).innerText().then(s=>s.includes("1 displayed")),true);
        await page.getByRole("button",{name:"Clear filters"}).click();
      } else { await page.locator(".terminal-svg-chart").waitFor(); }
      if(view==="overview"){
@@ -102,16 +103,37 @@ try {
      await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
    }
    // Last usable scan persists through reload and remains explicitly historical on failure.
-   await page.route("**/api/scan?**",route=>route.fulfill({json:{...scanFixture,generatedAt:new Date().toISOString()}}));
+   await page.route("**/api/scan?**",route=>route.fulfill({json:{...mixedSourceScanFixture,generatedAt:new Date().toISOString()}}));
    await page.goto("http://127.0.0.1:4173/?view=scanner");
    await page.getByText("3 of 4 instruments usable",{exact:true}).waitFor();
+   const sessions = page.getByRole("status",{name:"Source sessions"});
    await page.unroute("**/api/scan?**");
    await page.route("**/api/scan?**",route=>route.fulfill({status:503,json:{error:"Synthetic refresh failure"}}));
    await page.reload();
    await page.getByText("Previous snapshot shown. Refresh failed; values are not current.",{exact:true}).waitFor();
    assert.equal(await page.getByRole("button",{name:/Export CSV/}).isEnabled(),false);
    await page.getByText(/Snapshot:.*saved browser snapshot/).waitFor();
+   await sessions.getByText("Latest observed session (IST): 2026-12-07",{exact:true}).waitFor();
+   await sessions.getByText("Exchange-calendar freshness not verified",{exact:true}).waitFor();
    await page.screenshot({path:`ui-evidence/${width}-${theme}-scanner-retained.png`,fullPage:true});
+   await page.unroute("**/api/scan?**");
+   // Source dates are different from retrieval time; earlier or missing rows must not imply exchange freshness.
+   let mixed = false;
+   await page.route("**/api/scan?**",route=>route.fulfill({json:mixed ? mixedSourceScanFixture : scanFixture}));
+   await page.goto("http://127.0.0.1:4173/?view=scanner");
+   await sessions.getByText("Latest observed session (IST): Unknown",{exact:true}).waitFor();
+   await sessions.getByText("Source dates incomplete",{exact:true}).waitFor();
+   mixed = true;
+   await page.reload();
+   await sessions.getByText("Latest observed session (IST): 2026-12-07",{exact:true}).waitFor();
+   await sessions.getByText("Mixed source dates",{exact:true}).waitFor();
+   await sessions.getByText("Usable stocks with earlier dates: 1",{exact:true}).waitFor();
+   await sessions.getByText("Usable stocks without dates: 1",{exact:true}).waitFor();
+   await sessions.getByText("Exchange-calendar freshness not verified",{exact:true}).waitFor();
+   const infoRow = page.locator(".watchlist-mobile-card, .watchlist-table-scroll tbody tr");
+   await infoRow.filter({hasText:"Infosys"}).getByRole("button",{name:/chart ↗/i}).click();
+   await page.waitForURL("**/?view=charts");
+   await page.getByRole("img",{name:/INFY.*candlestick chart/}).waitFor();
    await page.unroute("**/api/scan?**");
    await page.route("**/api/scan?**",route=>route.fulfill({json:scanFixture}));
    // Directory-to-chart workflow and direct exact-ticker chart lookup.
