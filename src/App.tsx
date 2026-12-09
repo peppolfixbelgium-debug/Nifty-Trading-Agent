@@ -7,7 +7,7 @@ import GlobalSearch from "./components/GlobalSearch";
 import MarketCatalogue from "./components/MarketCatalogue";
 import MarketBreadth from "./components/MarketBreadth";
 import ResearchNotebook from "./components/ResearchNotebook";
-import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, type ResearchNote } from "./lib/research-notebook";
+import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, pinDirectoryNote, type ResearchNote } from "./lib/research-notebook";
 import ResearchActivity from "./components/ResearchActivity";
 import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Activity } from "./lib/research-activity";
 import PremiumSelect from "./components/PremiumSelect";
@@ -103,11 +103,24 @@ function App() {
     try { localStorage.setItem(PAPER_KEY, JSON.stringify(positions)); } catch { available = false; }
     setPaperState({ positions, readError: false, available });
   };
-  const [notebook, setNotebook] = useState<ResearchNote[]>(() => { try { return decodeNotebook(localStorage.getItem(NOTEBOOK_KEY)); } catch { return []; } });
-  const [notebookStorage, setNotebookStorage] = useState(true);
-  useEffect(() => { try { localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(notebook)); } catch { setNotebookStorage(false); } }, [notebook]);
-  const saveNote = (symbol: string, note: string) => setNotebook(prev => saveResearchNote(prev, symbol, note));
-  const pin = (symbol: string) => setNotebook(prev => prev.some(n => n.symbol === symbol) ? prev : saveResearchNote(prev, symbol, ""));
+  const [notebookInitial] = useState(() => {
+    let raw: string | null;
+    try { raw = localStorage.getItem(NOTEBOOK_KEY); } catch { return {notes: [] as ResearchNote[], readError: false, available: false}; }
+    try { return {notes: decodeNotebook(raw), readError: false, available: true}; }
+    catch { return {notes: [] as ResearchNote[], readError: true, available: false}; }
+  });
+  const [notebook, setNotebook] = useState(notebookInitial.notes);
+  const [notebookStorage, setNotebookStorage] = useState(notebookInitial.available);
+  useEffect(() => {
+    if (notebookInitial.readError || notebook === notebookInitial.notes) return;
+    try { localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(notebook)); setNotebookStorage(true); }
+    catch { setNotebookStorage(false); }
+  }, [notebook, notebookInitial]);
+  const saveNote = (symbol: string, note: string) => { if (!notebookInitial.readError) setNotebook(prev => saveResearchNote(prev, symbol, note)); };
+  const pin = (symbol: string) => { if (!notebookInitial.readError) setNotebook(prev => prev.some(n => n.symbol === symbol) ? prev : saveResearchNote(prev, symbol, "")); };
+  const pinListing = (listing: import("./lib/market-catalogue").Listing, asOf: string) => {
+    if (!notebookInitial.readError) setNotebook(prev => pinDirectoryNote(prev, listing, asOf));
+  };
   const [activePage, setActivePage] = useState<Page>(readPageFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -498,10 +511,10 @@ function App() {
 
 
       </div>}
-      {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol} onChart={openChart}/>}
+      {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol} onChart={openChart} onPinListing={pinListing} savedSymbols={notebook.map(n=>n.symbol)} notebookBlocked={notebookInitial.readError}/>} 
       {activePage === "heatmap" && <IndexHeatmap onChart={openChart}/>}
       {activePage === "paper" && <PaperJournal positions={paperState.positions} onChange={updatePaper} storageAvailable={paperState.available} storageError={paperState.readError} onResearch={openResearchSymbol}/>}
-      {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage}/>}
+      {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage} storageError={notebookInitial.readError} onPinListing={pinListing}/>}
       {activePage === "activity" && <ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}
 
@@ -772,7 +785,7 @@ function App() {
               <div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small></div>
               <ActionPill action={row.action} /><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Chart ↗</button>
             </div>
-            <button type="button" className="v2-pin" disabled={notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved to notebook":"＋ Save to notebook"}</button>
+            <button type="button" className="v2-pin" disabled={notebookInitial.readError||notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved to notebook":notebookInitial.readError?"Notebook unavailable":"＋ Save to notebook"}</button>
             <p className="watchlist-mobile-reason">{row.reason}</p>
             <div className="watchlist-mobile-price">
               <span><small>LAST PRICE</small><strong>{fixed(row.lastPrice)}</strong></span>
@@ -800,7 +813,7 @@ function App() {
               {loading && Array.from({ length: 7 }, (_, index) => <tr key={index} className="skeleton-row"><td colSpan={10}><span></span></td></tr>)}
               {!loading && rows.map((row) => (
                 <tr key={row.symbol}>
-                  <td><div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Open chart ↗</button><button type="button" className="v2-pin" disabled={notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved":"＋ Save"}</button></div></td>
+                  <td><div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Open chart ↗</button><button type="button" className="v2-pin" disabled={notebookInitial.readError||notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved":notebookInitial.readError?"Notebook unavailable":"＋ Save"}</button></div></td>
                   <td className="reason-cell"><ActionPill action={row.action} /><small title={row.reason}>{row.reason}</small></td>
                   <td className="number-cell">{fixed(row.lastPrice)}</td>
                   <td className={`number-cell ${row.changePct == null ? "" : row.changePct >= 0 ? "positive" : "negative"}`}>{pct(row.changePct)}</td>

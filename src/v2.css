@@ -378,3 +378,19 @@
 .v2-directory-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:6px;align-self:end}
 .v2-directory-actions button{white-space:normal;font-size:12px;line-height:1.4}
 @media(max-width:540px){.app-shell.v2-shell[data-page] .v2-chart-lookup input{font-size:16px}.v2-chart-lookup>div{grid-template-columns:1fr}}
+
+/* Research notebook: compact review controls and stable content alignment. */
+.notebook-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.app-shell.v2-shell[data-page] .notebook-metrics button{display:grid;gap:8px;align-content:space-between;text-align:left;min-width:0;min-height:84px;padding:14px;border:1px solid var(--v2-border);border-radius:12px;background:var(--v2-panel);color:var(--v2-text)}
+.notebook-metrics button span{font-size:12px;line-height:1.35;color:var(--v2-muted);overflow-wrap:anywhere}
+.notebook-metrics button strong{font:600 clamp(21px,3vw,30px) var(--mono);font-variant-numeric:tabular-nums}
+.app-shell.v2-shell[data-page] .notebook-metrics button[aria-pressed=true]{border-color:var(--v2-accent);background:var(--v2-active)}
+.notebook-hint{margin:8px 0 0;color:var(--v2-muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.v2-note-heading>div{min-width:0;overflow-wrap:anywhere}
+.v2-note-heading .v2-note-tag{flex:none;max-width:45%;text-align:center;line-height:1.4;overflow-wrap:anywhere}
+.v2-note-card .notebook-hint{margin:0}
+.v2-note-actions>button{flex:1 1 98px;white-space:normal;line-height:1.35}
+.v2-notebook-suggestions button{width:100%;overflow-wrap:anywhere}
+.v2-directory-actions .directory-pin{grid-column:1/-1;color:var(--v2-accent);background:var(--v2-active)}
+.v2-directory-actions .directory-pin:disabled{opacity:1;color:var(--v2-muted);background:var(--v2-bg)}
+@media(max-width:420px){.app-shell.v2-shell[data-page] .notebook-metrics button{padding:10px;min-height:78px}.notebook-metrics{gap:6px}.v2-note-heading .v2-note-tag{max-width:42%}}
