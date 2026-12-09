@@ -11,7 +11,7 @@ try {
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.route("**/api/**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Fixture: provider unavailable"})}));
    await page.addInitScript(theme=>localStorage.setItem("nifty-v2-theme",theme),theme);
-   for (const view of ["overview","scanner","institutional","research","charts","options","strategy","backtest","activity","notebook","directory","ipo"]) {
+   for (const view of ["overview","scanner","institutional","research","charts","options","strategy","backtest","activity","notebook","heatmap","directory","ipo"]) {
     await page.goto("http://127.0.0.1:4173/?view="+view);
     await page.locator(".v2-header").waitFor();
     await page.locator(".v2-main").waitFor();
@@ -45,6 +45,37 @@ try {
      await page.keyboard.press("Escape");
      assert.equal(await menu.count(),0);
     }
+   }
+   // Exercise the new global search, including a symbol outside the curated scanner.
+   await page.route("**/api/market-catalogue?q=**",route=>route.fulfill({json:{rows:[{symbol:"NEWCO",name:"New Company Fixture",exchange:"NSE",series:"EQ"}],total:1,universeSize:2500,stale:false}}));
+   await page.goto("http://127.0.0.1:4173/?view=overview");
+   const globalSearch=page.getByRole("combobox",{name:"Search NSE stocks and workspaces"});
+   await globalSearch.fill("NEWCO");
+   const newCompany=page.getByRole("option",{name:/NEWCO New Company Fixture/});
+   await newCompany.waitFor();
+   const searchBounds=await page.locator(".v2-command-popup").boundingBox();
+   if(!searchBounds||searchBounds.x<0||searchBounds.x+searchBounds.width>width+1||searchBounds.y+searchBounds.height>901)failures.push({width,theme,view:"global search",searchBounds});
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-global-search.png`});
+   await globalSearch.press("ArrowDown");
+   await globalSearch.press("Enter");
+   await page.waitForURL("**/?view=research");
+   await page.getByPlaceholder("e.g. RELIANCE, INFY, HDFCBANK").waitFor();
+   assert.equal(await page.getByPlaceholder("e.g. RELIANCE, INFY, HDFCBANK").inputValue(),"NEWCO");
+   await globalSearch.fill("IPO intelligence");
+   await globalSearch.press("Enter");
+   await page.waitForURL("**/?view=ipo");
+   await page.unroute("**/api/market-catalogue?q=**");
+   await globalSearch.fill("RELIANCE");
+   await page.getByText("NSE directory unavailable · curated stocks only.",{exact:true}).waitFor();
+   await globalSearch.press("Escape");
+   assert.equal(await page.getByRole("listbox",{name:"Search results"}).count(),0);
+   if(width<=900){
+     await page.getByRole("button",{name:"Open navigation"}).click();
+     const drawer=page.getByRole("dialog",{name:"Main workspace navigation"});
+     await drawer.waitFor();
+     await drawer.getByRole("button",{name:"Market heatmaps"}).click();
+     await page.waitForURL("**/?view=heatmap");
+     assert.equal(await drawer.count(),0);
    }
    // Populated research states are checked separately from provider failures.
    await page.route("**/api/scan?**",route=>route.fulfill({json:scanFixture}));
@@ -132,3 +163,4 @@ try {
  }
 } finally { await browser.close(); }
 assert.deepEqual(failures, [], "Responsive layout violations");
+

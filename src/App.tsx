@@ -1,7 +1,6 @@
 import IndexHeatmap from "./components/IndexHeatmap";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { resolveStockSearch } from "./lib/stock-search";
-import { UNIVERSE } from "./lib/universe";
+import GlobalSearch from "./components/GlobalSearch";
 import MarketCatalogue from "./components/MarketCatalogue";
 import MarketBreadth from "./components/MarketBreadth";
 import ResearchNotebook from "./components/ResearchNotebook";
@@ -96,8 +95,6 @@ function App() {
   const pin = (symbol: string) => setNotebook(prev => prev.some(n => n.symbol === symbol) ? prev : saveResearchNote(prev, symbol, ""));
   const [activePage, setActivePage] = useState<Page>(readPageFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [stockLookup, setStockLookup] = useState("");
-  const [lookupError, setLookupError] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -389,12 +386,9 @@ function App() {
       <header className="v2-header">
         <button ref={menuButtonRef} aria-controls="v2-navigation" className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
         <div className="v2-breadcrumb"><small>Workspace</small><strong>{PAGE_OPTIONS.find(page => page.id === activePage)?.label}</strong></div>
-        <form className="v2-search" onSubmit={event => { event.preventDefault(); const symbol = resolveStockSearch(stockLookup); if (symbol) { openResearchSymbol(symbol); setStockLookup(""); setLookupError(false); } else { setLookupError(true); } }}>
-          <span aria-hidden="true">⌕</span><input aria-label="Search NSE stock symbol" aria-invalid={lookupError} aria-describedby={lookupError ? "v2-search-error" : undefined} placeholder="Search NSE stocks" list="v2-stock-symbols" value={stockLookup} onChange={event => { setStockLookup(event.target.value); setLookupError(false); }} /><datalist id="v2-stock-symbols">{UNIVERSE.map(stock => <option key={stock.symbol} value={stock.symbol.replace(".NS","") + " · " + stock.name}/>)}</datalist><button type="submit" disabled={!stockLookup.trim()}>Go</button>
-        </form>
+        <GlobalSearch pages={PAGE_OPTIONS} onResearch={openResearchSymbol} onNavigate={id=>{if(PAGE_OPTIONS.some(page=>page.id===id))navigate(id as Page);}}/>
         <button className="v2-theme" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? "☀" : "☾"}</button>
       </header>
-      {lookupError && <div id="v2-search-error" className="v2-search-error" role="alert">Choose an exact ticker or company from the supported NSE stock suggestions.</div>}
       {(activePage === "research" || activePage === "institutional") && <LongTermInvestorDesk
         key={activePage + ":" + researchSymbol}
         initialTab={activePage === "institutional" ? "institutional" : "research"}
@@ -934,3 +928,4 @@ function App() {
 }
 
 export default App;
+

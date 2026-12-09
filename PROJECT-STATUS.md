@@ -37,3 +37,8 @@ This project is a research and screening tool. It is not an autonomous trading s
 - IPO active pipeline defaults to open/upcoming; archived historical financial profiles removed. Configured feeds receive date-derived status. Financial statement and prospectus enrichment remains unverified and is not fabricated.
 
 - IPO detail includes issue timeline, subscription refresh, application counts and explicit partial/exchange-only book handling. Category bars omit unknown values rather than drawing a zero. Financial prospectus enrichment remains unverified.
+
+## V2 draft update — 9 December 2026
+
+- Global command search queries the existing NSE listing directory, merges curated fallback stocks, ranks exact matches, and provides keyboard-accessible workspace and stock-research navigation. Directory failures and cached data are explicit. This expands research discovery, not scanner or chart coverage. Browser regression checks exercise a non-curated ticker, keyboard selection, provider failure, and mobile navigation alongside existing responsive checks.
+
