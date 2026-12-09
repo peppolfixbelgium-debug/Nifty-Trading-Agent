@@ -102,11 +102,25 @@ try {
      if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
      await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
    }
+   // Last usable scan persists through reload and remains explicitly historical on failure.
+   await page.route("**/api/scan?**",route=>route.fulfill({json:{...mixedSourceScanFixture,generatedAt:new Date().toISOString()}}));
+   await page.goto("http://127.0.0.1:4173/?view=scanner");
+   await page.getByText("3 of 4 instruments usable",{exact:true}).waitFor();
+   const sessions = page.getByRole("status",{name:"Source sessions"});
+   await page.unroute("**/api/scan?**");
+   await page.route("**/api/scan?**",route=>route.fulfill({status:503,json:{error:"Synthetic refresh failure"}}));
+   await page.reload();
+   await page.getByText("Previous snapshot shown. Refresh failed; values are not current.",{exact:true}).waitFor();
+   assert.equal(await page.getByRole("button",{name:/Export CSV/}).isEnabled(),false);
+   await page.getByText(/Snapshot:.*saved browser snapshot/).waitFor();
+   await sessions.getByText("Latest observed session (IST): 2026-12-07",{exact:true}).waitFor();
+   await sessions.getByText("Exchange-calendar freshness not verified",{exact:true}).waitFor();
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-scanner-retained.png`,fullPage:true});
+   await page.unroute("**/api/scan?**");
    // Source dates are different from retrieval time; earlier or missing rows must not imply exchange freshness.
    let mixed = false;
    await page.route("**/api/scan?**",route=>route.fulfill({json:mixed ? mixedSourceScanFixture : scanFixture}));
    await page.goto("http://127.0.0.1:4173/?view=scanner");
-   const sessions = page.getByRole("status",{name:"Source sessions"});
    await sessions.getByText("Latest observed session (IST): Unknown",{exact:true}).waitFor();
    await sessions.getByText("Source dates incomplete",{exact:true}).waitFor();
    mixed = true;
@@ -120,20 +134,6 @@ try {
    await infoRow.filter({hasText:"Infosys"}).getByRole("button",{name:/chart ↗/i}).click();
    await page.waitForURL("**/?view=charts");
    await page.getByRole("img",{name:/INFY.*candlestick chart/}).waitFor();
-   await page.unroute("**/api/scan?**");
-   // Last usable scan persists through reload and remains explicitly historical on failure.
-   await page.route("**/api/scan?**",route=>route.fulfill({json:{...mixedSourceScanFixture,generatedAt:new Date().toISOString()}}));
-   await page.goto("http://127.0.0.1:4173/?view=scanner");
-   await page.getByText("3 of 4 instruments usable",{exact:true}).waitFor();
-   await page.unroute("**/api/scan?**");
-   await page.route("**/api/scan?**",route=>route.fulfill({status:503,json:{error:"Synthetic refresh failure"}}));
-   await page.reload();
-   await page.getByText("Previous snapshot shown. Refresh failed; values are not current.",{exact:true}).waitFor();
-   assert.equal(await page.getByRole("button",{name:/Export CSV/}).isEnabled(),false);
-   await page.getByText(/Snapshot:.*saved browser snapshot/).waitFor();
-   await sessions.getByText("Latest observed session (IST): 2026-12-07",{exact:true}).waitFor();
-   await sessions.getByText("Exchange-calendar freshness not verified",{exact:true}).waitFor();
-   await page.screenshot({path:`ui-evidence/${width}-${theme}-scanner-retained.png`,fullPage:true});
    await page.unroute("**/api/scan?**");
    await page.route("**/api/scan?**",route=>route.fulfill({json:scanFixture}));
    // Directory-to-chart workflow and direct exact-ticker chart lookup.
