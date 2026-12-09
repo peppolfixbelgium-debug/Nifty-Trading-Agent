@@ -1,5 +1,6 @@
 import PaperJournal from "./components/PaperJournal";
 import { PAPER_KEY, decodePaper, type PaperPosition } from "./lib/paper-journal";
+import { SNAPSHOT_KEY, canPreserveScan, decodeScanSnapshot, validScanResponse } from "./lib/scan-snapshot";
 import IndexHeatmap from "./components/IndexHeatmap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import GlobalSearch from "./components/GlobalSearch";
@@ -143,7 +144,10 @@ function App() {
     }
   });
   const [researchSymbol, setResearchSymbol] = useState("RELIANCE");
-  const [data, setData] = useState<ScanResponse | null>(null);
+  const [initialSnapshot] = useState(() => { try { return decodeScanSnapshot(localStorage.getItem(SNAPSHOT_KEY)); } catch { return null; } });
+  const [data, setData] = useState<ScanResponse | null>(initialSnapshot);
+  const [restoredSnapshot, setRestoredSnapshot] = useState(!!initialSnapshot);
+  const [snapshotStorage, setSnapshotStorage] = useState(true);
   const [loading, setLoading] = useState(false);
   const scanInFlight = useRef(false);
   const [activity, setActivity] = useState<Activity[]>(() => { try { return decodeActivity(window.localStorage.getItem(ACTIVITY_KEY)); } catch { return []; } });
@@ -153,8 +157,8 @@ function App() {
   const [filter, setFilter] = useState<Filter>("ALL");
   const [search, setSearch] = useState("");
   const [chartSymbol, setChartSymbol] = useState("^NSEI");
-  const [capital, setCapital] = useState("100000");
-  const [risk, setRisk] = useState("1000");
+  const [capital, setCapital] = useState(String(initialSnapshot?.params.capitalInr ?? 100000));
+  const [risk, setRisk] = useState(String(initialSnapshot?.params.requestedRiskInr ?? 1000));
   const [backtestYears, setBacktestYears] = useState("5");
   const [backtestCostBps, setBacktestCostBps] = useState("15");
   const [backtestLoading, setBacktestLoading] = useState(false);
@@ -238,11 +242,20 @@ function App() {
           : "The scan request failed.";
         throw new Error(message);
       }
-      const result = payload as ScanResponse;
-      if (!result || !Array.isArray(result.results) || !Array.isArray(result.warnings) || !result.params || !result.market) throw new Error("Unexpected scanner response.");
-      setData(result);
+      if (!validScanResponse(payload)) throw new Error("Unexpected scanner response.");
+      const result = payload;
       const event = recordActivity(result, forceRefresh ? "manual" : "navigation");
       setActivity(previous => appendActivity(previous, event));
+      if (!canPreserveScan(result)) {
+        // Preserve the last usable snapshot rather than replacing it with a failed run.
+        setData(previous => previous ?? result);
+        setError("Scan returned no usable equity coverage or market context. Retry later.");
+        return;
+      }
+      setData(result);
+      setRestoredSnapshot(false);
+      try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(result)); setSnapshotStorage(true); }
+      catch { setSnapshotStorage(false); }
     } catch (caught) {
       const event = recordActivity(null, forceRefresh ? "manual" : "navigation");
       setActivity(previous => appendActivity(previous, event));
@@ -421,9 +434,11 @@ function App() {
         </button>
       </section>
       <div className="dashboard-status" role="status">
-        <span>{loading ? "Fetching market data…" : error ? "Market data unavailable" : data ? "Last scan: " + new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Awaiting market data"}</span>
+        <span>{loading ? "Fetching market data…" : error ? (data ? "Refresh failed · previous snapshot" : "Market data unavailable") : restoredSnapshot ? "Saved browser snapshot · refresh pending" : data ? "Last scan: " + new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Awaiting market data"}</span>
         <span>Research only · no orders placed</span>
       </div>
+      {restoredSnapshot && <p className="inline-warning" role="status">Saved browser snapshot · historical data only. Refresh to confirm current availability.</p>}
+      {!snapshotStorage && <p className="inline-warning" role="status">Browser storage unavailable. The scan will not be retained after reload.</p>}
       {error && <div className="error-banner"><strong>Scanner unavailable</strong><span>{error}</span></div>}
       {data?.warnings.map(warning => <div className="inline-warning" key={warning}>{warning}</div>)}
 
@@ -462,7 +477,7 @@ function App() {
         </section>
       </div>
       <section className="v2-breadth"><div className="v2-breadth-header"><div><div className="section-kicker">MARKET EXPLORER</div><h2>Explore the entire market</h2><p>Browse broad-market, index and sector heatmaps in a dedicated workspace.</p></div><button className="v2-outline" onClick={()=>navigate("heatmap")}>Open market heatmaps ↗</button></div></section>
-      <MarketBreadth data={data} loading={loading} error={!!error} onChart={openChart}/>
+      <MarketBreadth data={data} loading={loading} error={!!error} restored={restoredSnapshot} onChart={openChart}/>
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
         <div className="workspace-grid">
@@ -730,16 +745,17 @@ function App() {
           </div>
           <div className="results-actions">
             <div className="search-wrap"><span>⌕</span><input aria-label="Search ticker or company" placeholder="Find a stock…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-            <button className="export-button" disabled={!rows.length || loading || !!error || settingsChanged} onClick={() => downloadCsv(rows)}><span>↓</span> Export CSV</button>
+            <button className="export-button" disabled={!rows.length || loading || !!error || settingsChanged || restoredSnapshot} onClick={() => downloadCsv(rows)}><span>↓</span> Export CSV</button>
           </div>
         </div>
 
         <div className="v2-scan-summary" role="status">
           <span>{loading ? "Refreshing market research" : data ? coverage.usable + " of " + coverage.counts.ALL + " instruments usable" : "Awaiting scan"}</span>
           {data && <span>{coverage.counts.ERROR + coverage.counts.INSUFFICIENT_DATA} with data gaps · {rows.length} displayed</span>}
-          {data && <span>Snapshot: {new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST{data.cached ? " · cached" : ""}</span>}
+          {data && <span>Snapshot: {new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST{restoredSnapshot ? " · saved browser snapshot" : data.cached ? " · cached" : ""}</span>}
         </div>
-        {data && (error || settingsChanged) && <p className="inline-warning" role="status">Previous snapshot shown. {error ? "Refresh failed; values are not current." : "Risk settings changed; scan again to update theoretical quantities."}</p>}
+        {data && (error || settingsChanged || restoredSnapshot) && <p className="inline-warning" role="status">Previous snapshot shown. {error ? "Refresh failed; values are not current." : restoredSnapshot ? "Saved browser snapshot; refresh before exporting." : "Risk settings changed; scan again to update theoretical quantities."}</p>}
+        {!snapshotStorage && <p className="inline-warning" role="status">Browser storage unavailable. The scan will not be retained after reload.</p>}
         <div className="filter-row" role="group" aria-label="Filter scanner results">
           {scanFilters.map((item) => (
             <button key={item} type="button" aria-pressed={filter === item} className={`filter-tab ${filter === item ? "selected" : ""}`} onClick={() => setFilter(item)}>

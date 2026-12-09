@@ -17,6 +17,7 @@ export default function ResearchActivity({events, busy, storageAvailable, onScan
         <div><strong>{event.trigger === "manual" ? "Manual refresh" : "Workspace scan"}</strong><small>{format(event.at)} IST · {event.cached ? "Cached response" : event.total ? "Scanner response" : "No usable response"}</small></div>
         <span className="v2-activity-coverage">{event.usable} / {event.total} usable</span><span className={"v2-activity-status " + event.status}>{event.status}</span>
       </article>)}
-    </div><p className="v2-activity-note">Stored in this browser only. Server-side cron execution history is not connected to this log; the configured schedule does not establish that a run succeeded.</p>
+    </div><p className="v2-activity-note">Stored in this browser only. The scanner also retains its last usable snapshot locally for up to seven days, including theoretical risk settings. Server-side cron execution history is not connected to this log; the configured schedule does not establish that a run succeeded.</p>
   </section>;
 }
+

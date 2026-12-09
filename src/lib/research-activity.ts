@@ -10,9 +10,9 @@ export type Activity = {
   usable: number;
   cached: boolean;
 };
-export function recordActivity(response: Pick<ScanResponse, "results" | "warnings" | "cached"> | null, trigger: Activity["trigger"], at = new Date().toISOString()): Activity {
+export function recordActivity(response: Pick<ScanResponse, "results" | "warnings" | "cached" | "market"> | null, trigger: Activity["trigger"], at = new Date().toISOString()): Activity {
   const coverage = scanCoverage(response?.results ?? []);
-  return { at, trigger, status: !response || !coverage.usable ? "failed" : coverage.usable < coverage.counts.ALL || response.warnings.length > 0 ? "degraded" : "complete", total: coverage.counts.ALL, usable: coverage.usable, cached: response?.cached === true };
+  return { at, trigger, status: !response || !coverage.usable || response.market?.regime === "UNAVAILABLE" ? "failed" : coverage.usable < coverage.counts.ALL || response.warnings.length > 0 ? "degraded" : "complete", total: coverage.counts.ALL, usable: coverage.usable, cached: response?.cached === true };
 }
 export function appendActivity(history: readonly Activity[], event: Activity): Activity[] {
   return [event, ...history].slice(0, ACTIVITY_LIMIT);
@@ -28,3 +28,4 @@ export function decodeActivity(raw: string | null): Activity[] {
       .map(({at,trigger,status,total,usable,cached}) => ({at,trigger,status,total,usable,cached}));
   } catch { return []; }
 }
+

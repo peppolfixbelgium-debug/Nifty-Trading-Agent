@@ -101,6 +101,19 @@ try {
      if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
      await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
    }
+   // Last usable scan persists through reload and remains explicitly historical on failure.
+   await page.route("**/api/scan?**",route=>route.fulfill({json:{...scanFixture,generatedAt:new Date().toISOString()}}));
+   await page.goto("http://127.0.0.1:4173/?view=scanner");
+   await page.getByText("3 of 4 instruments usable",{exact:true}).waitFor();
+   await page.unroute("**/api/scan?**");
+   await page.route("**/api/scan?**",route=>route.fulfill({status:503,json:{error:"Synthetic refresh failure"}}));
+   await page.reload();
+   await page.getByText("Previous snapshot shown. Refresh failed; values are not current.",{exact:true}).waitFor();
+   assert.equal(await page.getByRole("button",{name:/Export CSV/}).isEnabled(),false);
+   await page.getByText(/Snapshot:.*saved browser snapshot/).waitFor();
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-scanner-retained.png`,fullPage:true});
+   await page.unroute("**/api/scan?**");
+   await page.route("**/api/scan?**",route=>route.fulfill({json:scanFixture}));
    // Directory-to-chart workflow and direct exact-ticker chart lookup.
    await page.route("**/api/market-catalogue?q=**",route=>route.fulfill({json:{rows:[{symbol:"NEWCO",name:"New Company Fixture",exchange:"NSE",series:"EQ"}],total:1,universeSize:2500,asOf:"2026-12-08T10:00:00Z",source:"Fixture NSE listing",stale:false}}));
    await page.goto("http://127.0.0.1:4173/?view=directory");
