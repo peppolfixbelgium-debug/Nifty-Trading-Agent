@@ -90,18 +90,20 @@ test("authorized cron entry point reports the daily candles selected by a synthe
   process.env.CRON_SECRET = "fixture-secret";
   try {
     let code = 0;
-    let summary: ReturnType<typeof summarizeScheduledScan> | undefined;
+    let summary: (ReturnType<typeof summarizeScheduledScan> & { cashCalendarFreshness?: { status: string; expectedSessionDate: string | null } }) | undefined;
     const headers: Record<string, string> = {};
     const res = {
       setHeader(name: string, value: string) { headers[name] = value; return this; },
       status(status: number) { code = status; return this; },
-      json(body: ReturnType<typeof summarizeScheduledScan>) { summary = body; return this; }
+      json(body: typeof summary) { summary = body; return this; }
     } as unknown as ApiResponse;
     await handler({ method: "GET", headers: { authorization: "Bearer fixture-secret" } } as ApiRequest, res);
     assert.equal(code, 200);
     assert.equal(headers["Cache-Control"], "no-store");
     assert.equal(summary?.status, "DEGRADED");
     assert.equal(summary?.scanned, UNIVERSE.length);
+    assert.equal(summary?.cashCalendarFreshness?.status, "MIXED");
+    assert.equal(summary?.cashCalendarFreshness?.expectedSessionDate, "2026-12-02");
     assert.deepEqual(summary?.sourceSessions, {
       indexDate: "2026-12-02",
       vixDate: "2026-12-02",
