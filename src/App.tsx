@@ -483,7 +483,7 @@ function App() {
 
 
       </div>}
-      {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol}/>}
+      {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol} onChart={openChart}/>}
       {activePage === "heatmap" && <IndexHeatmap onChart={openChart}/>}
       {activePage === "paper" && <PaperJournal positions={paperState.positions} onChange={updatePaper} storageAvailable={paperState.available} storageError={paperState.readError} onResearch={openResearchSymbol}/>}
       {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage}/>}

@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from "../src/lib/api-types.js";
-import { getMarketChart } from "../src/lib/chart-data.js";
+import { getMarketChart, ChartLookupError } from "../src/lib/chart-data.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "GET") {
@@ -16,10 +16,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(200).json(result);
   } catch (error) {
     const detail = error instanceof Error ? error.message : "Unknown chart error";
-    return res.status(detail.includes("supported chart universe") ? 400 : 502).json({
+    return res.status(error instanceof ChartLookupError ? error.status : 502).json({
       error: "Market chart could not be loaded.",
       detail,
       hint: "The chart uses an unofficial daily/intraday market-data source. Retry later or configure a licensed data provider for production-grade use."
     });
   }
 }
+

@@ -101,6 +101,29 @@ try {
      if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
      await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
    }
+   // Directory-to-chart workflow and direct exact-ticker chart lookup.
+   await page.route("**/api/market-catalogue?q=**",route=>route.fulfill({json:{rows:[{symbol:"NEWCO",name:"New Company Fixture",exchange:"NSE",series:"EQ"}],total:1,universeSize:2500,asOf:"2026-12-08T10:00:00Z",source:"Fixture NSE listing",stale:false}}));
+   await page.goto("http://127.0.0.1:4173/?view=directory");
+   await page.getByRole("button",{name:"Open chart ↗",exact:true}).click();
+   await page.waitForURL("**/?view=charts");
+   await page.getByRole("img",{name:/New Company Fixture candlestick chart/}).waitFor();
+   await page.getByText("NSE directory verified",{exact:true}).waitFor();
+   const chartLookup=page.getByLabel("Look up any eligible NSE equity");
+   await chartLookup.fill("bad/ticker");
+   await page.getByRole("button",{name:"Open chart",exact:true}).click();
+   await page.getByText("Enter an NSE equity ticker, such as RELIANCE.",{exact:true}).waitFor();
+   await chartLookup.fill("NEWCO");
+   await page.getByRole("button",{name:"Open chart",exact:true}).click();
+   await page.getByRole("img",{name:/New Company Fixture candlestick chart/}).waitFor();
+   const lookupSize=await page.evaluate(()=>document.documentElement.scrollWidth);if(lookupSize>width+1)failures.push({width,theme,view:"directory chart",lookupSize});
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-directory-chart.png`,fullPage:true});
+   await page.route("**/api/chart?symbol=MISSING.NS&**",route=>route.fulfill({status:400,json:{detail:"No matching NSE EQ listing was verified."}}));
+   await chartLookup.fill("MISSING");
+   await page.getByRole("button",{name:"Open chart",exact:true}).click();
+   await page.getByText("No matching NSE EQ listing was verified.").waitFor();
+   assert.equal(await page.locator(".terminal-svg-chart").count(),0);
+   await page.unroute("**/api/chart?symbol=MISSING.NS&**");
+   await page.unroute("**/api/market-catalogue?q=**");
    for (const active of [false,true]) {
      await page.route("**/api/opportunities?**",route=>route.fulfill({json:strategyFixture(new URL(route.request().url()),active)}));
      await page.goto("http://127.0.0.1:4173/?view=strategy");
