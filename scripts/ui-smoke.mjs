@@ -262,9 +262,17 @@ try {
    await page.getByText(/original data is preserved/).waitFor();
    assert.equal(await page.evaluate(()=>localStorage.getItem("nifty-v2-notebook-v1")),"{broken");
    await page.evaluate(()=>localStorage.removeItem("nifty-v2-notebook-v1"));
-   await page.route("**/api/ipos",route=>route.fulfill({json:{source:"Synthetic IPO fixture",fetchedAt:"2026-12-08T10:00:00Z",rows:[{name:"Fixture Mainboard",exchange:"NSE",opens:"2026-12-07",closes:"2026-12-09",board:"mainboard",status:"Open",subscription:2,priceBand:"100–110",gmp:null},{name:"Fixture SME",slug:"fixture-sme",exchange:"NSE",opens:"2026-12-10",closes:"2026-12-12",board:"sme",status:"Upcoming",subscription:null,priceBand:"50",gmp:null}]}}));
+   const gmpAt=new Date().toISOString();
+   const gmpObservation={minimum:10,maximum:15,trackers:4,providerName:"Fixture SME Ltd.",sourceUrl:"https://gmptoday.in/ipo/fixture-sme/",sample:true};
+   const gmpIssue={name:"Fixture SME",slug:"fixture-sme",exchange:"NSE",opens:"2026-12-10",closes:"2026-12-12",board:"sme",status:"Upcoming",subscription:null,priceBand:"50",gmp:12.5,gmpSource:"GMP Today fixture",gmpAsOf:gmpAt,gmpObservation};
+   const ipoFixture={source:"Synthetic IPO fixture",fetchedAt:gmpAt,rows:[{name:"Fixture Mainboard",exchange:"NSE",opens:"2026-12-07",closes:"2026-12-09",board:"mainboard",status:"Open",subscription:2,priceBand:"100–110",gmp:null},{...gmpIssue}],gmpSample:{rows:[{...gmpIssue,name:"Fixture SME Ltd."},{...gmpIssue,name:"Unmatched short name",gmp:5,gmpObservation:{...gmpObservation,providerName:"Unmatched short name",minimum:4,maximum:6}}],tracked:20,asOf:gmpAt}};
+   await page.route("**/api/ipos",route=>route.fulfill({json:ipoFixture}));
    await page.goto("http://127.0.0.1:4173/?view=ipo");
    await page.getByText("2 matching issues · 2 in calendar").waitFor();
+   await page.getByText("2 sample issues of 20 tracked · 1 matched calendar issues.",{exact:false}).waitFor();
+   await page.locator(".ipo-issue-grid").getByText("₹12.5",{exact:true}).waitFor();
+   await page.locator(".ipo-issue-grid").getByText("₹10 – ₹15",{exact:true}).waitFor();
+   await page.getByRole("region",{name:"Unofficial GMP sample"}).getByText("Not matched to calendar",{exact:true}).waitFor();
    await page.getByRole("group",{name:"IPO board"}).getByRole("button",{name:"SME",exact:true}).click();
    await page.getByText("1 matching issues · 2 in calendar").waitFor();
    await page.getByLabel("Find an IPO").fill("no match");
@@ -276,6 +284,7 @@ try {
    await page.route("**/api/market-catalogue?kind=ipo&issue=fixture-sme",route=>route.fulfill({json:{pending:true,exchangeOnly:false,basis:"unknown",total:null,final:false,venue:"Fixture",asOf:null,bid:100,offered:null,categories:[{code:"RII",times:null,bid:100,offered:null,applications:12}]}}));
    await page.route("**/api/market-catalogue?kind=ipo&profile=fixture-sme",route=>route.fulfill({json:{slug:"fixture-sme",name:"Fixture SME",opens:"2026-12-10",closes:"2026-12-12",listing:null,allotment:"2026-12-15",updatedAt:"2026-12-09T10:00:00Z",board:"sme",sector:"Fixture manufacturing",registrar:"Fixture registrar",managers:["Fixture Lead Manager"],priceLow:50,priceHigh:50,lotSize:100,lotValue:5000,issueSizeCr:25,sizeEstimated:true,freshCr:20,ofsCr:5,prospectusParsed:true,financials:{revenueCr:40,profitCr:-2,eps:-1,netWorthCr:20,borrowingsCr:0,margin:-5,pe:null},objects:[{purpose:"Working capital fixture",amountCr:10}],documents:[{label:"SEBI RHP filing",url:"https://www.sebi.gov.in/filings/public-issues.html"}]}}));
    await page.getByRole("button",{name:"Explore IPO research ↗"}).click();
+   await page.getByText("Matched provider name: Fixture SME Ltd.",{exact:false}).waitFor();
    await page.getByText("₹5,000",{exact:true}).waitFor();
    await page.getByText("₹-2 Cr",{exact:true}).waitFor();
    await page.getByText("Working capital fixture",{exact:true}).waitFor();
@@ -291,6 +300,13 @@ try {
    await page.getByText("Offer research record unavailable. Try again.",{exact:true}).waitFor();
    assert.equal(await page.getByText("₹5,000",{exact:true}).count(),0);
    await page.getByText("Partial book",{exact:true}).waitFor();
+   await page.getByRole("button",{name:"← Back to IPO calendar"}).click();
+   await page.unroute("**/api/ipos");
+   const oldGmp="2020-12-09T10:00:00Z";
+   await page.route("**/api/ipos",route=>route.fulfill({json:{...ipoFixture,rows:[ipoFixture.rows[0],{...gmpIssue,gmpAsOf:oldGmp}],gmpSample:{...ipoFixture.gmpSample,asOf:oldGmp,rows:ipoFixture.gmpSample.rows.map(r=>({...r,gmpAsOf:oldGmp}))}}}));
+   await page.getByRole("button",{name:"Refresh",exact:true}).click();
+   await page.getByText("GMP sample outside freshness window",{exact:true}).waitFor();
+   assert.equal(await page.locator(".ipo-issue-grid").getByText("₹12.5",{exact:true}).count(),0);
    await page.close();
   }
  }

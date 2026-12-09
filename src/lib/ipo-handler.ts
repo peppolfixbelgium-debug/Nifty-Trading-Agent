@@ -1,6 +1,6 @@
 import {parseSubscription,validIssueSlug,parseIssueProfile} from "./ipo-research.js";
 import type {ApiRequest,ApiResponse} from "./api-types.js";
-import {parseIpos,parsePublicIpoIndex,parseGmpSample,classifyIpoWindow} from "./market-catalogue.js";
+import {parseIpos,parsePublicIpoIndex,parseGmpSample,classifyIpoWindow,attachGmpSample,isCurrentGmpSample} from "./market-catalogue.js";
 let cache:{payload:unknown;at:number}|null=null;
 let pending:Promise<unknown>|null=null;
 async function json(url:string){const r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error("Provider unavailable");return r.json();}
@@ -13,7 +13,10 @@ async function load(){
   json("https://gmptoday.in/api/gmp.json").then(parseGmpSample)
  ]);
  if(index.status==="rejected"&&gmp.status==="rejected")throw Error("Both public feeds unavailable");
- return {rows:index.status==="fulfilled"?index.value:[],fetchedAt:new Date().toISOString(),source:"ipos.markets · curated exchange data",indexUnavailable:index.status==="rejected",gmpSample:gmp.status==="fulfilled"?gmp.value:null,gmpUnavailable:gmp.status==="rejected"};
+ const sample=gmp.status==="fulfilled"?gmp.value:null;
+ const program=index.status==="fulfilled"?index.value:[];
+ const rows=sample?attachGmpSample(program,sample):program;
+ return {rows,fetchedAt:new Date().toISOString(),source:"ipos.markets · curated exchange data",indexUnavailable:index.status==="rejected",gmpSample:sample,gmpUnavailable:gmp.status==="rejected",gmpSampleCurrent:sample?isCurrentGmpSample(sample):false};
 }
 export default async function handler(req:ApiRequest,res:ApiResponse){
  if(req.method!=="GET")return res.status(405).json({error:"Use GET"});

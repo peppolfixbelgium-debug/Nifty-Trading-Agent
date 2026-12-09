@@ -439,3 +439,17 @@
 .ipo-document-links{display:flex;flex-wrap:wrap;gap:8px}
 .ipo-document-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--v2-border);border-radius:8px;background:var(--v2-bg);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:420px){.ipo-profile-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ipo-profile-metrics>div{padding:10px}.ipo-profile-details{grid-template-columns:1fr}}
+
+/* Unofficial IPO observations — preserve attribution, uncertainty and compact alignment. */
+.ipo-sample-status{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--v2-border);border-radius:10px;background:var(--v2-panel);color:var(--v2-text)}
+.ipo-sample-status strong{font-size:13px}.ipo-sample-status p{margin:0;color:var(--v2-muted);font-size:12px;line-height:1.55}
+.ipo-gmp-observation{display:grid;gap:9px;min-width:0;padding:12px;border:1px solid var(--v2-border);border-radius:8px;background:var(--v2-bg)}
+.ipo-gmp-observation-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px}
+.ipo-gmp-observation-head span,.ipo-gmp-observation dt{color:var(--v2-muted);font-size:12px;line-height:1.4}
+.ipo-gmp-observation-head strong{color:var(--v2-text);font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ipo-gmp-observation dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.ipo-gmp-observation dl>div{min-width:0}.ipo-gmp-observation dd{color:var(--v2-text);font-size:13px;font-weight:600;margin:4px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ipo-gmp-observation p,.ipo-gmp-missing{margin:0;color:var(--v2-muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.ipo-gmp-missing{padding:10px 0;border-top:1px solid var(--v2-border)}
+.ipo-gmp-observation a,.ipo-sample-section a{color:var(--v2-accent);text-decoration:underline}
+.ipo-sample-section{display:grid;gap:12px;min-width:0}.ipo-sample-section h2{margin:0;color:var(--v2-text)}

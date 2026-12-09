@@ -41,3 +41,28 @@ test("active IPO pipeline excludes closed and listed issues",()=>{
  assert.equal(classifyIpoWindow("2026-12-07","2026-12-08","2026-12-08"),"Open");
  assert.equal(classifyIpoWindow("2026-12-07","2026-12-08","2026-12-09"),"Closed");
 });
+
+
+import {attachGmpSample,isCurrentGmpSample,currentCalendarGmp} from "../src/lib/market-catalogue.js";
+test("GMP sample attaches only unique legal-name, board and exact offer-window matches",()=>{
+ const now=Date.parse("2026-12-09T12:00:00Z");
+ const rows=parsePublicIpoIndex({issues:[{name:"Example Industries Limited",offer_type:"ipo",open:"2026-12-09",close:"2026-12-12",board:"sme",sub:2},{name:"Other Industries Limited",offer_type:"ipo",open:"2026-12-09",close:"2026-12-12",board:"sme"}]},"2026-12-09");
+ const sample=parseGmpSample({sample:true,updated_at:"2026-12-09T11:00:00Z",n_ipos_tracked:20,ipos:[{name:"Example Industries Ltd.",type:"SME",open_date:"2026-12-09",close_date:"2026-12-12",gmp_median:0,gmp_min:-2,gmp_max:3,gmp_sources:4,slug:"example"}]});
+ const joined=attachGmpSample(rows,sample,now);
+ assert.equal(joined[0].gmp,0);assert.equal(joined[0].subscription,2);
+ assert.equal(joined[0].gmpObservation?.minimum,-2);assert.equal(joined[0].gmpObservation?.trackers,4);assert.equal(joined[1].gmp,null);
+ for(const variant of [{...sample.rows[0],name:"Example"},{...sample.rows[0],board:"mainboard"},{...sample.rows[0],closes:"2026-12-13"}])assert.equal(attachGmpSample(rows,{...sample,rows:[variant]},now)[0].gmp,null);
+ assert.equal(attachGmpSample(rows,{...sample,rows:[sample.rows[0],sample.rows[0]]},now)[0].gmp,null);
+ assert.equal(attachGmpSample([rows[0],rows[0]],sample,now)[0].gmp,null);
+ assert.equal(attachGmpSample([{...rows[0],status:"Closed"}],sample,now)[0].gmp,null);
+ assert.equal(attachGmpSample(rows,sample,now+25*60*60_000)[0].gmp,null);
+ assert.equal(currentCalendarGmp(joined[0],now+25*60*60_000).gmp,null);
+ assert.equal(isCurrentGmpSample({...sample,asOf:"2026-12-10T12:00:00Z"},now),false);
+});
+test("GMP sample rejects impossible calendar dates and inconsistent range while preserving observed median",()=>{
+ const common={type:"SME",open_date:"2026-12-09",close_date:"2026-12-12",gmp_median:5,gmp_min:6,gmp_max:8,gmp_sources:-1,slug:"../bad"};
+ const sample=parseGmpSample({sample:true,updated_at:"2026-12-09T11:00:00Z",ipos:[{...common,name:"Example"},{...common,name:"Bad date",open_date:"2026-02-31"}]});
+ assert.equal(sample.rows.length,1);assert.equal(sample.rows[0].gmp,5);
+ assert.equal(sample.rows[0].gmpObservation?.minimum,null);assert.equal(sample.rows[0].gmpObservation?.trackers,null);
+ assert.equal(sample.rows[0].gmpObservation?.sourceUrl,"https://gmptoday.in");
+});
