@@ -274,12 +274,23 @@ try {
    const ipoSize=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
    if(ipoSize.document>ipoSize.viewport+1)failures.push({width,theme,view:"ipo",...ipoSize});
    await page.route("**/api/market-catalogue?kind=ipo&issue=fixture-sme",route=>route.fulfill({json:{pending:true,exchangeOnly:false,basis:"unknown",total:null,final:false,venue:"Fixture",asOf:null,bid:100,offered:null,categories:[{code:"RII",times:null,bid:100,offered:null,applications:12}]}}));
+   await page.route("**/api/market-catalogue?kind=ipo&profile=fixture-sme",route=>route.fulfill({json:{slug:"fixture-sme",name:"Fixture SME",opens:"2026-12-10",closes:"2026-12-12",listing:null,allotment:"2026-12-15",updatedAt:"2026-12-09T10:00:00Z",board:"sme",sector:"Fixture manufacturing",registrar:"Fixture registrar",managers:["Fixture Lead Manager"],priceLow:50,priceHigh:50,lotSize:100,lotValue:5000,issueSizeCr:25,sizeEstimated:true,freshCr:20,ofsCr:5,prospectusParsed:true,financials:{revenueCr:40,profitCr:-2,eps:-1,netWorthCr:20,borrowingsCr:0,margin:-5,pe:null},objects:[{purpose:"Working capital fixture",amountCr:10}],documents:[{label:"SEBI RHP filing",url:"https://www.sebi.gov.in/filings/public-issues.html"}]}}));
    await page.getByRole("button",{name:"Explore IPO research ↗"}).click();
+   await page.getByText("₹5,000",{exact:true}).waitFor();
+   await page.getByText("₹-2 Cr",{exact:true}).waitFor();
+   await page.getByText("Working capital fixture",{exact:true}).waitFor();
+   await page.getByRole("link",{name:/SEBI RHP filing/}).waitFor();
    await page.getByText("12 applications",{exact:false}).waitFor();
    await page.getByText("Partial book",{exact:true}).waitFor();
    assert.equal(await page.locator(".ipo-demand-track").count(),0);
    const detailSize=await page.evaluate(()=>document.documentElement.scrollWidth);if(detailSize>width+1)failures.push({width,theme,view:"ipo detail",detailSize});
    await page.screenshot({path:`ui-evidence/${width}-${theme}-ipo-detail.png`,fullPage:true});
+   await page.unroute("**/api/market-catalogue?kind=ipo&profile=fixture-sme");
+   await page.route("**/api/market-catalogue?kind=ipo&profile=fixture-sme",route=>route.fulfill({status:502,json:{error:"Fixture provider unavailable"}}));
+   await page.getByRole("button",{name:"Refresh offer"}).click();
+   await page.getByText("Offer research record unavailable. Try again.",{exact:true}).waitFor();
+   assert.equal(await page.getByText("₹5,000",{exact:true}).count(),0);
+   await page.getByText("Partial book",{exact:true}).waitFor();
    await page.close();
   }
  }

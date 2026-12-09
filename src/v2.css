@@ -420,3 +420,22 @@
 .index-heatmap .v2-heatmap button:disabled{opacity:1;cursor:not-allowed}
 .index-heatmap .v2-heatmap button:focus-visible{outline:2px solid var(--v2-accent);outline-offset:2px}
 @media(max-width:360px){.index-heatmap .v2-heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}.heatmap-coverage>div{padding:10px}.heatmap-metrics>div{padding:10px}}
+
+/* IPO offer intelligence: compact aligned metrics, semantic provenance and document actions. */
+.ipo-offer-panel h3{margin:8px 0 0;color:var(--v2-text);font-size:16px;line-height:1.35}
+.ipo-profile-source{display:grid;gap:6px;padding:12px;background:var(--v2-bg);border-radius:8px;border:1px solid var(--v2-border)}
+.ipo-profile-source strong{color:var(--v2-text);font-size:13px;overflow-wrap:anywhere}
+.ipo-profile-source span{color:var(--v2-muted);font-size:12px;line-height:1.5}
+.ipo-profile-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.ipo-profile-metrics>div{display:grid;grid-template-rows:auto 1fr;gap:8px;align-items:end;min-width:0;padding:12px;background:var(--v2-bg);border:1px solid var(--v2-border);border-radius:8px}
+.ipo-profile-metrics span{color:var(--v2-muted);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.ipo-profile-metrics strong{color:var(--v2-text);font-size:clamp(15px,2.4vw,20px);line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ipo-profile-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.ipo-profile-details>div{min-width:0;padding:12px;border:1px solid var(--v2-border);border-radius:8px}
+.ipo-profile-details dt{color:var(--v2-muted);font-size:12px;margin-bottom:6px}.ipo-profile-details dd{margin:0;color:var(--v2-text);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.ipo-proceeds{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.ipo-proceeds li{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap;padding:12px;background:var(--v2-bg);border-radius:8px;color:var(--v2-text);font-size:13px;line-height:1.45}
+.ipo-proceeds li span{flex:1 1 180px;overflow-wrap:anywhere}.ipo-proceeds li strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ipo-document-links{display:flex;flex-wrap:wrap;gap:8px}
+.ipo-document-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--v2-border);border-radius:8px;background:var(--v2-bg);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:420px){.ipo-profile-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ipo-profile-metrics>div{padding:10px}.ipo-profile-details{grid-template-columns:1fr}}
