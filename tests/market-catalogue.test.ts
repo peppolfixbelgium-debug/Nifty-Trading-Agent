@@ -32,3 +32,12 @@ test("reject contradictory historical listing date on a purported current IPO",(
  assert.equal(parsePublicIpoIndex({issues:[base]},"2026-12-08").length,0);
  assert.equal(parsePublicIpoIndex({issues:[{...base,listing:"2026-12-12"}]},"2026-12-08").length,1);
 });
+
+import {classifyIpoWindow} from "../src/lib/market-catalogue.js";
+test("active IPO pipeline excludes closed and listed issues",()=>{
+ const base={name:"Fixture",offer_type:"ipo",open:"2026-12-07",close:"2026-12-09",board:"sme"};
+ const rows=parsePublicIpoIndex({issues:[base,{...base,name:"Future",open:"2026-12-10",close:"2026-12-12"},{...base,name:"Past",open:"2026-11-20",close:"2026-11-22",listing:"2026-11-25"}]},"2026-12-08");
+ assert.deepEqual(filterIpos(rows,"","active","all").map(x=>x.name),["Fixture","Future"]);
+ assert.equal(classifyIpoWindow("2026-12-07","2026-12-08","2026-12-08"),"Open");
+ assert.equal(classifyIpoWindow("2026-12-07","2026-12-08","2026-12-09"),"Closed");
+});

@@ -33,3 +33,5 @@ This project is a research and screening tool. It is not an autonomous trading s
 - Default free IPO sources: ipos.markets public issue index (attributed curation; recent 45-day and upcoming dated IPOs), GMP Today CC BY 4.0 public sample (only sample issues, not full GMP coverage). Independent provider failure states, no approximate name merges, 5-minute response cache. Optional configured feed remains supported.
 - IPO calendar now supports local search, board/status filters and 24-result pagination; populated responsive browser tests cover filters and no-match states.
 - Vercel Hobby deployment failed at 13 serverless functions despite passing all 52 tests. Consolidated IPO and equity directory in one function, with a compatibility rewrite for /api/ipos. No paid upgrade or security changes.
+
+- IPO active pipeline defaults to open/upcoming; archived historical financial profiles removed. Configured feeds receive date-derived status. Financial statement and prospectus enrichment remains unverified and is not fabricated.

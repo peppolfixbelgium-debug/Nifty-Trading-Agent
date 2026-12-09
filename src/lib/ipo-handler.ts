@@ -1,13 +1,13 @@
 import {parseSubscription,validIssueSlug} from "./ipo-research.js";
 import type {ApiRequest,ApiResponse} from "./api-types.js";
-import {parseIpos,parsePublicIpoIndex,parseGmpSample} from "./market-catalogue.js";
+import {parseIpos,parsePublicIpoIndex,parseGmpSample,classifyIpoWindow} from "./market-catalogue.js";
 let cache:{payload:unknown;at:number}|null=null;
 let pending:Promise<unknown>|null=null;
 async function json(url:string){const r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error("Provider unavailable");return r.json();}
 async function load(){
- const override=process.env.IPO_RESEARCH_FEED_URL;
- if(override){if(new URL(override).protocol!=="https:")throw Error("Invalid source");const payload=await json(override);if(!Array.isArray(payload))throw Error("Invalid feed");return {rows:parseIpos(payload),fetchedAt:new Date().toISOString(),source:"Configured IPO research feed"};}
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const override=process.env.IPO_RESEARCH_FEED_URL;
+ if(override){if(new URL(override).protocol!=="https:")throw Error("Invalid source");const payload=await json(override);if(!Array.isArray(payload))throw Error("Invalid feed");return {rows:parseIpos(payload).map(issue=>({...issue,status:classifyIpoWindow(issue.opens,issue.closes,today),board:"Unclassified",subscription:null,priceBand:issue.priceHigh===null?null:issue.priceLow===null?`₹${issue.priceHigh}`:`₹${issue.priceLow} – ₹${issue.priceHigh}`})),fetchedAt:new Date().toISOString(),source:"Configured IPO research feed"};}
  const [index,gmp]=await Promise.allSettled([
   json("https://ipos.markets/data/issues_index.json").then(data=>parsePublicIpoIndex(data,today)),
   json("https://gmptoday.in/api/gmp.json").then(parseGmpSample)
