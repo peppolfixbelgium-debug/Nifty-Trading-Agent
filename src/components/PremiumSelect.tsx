@@ -86,7 +86,7 @@ export default function PremiumSelect({
         <span className="premium-select-chevron" aria-hidden="true">⌄</span>
       </button>
       {open && (
-        <div className="premium-select-menu" style={placement ? {position:"fixed",right:"auto", ...placement} : {visibility:"hidden"}} id={listId} role="listbox" aria-label={ariaLabel}>
+        <div className="premium-select-menu" style={placement ? {position:"fixed",right:"auto", ...placement, top:placement.top ?? "auto"} : {visibility:"hidden"}} id={listId} role="listbox" aria-label={ariaLabel}>
           {options.map((option) => (
             <button
               type="button"
