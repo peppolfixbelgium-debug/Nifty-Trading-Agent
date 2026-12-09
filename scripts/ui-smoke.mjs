@@ -101,6 +101,30 @@ try {
      if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
      await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
    }
+   // Full-directory heatmap: coverage is not the listing count; filters/pagination use the whole result.
+   const heatmapRows=[{symbol:"ABC",name:"Alpha Fixture",change:2,volume:100},{symbol:"DEF",name:"Delta Fixture",change:-1,volume:50},{symbol:"FLAT",name:"Flat Fixture",change:0,volume:20},...Array.from({length:120},(_,i)=>({symbol:"ZZ"+String(i).padStart(3,"0"),name:"Unquoted Fixture "+i,change:null,volume:null}))];
+   const heatmapSnapshot={rows:heatmapRows,scope:"ALL NSE",retrievedAt:"2026-12-09T10:00:00Z",sourceTime:"09-Dec-2026 15:30:00",stale:false,quoteStatus:"available",catalogueAt:"2026-12-09T09:00:00Z",catalogueStale:false};
+   await page.route("**/api/market-catalogue?kind=heatmap&scope=**",route=>route.fulfill({json:heatmapSnapshot}));
+   await page.goto("http://127.0.0.1:4173/?view=heatmap");
+   await page.getByText("2.4%",{exact:true}).waitFor();
+   assert.equal(await page.locator(".index-heatmap .v2-heatmap button").count(),120);
+   await page.getByRole("navigation",{name:"Heatmap pages"}).getByRole("button",{name:"Next"}).click();
+   assert.equal(await page.locator(".index-heatmap .v2-heatmap button").count(),3);
+   await page.getByRole("group",{name:"Index movement"}).getByRole("button",{name:"Unchanged 1"}).click();
+   assert.equal(await page.locator(".index-heatmap .v2-heatmap button").count(),1);
+   await page.getByRole("button",{name:"Clear filters"}).click();
+   await page.getByLabel("Find stock").fill("ZZ119");
+   await page.getByRole("button",{name:/ZZ119, Unquoted Fixture 119/}).waitFor();
+   await page.getByRole("button",{name:"Clear filters"}).click();
+   const heatmapSize=await page.evaluate(()=>document.documentElement.scrollWidth);
+   if(heatmapSize>width+1)failures.push({width,theme,view:"full directory heatmap",heatmapSize});
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-heatmap-populated.png`,fullPage:true});
+   await page.unroute("**/api/market-catalogue?kind=heatmap&scope=**");
+   await page.route("**/api/market-catalogue?kind=heatmap&scope=**",route=>route.fulfill({json:{...heatmapSnapshot,sourceTime:null,quoteStatus:"unavailable",rows:heatmapRows.map(r=>({...r,change:null,volume:null}))}}));
+   await page.getByRole("button",{name:/Refresh/}).click();
+   await page.getByText("Listing directory only · quotes unavailable",{exact:true}).waitFor();
+   await page.getByText("0.0%",{exact:true}).waitFor();
+   await page.unroute("**/api/market-catalogue?kind=heatmap&scope=**");
    // Last usable scan persists through reload and remains explicitly historical on failure.
    await page.route("**/api/scan?**",route=>route.fulfill({json:{...scanFixture,generatedAt:new Date().toISOString()}}));
    await page.goto("http://127.0.0.1:4173/?view=scanner");

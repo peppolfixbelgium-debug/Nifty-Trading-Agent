@@ -394,3 +394,29 @@
 .v2-directory-actions .directory-pin{grid-column:1/-1;color:var(--v2-accent);background:var(--v2-active)}
 .v2-directory-actions .directory-pin:disabled{opacity:1;color:var(--v2-muted);background:var(--v2-bg)}
 @media(max-width:420px){.app-shell.v2-shell[data-page] .notebook-metrics button{padding:10px;min-height:78px}.notebook-metrics{gap:6px}.v2-note-heading .v2-note-tag{max-width:42%}}
+
+/* Market explorer: separate catalogue coverage from actual quote coverage. */
+.index-heatmap .v2-breadth-header{margin-bottom:0}
+.heatmap-note{margin:0;color:var(--v2-muted);font-size:13px;line-height:1.55}
+.heatmap-status{min-width:0;background:var(--v2-bg);border:1px solid var(--v2-border);border-radius:10px;padding:12px;display:grid;gap:12px}
+.heatmap-status>strong{font-size:13px;color:var(--v2-text);line-height:1.4}
+.heatmap-status>strong[data-state=warning]{color:var(--v2-warning)}
+.heatmap-status dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px;margin:0}
+.heatmap-status dt{color:var(--v2-muted);font-size:12px;margin-bottom:4px}
+.heatmap-status dd{margin:0;font-size:13px;color:var(--v2-text);line-height:1.4;overflow-wrap:anywhere}
+.heatmap-coverage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.heatmap-coverage>div{display:grid;gap:8px;align-content:space-between;padding:14px;min-width:0;background:var(--v2-bg);border:1px solid var(--v2-border);border-radius:10px}
+.heatmap-coverage span{color:var(--v2-muted);font-size:12px;line-height:1.4}
+.heatmap-coverage strong{font:600 clamp(20px,3vw,30px) var(--mono);color:var(--v2-text);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.heatmap-coverage small{display:inline-block;font:500 12px var(--display);color:var(--v2-muted)}
+.heatmap-movement-bar{margin:0;gap:2px}.heatmap-metrics{margin:0}
+.heatmap-filter-controls{display:grid;gap:10px;min-width:0}
+.heatmap-filter-controls .v2-heatmap-toolbar{margin:0}
+.heatmap-filter-controls .v2-heatmap-toolbar button{display:inline-flex;gap:6px;align-items:center;justify-content:center;max-width:100%}
+.heatmap-filter-controls button small{font-variant-numeric:tabular-nums;color:var(--v2-muted)}
+.heatmap-results-title{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.heatmap-results-title p{margin:0;color:var(--v2-muted);font-size:12px;line-height:1.4}
+.index-heatmap .v2-heatmap button{height:auto;min-height:76px;grid-template-rows:minmax(24px,auto) 18px;align-content:stretch;overflow-wrap:anywhere}
+.index-heatmap .v2-heatmap button:disabled{opacity:1;cursor:not-allowed}
+.index-heatmap .v2-heatmap button:focus-visible{outline:2px solid var(--v2-accent);outline-offset:2px}
+@media(max-width:360px){.index-heatmap .v2-heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}.heatmap-coverage>div{padding:10px}.heatmap-metrics>div{padding:10px}}

@@ -11,3 +11,44 @@ import {joinListingCoverage} from "../src/lib/index-heatmap.js";
 test("all-listing coverage retains instruments without a quote and preserves zero",()=>{
  assert.deepEqual(joinListingCoverage([{symbol:"A",name:"A"},{symbol:"B",name:"B"}],[{symbol:"A",name:"A",change:0,volume:2}]).map(r=>r.change),[0,null]);
 });
+
+
+import {heatmapCoverage,heatmapRows,validHeatmapSnapshot} from "../src/lib/index-heatmap.js";
+import {createHeatmapLoader} from "../src/lib/index-heatmap-handler.js";
+const master={rows:[{symbol:"ABC",name:"Alpha Company",exchange:"NSE" as const,series:"EQ"},{symbol:"DEF",name:"Delta Company",exchange:"NSE" as const,series:"EQ"}],at:Date.parse("2026-12-09T08:00:00Z"),stale:false};
+const payload={data:[{symbol:"ABC",pChange:0,totalTradedVolume:12}],timestamp:"09-Dec-2026 15:30:00"};
+test("coverage counts quoted and unchanged separately from unquoted catalogue rows",()=>{
+ const rows=joinListingCoverage(master.rows,parseIndexHeatmap(payload,"NIFTY TOTAL MARKET"));
+ assert.deepEqual(heatmapCoverage(rows),{total:2,quoted:1,up:0,down:0,flat:1,missing:1});
+ assert.deepEqual(heatmapRows(rows," alpha ","flat","change").map(r=>r.symbol),["ABC"]);
+ assert.deepEqual(heatmapRows(rows,"","missing","losers").map(r=>r.symbol),["DEF"]);
+ assert.deepEqual(heatmapRows(rows,"","all","losers").map(r=>r.symbol),["ABC","DEF"]);
+});
+test("ALL NSE quote failure shows directory-only, throttles retries and recovers",async()=>{
+ let time=master.at,calls=0,fail=true;
+ const loader=createHeatmapLoader(async()=>{calls++;return fail?new Response("",{status:503}):Response.json(payload)},async()=>master,()=>time);
+ const degraded=await loader("ALL NSE");
+ assert.equal(degraded.quoteStatus,"unavailable");assert.equal(degraded.sourceTime,null);
+ assert.equal(heatmapCoverage(degraded.rows).missing,2);assert.ok(validHeatmapSnapshot(degraded,"ALL NSE"));
+ await loader("ALL NSE");assert.equal(calls,1);
+ time+=31_000;fail=false;
+ const fresh=await loader("ALL NSE");assert.equal(fresh.quoteStatus,"available");assert.equal(fresh.catalogueAt,new Date(master.at).toISOString());
+ assert.ok(validHeatmapSnapshot(fresh,"ALL NSE"));
+ time+=121_000;fail=true;
+ const stale=await loader("ALL NSE");assert.equal(stale.stale,true);assert.equal(stale.retrievedAt,fresh.retrievedAt);assert.deepEqual(stale.rows,fresh.rows);
+});
+test("index requests coalesce and reject unusable first snapshots without a catalogue",async()=>{
+ let calls=0;
+ const loader=createHeatmapLoader(async()=>{calls++;return Response.json(payload)},async()=>master,()=>master.at);
+ const [a,b]=await Promise.all([loader("NIFTY 50"),loader("NIFTY 50")]);
+ assert.equal(calls,1);assert.deepEqual(a,b);assert.equal(a.catalogueAt,null);
+ const empty=createHeatmapLoader(async()=>Response.json({data:[{symbol:"ABC",pChange:null}]}),async()=>master,()=>master.at);
+ await assert.rejects(empty("NIFTY 50"));
+});
+test("snapshot validation rejects wrong scope, duplicates and fake available quotes",async()=>{
+ const loader=createHeatmapLoader(async()=>Response.json(payload),async()=>master,()=>master.at);
+ const data=await loader("ALL NSE");
+ assert.equal(validHeatmapSnapshot(data,"NIFTY 50"),false);
+ assert.equal(validHeatmapSnapshot({...data,rows:[...data.rows,data.rows[0]]},"ALL NSE"),false);
+ assert.equal(validHeatmapSnapshot({...data,quoteStatus:"unavailable"},"ALL NSE"),false);
+});
