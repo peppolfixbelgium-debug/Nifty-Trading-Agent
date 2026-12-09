@@ -20,6 +20,7 @@ export function joinListingCoverage(listings:readonly {symbol:string;name:string
 
 export type HeatmapSnapshot = {
  rows: HeatmapRow[]; scope: string; retrievedAt: string; sourceTime: string | null;
+ quoteSource?: "nse-cash-eod" | "nse-index" | "none";
  stale: boolean; quoteStatus: "available" | "unavailable"; catalogueAt: string | null; catalogueStale: boolean;
 };
 export type HeatmapMovement = "all" | "up" | "down" | "flat" | "missing";
@@ -46,6 +47,9 @@ export function validHeatmapSnapshot(value: unknown, scope: string): value is He
  const date=(v:unknown)=>typeof v==="string"&&Number.isFinite(Date.parse(v));
  const finite=(v:unknown)=>typeof v==="number"&&Number.isFinite(v);
  return s.scope===scope&&date(s.retrievedAt)&&typeof s.stale==="boolean"&&(s.sourceTime===null||typeof s.sourceTime==="string")&&
+   (s.quoteSource===undefined||s.quoteSource==="nse-index"||s.quoteSource==="none"||s.quoteSource==="nse-cash-eod")&&
+   (s.quoteSource!=="nse-cash-eod"||(scope==="ALL NSE"&&s.quoteStatus==="available"&&typeof s.sourceTime==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s.sourceTime)&&date(s.sourceTime)))&&
+   (s.quoteSource!=="none"||s.quoteStatus==="unavailable")&&
    (s.quoteStatus==="available"||s.quoteStatus==="unavailable")&&typeof s.catalogueStale==="boolean"&&
    (scope==="ALL NSE"?date(s.catalogueAt):s.catalogueAt===null)&&Array.isArray(s.rows)&&s.rows.length>0&&s.rows.every(r=>r&&
      typeof r.symbol==="string"&&/^[A-Z0-9&.-]{1,30}$/.test(r.symbol)&&typeof r.name==="string"&&

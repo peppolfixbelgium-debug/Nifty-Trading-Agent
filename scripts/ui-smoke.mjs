@@ -103,10 +103,12 @@ try {
    }
    // Full-directory heatmap: coverage is not the listing count; filters/pagination use the whole result.
    const heatmapRows=[{symbol:"ABC",name:"Alpha Fixture",change:2,volume:100},{symbol:"DEF",name:"Delta Fixture",change:-1,volume:50},{symbol:"FLAT",name:"Flat Fixture",change:0,volume:20},...Array.from({length:120},(_,i)=>({symbol:"ZZ"+String(i).padStart(3,"0"),name:"Unquoted Fixture "+i,change:null,volume:null}))];
-   const heatmapSnapshot={rows:heatmapRows,scope:"ALL NSE",retrievedAt:"2026-12-09T10:00:00Z",sourceTime:"09-Dec-2026 15:30:00",stale:false,quoteStatus:"available",catalogueAt:"2026-12-09T09:00:00Z",catalogueStale:false};
+   const heatmapSnapshot={rows:heatmapRows,scope:"ALL NSE",retrievedAt:"2026-12-09T10:00:00Z",sourceTime:"2026-12-09",quoteSource:"nse-cash-eod",stale:false,quoteStatus:"available",catalogueAt:"2026-12-09T09:00:00Z",catalogueStale:false};
    await page.route("**/api/market-catalogue?kind=heatmap&scope=**",route=>route.fulfill({json:heatmapSnapshot}));
    await page.goto("http://127.0.0.1:4173/?view=heatmap");
    await page.getByText("2.4%",{exact:true}).waitFor();
+   await page.getByText("NSE cash-market close · end of day",{exact:true}).waitFor();
+   await page.getByText("Trading session (IST)",{exact:true}).waitFor();
    assert.equal(await page.locator(".index-heatmap .v2-heatmap button").count(),120);
    await page.getByRole("navigation",{name:"Heatmap pages"}).getByRole("button",{name:"Next"}).click();
    assert.equal(await page.locator(".index-heatmap .v2-heatmap button").count(),3);
@@ -120,7 +122,7 @@ try {
    if(heatmapSize>width+1)failures.push({width,theme,view:"full directory heatmap",heatmapSize});
    await page.screenshot({path:`ui-evidence/${width}-${theme}-heatmap-populated.png`,fullPage:true});
    await page.unroute("**/api/market-catalogue?kind=heatmap&scope=**");
-   await page.route("**/api/market-catalogue?kind=heatmap&scope=**",route=>route.fulfill({json:{...heatmapSnapshot,sourceTime:null,quoteStatus:"unavailable",rows:heatmapRows.map(r=>({...r,change:null,volume:null}))}}));
+   await page.route("**/api/market-catalogue?kind=heatmap&scope=**",route=>route.fulfill({json:{...heatmapSnapshot,sourceTime:null,quoteSource:"none",quoteStatus:"unavailable",rows:heatmapRows.map(r=>({...r,change:null,volume:null}))}}));
    await page.getByRole("button",{name:/Refresh/}).click();
    await page.getByText("Listing directory only · quotes unavailable",{exact:true}).waitFor();
    await page.getByText("0.0%",{exact:true}).waitFor();

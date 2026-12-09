@@ -30,7 +30,7 @@ test("ALL NSE quote failure shows directory-only, throttles retries and recovers
  const degraded=await loader("ALL NSE");
  assert.equal(degraded.quoteStatus,"unavailable");assert.equal(degraded.sourceTime,null);
  assert.equal(heatmapCoverage(degraded.rows).missing,2);assert.ok(validHeatmapSnapshot(degraded,"ALL NSE"));
- await loader("ALL NSE");assert.equal(calls,1);
+ const initialCalls=calls;await loader("ALL NSE");assert.equal(calls,initialCalls);
  time+=31_000;fail=false;
  const fresh=await loader("ALL NSE");assert.equal(fresh.quoteStatus,"available");assert.equal(fresh.catalogueAt,new Date(master.at).toISOString());
  assert.ok(validHeatmapSnapshot(fresh,"ALL NSE"));
@@ -51,4 +51,31 @@ test("snapshot validation rejects wrong scope, duplicates and fake available quo
  assert.equal(validHeatmapSnapshot(data,"NIFTY 50"),false);
  assert.equal(validHeatmapSnapshot({...data,rows:[...data.rows,data.rows[0]]},"ALL NSE"),false);
  assert.equal(validHeatmapSnapshot({...data,quoteStatus:"unavailable"},"ALL NSE"),false);
+});
+
+import {cashReportDates,cashReportUrl,parseCashHeatmap} from "../src/lib/cash-heatmap.js";
+const cashHeader="SYMBOL, SERIES, DATE1, PREV_CLOSE, CLOSE_PRICE, TTL_TRD_QNTY\n";
+const cashCsv=cashHeader+"ABC, EQ, 09-Dec-2026, 100, 105, 50\nDEF, EQ, 09-Dec-2026, 100, 100, 20\n";
+test("cash report dates are based on IST and avoid a pre-close report",()=>{
+ assert.equal(cashReportDates(Date.parse("2026-12-09T09:59:00Z"))[0],"2026-12-08");
+ assert.equal(cashReportDates(Date.parse("2026-12-09T10:00:00Z"))[0],"2026-12-09");
+ assert.equal(cashReportDates(Date.parse("2026-12-09T21:00:00Z"))[0],"2026-12-09");
+ assert.match(cashReportUrl("2026-12-09"),/sec_bhavdata_full_09122026.csv$/);
+});
+test("cash report requires exact symbol, series, session and valid traded prices",()=>{
+ const rows=parseCashHeatmap(cashCsv+"ABC, BE, 09-Dec-2026, 1, 999, 5\nZZZ, EQ, 09-Dec-2026, 1, 2, 10", "2026-12-09",master.rows);
+ assert.deepEqual(rows.map(r=>[r.symbol,r.change,r.volume]),[["ABC",5,50],["DEF",0,20]]);
+ assert.deepEqual(parseCashHeatmap(cashCsv,"2026-12-08",master.rows),[]);
+ assert.deepEqual(parseCashHeatmap(cashHeader+"ABC, EQ, 09-Dec-2026, 0, 100, 1\nDEF, EQ, 09-Dec-2026, 10, 10, 0", "2026-12-09",master.rows),[]);
+ assert.deepEqual(parseCashHeatmap(cashCsv+"ABC, EQ, 09-Dec-2026, 100, 105, 50\n", "2026-12-09",master.rows).map(r=>r.symbol),["DEF"]);
+});
+test("ALL NSE uses one dated cash report when the index API fails, retaining real zero moves",async()=>{
+ const calls:string[]=[];const time=Date.parse("2026-12-09T21:00:00Z");
+ const loader=createHeatmapLoader(async u=>{calls.push(String(u));return String(u).includes("09122026.csv")?new Response(cashCsv):new Response("",{status:503});},async()=>master,()=>time);
+ const s=await loader("ALL NSE");assert.equal(s.quoteSource,"nse-cash-eod");assert.equal(s.sourceTime,"2026-12-09");assert.equal(heatmapCoverage(s.rows).quoted,2);assert.ok(validHeatmapSnapshot(s,"ALL NSE"));assert.equal(calls.length,2);
+});
+test("cash report falls back to a preceding available session without mixing quotes",async()=>{
+ const time=Date.parse("2026-12-09T21:00:00Z");
+ const loader=createHeatmapLoader(async u=>String(u).includes("08122026.csv")?new Response(cashCsv.replaceAll("09-Dec","08-Dec")):new Response("",{status:503}),async()=>master,()=>time);
+ const s=await loader("ALL NSE");assert.equal(s.sourceTime,"2026-12-08");assert.equal(s.quoteSource,"nse-cash-eod");
 });

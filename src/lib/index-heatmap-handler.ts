@@ -1,5 +1,6 @@
 import type {ApiRequest,ApiResponse} from "./api-types.js";
 import {HEATMAP_SCOPES,parseIndexHeatmap,joinListingCoverage,type HeatmapSnapshot} from "./index-heatmap.js";
+import {loadCashHeatmap} from "./cash-heatmap.js";
 import {getNseCatalogue,type CatalogueSnapshot} from "./nse-catalogue-source.js";
 
 const FRESH_MS=120_000, RETRY_MS=30_000, MAX_AGE_MS=24*60*60*1000;
@@ -20,16 +21,25 @@ export function createHeatmapLoader(fetcher:typeof fetch=fetch, catalogue:()=>Pr
        if(!rows.some(r=>r.change!==null))throw Error("No usable quotes");
        return {rows,sourceTime:typeof payload.timestamp==="string"&&payload.timestamp.trim()?payload.timestamp:null};
      }).catch(()=>null);
-     const [quotes,master]=await Promise.all([quoteRequest,scope==="ALL NSE"?catalogue():Promise.resolve(null)]);
+     const master=scope==="ALL NSE"?await catalogue():null;
+     // A single cash report has much wider listing coverage than the Total Market index.
+     // Do not blend different sessions or price definitions into one breadth calculation.
+     const cash=master?await loadCashHeatmap(fetcher,master.rows,now()):null;
+     if(cash&&master){
+       if(previous?.quoteSource==="nse-cash-eod"&&previous.sourceTime&&previous.sourceTime>cash.day&&now()-Date.parse(previous.retrievedAt)<MAX_AGE_MS)throw Error("Keep newer usable report");
+       const snapshot:HeatmapSnapshot={rows:joinListingCoverage(master.rows,cash.rows),scope,retrievedAt:new Date(now()).toISOString(),sourceTime:cash.day,quoteSource:"nse-cash-eod",stale:master.stale,quoteStatus:"available",catalogueAt:new Date(master.at).toISOString(),catalogueStale:master.stale};
+       cache.set(scope,snapshot);degraded.delete(scope);retryAfter.delete(scope);return snapshot;
+     }
+     const quotes=await quoteRequest;
      if(!quotes||(master&&!joinListingCoverage(master.rows,quotes.rows).some(r=>r.change!==null))){
        if(previous&&now()-Date.parse(previous.retrievedAt)<MAX_AGE_MS)throw Error("Keep previous usable quotes");
        if(!master)throw Error("Quote source unavailable");
-       const snapshot:HeatmapSnapshot={rows:joinListingCoverage(master.rows,[]),scope,retrievedAt:new Date(now()).toISOString(),sourceTime:null,stale:master.stale,quoteStatus:"unavailable",catalogueAt:new Date(master.at).toISOString(),catalogueStale:master.stale};
+       const snapshot:HeatmapSnapshot={rows:joinListingCoverage(master.rows,[]),scope,retrievedAt:new Date(now()).toISOString(),sourceTime:null,quoteSource:"none",stale:master.stale,quoteStatus:"unavailable",catalogueAt:new Date(master.at).toISOString(),catalogueStale:master.stale};
        degraded.set(scope,snapshot);retryAfter.set(scope,now()+RETRY_MS);return snapshot;
      }
      const rows=master?joinListingCoverage(master.rows,quotes.rows):quotes.rows;
      if(!rows.some(r=>r.change!==null))throw Error("No matching usable quotes");
-     const snapshot:HeatmapSnapshot={rows,scope,retrievedAt:new Date(now()).toISOString(),sourceTime:quotes.sourceTime,stale:!!master?.stale,quoteStatus:"available",catalogueAt:master?new Date(master.at).toISOString():null,catalogueStale:!!master?.stale};
+     const snapshot:HeatmapSnapshot={rows,scope,retrievedAt:new Date(now()).toISOString(),sourceTime:quotes.sourceTime,quoteSource:"nse-index",stale:!!master?.stale,quoteStatus:"available",catalogueAt:master?new Date(master.at).toISOString():null,catalogueStale:!!master?.stale};
      cache.set(scope,snapshot);degraded.delete(scope);retryAfter.delete(scope);return snapshot;
    }catch {
      retryAfter.set(scope,now()+RETRY_MS);
