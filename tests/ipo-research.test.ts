@@ -8,3 +8,5 @@ test("subscription distinguishes lower bounds and missing data",()=>{
  assert.throws(()=>parseSubscription({slug:"other",name:"Other"},"abc"));
  assert.equal(validIssueSlug("../bad"),false);
 });
+
+test("partial books never claim a consolidated multiple",()=>{for(const flag of ["subscription_pending","bse_exchange_only"]){const b=parseSubscription({slug:"abc",name:"ABC",basis:"exact",total_times:9,[flag]:true,categories:{RII:{applications:0}}},"abc");assert.equal(b.pending,true);assert.equal(b.total,null);assert.equal(b.categories[0].applications,0);}});

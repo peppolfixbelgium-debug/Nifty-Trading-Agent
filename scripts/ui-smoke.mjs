@@ -109,7 +109,7 @@ try {
    await page.screenshot({path:`ui-evidence/${width}-${theme}-notebook-populated.png`,fullPage:true});
    await page.getByRole("button",{name:"Remove",exact:true}).click();
    await page.getByText("Start your research collection").waitFor();
-   await page.route("**/api/ipos",route=>route.fulfill({json:{source:"Synthetic IPO fixture",fetchedAt:"2026-12-08T10:00:00Z",rows:[{name:"Fixture Mainboard",exchange:"NSE",opens:"2026-12-07",closes:"2026-12-09",board:"mainboard",status:"Open",subscription:2,priceBand:"100–110",gmp:null},{name:"Fixture SME",exchange:"NSE",opens:"2026-12-10",closes:"2026-12-12",board:"sme",status:"Upcoming",subscription:null,priceBand:"50",gmp:null}]}}));
+   await page.route("**/api/ipos",route=>route.fulfill({json:{source:"Synthetic IPO fixture",fetchedAt:"2026-12-08T10:00:00Z",rows:[{name:"Fixture Mainboard",exchange:"NSE",opens:"2026-12-07",closes:"2026-12-09",board:"mainboard",status:"Open",subscription:2,priceBand:"100–110",gmp:null},{name:"Fixture SME",slug:"fixture-sme",exchange:"NSE",opens:"2026-12-10",closes:"2026-12-12",board:"sme",status:"Upcoming",subscription:null,priceBand:"50",gmp:null}]}}));
    await page.goto("http://127.0.0.1:4173/?view=ipo");
    await page.getByText("2 matching issues · 2 in calendar").waitFor();
    await page.getByRole("group",{name:"IPO board"}).getByRole("button",{name:"SME",exact:true}).click();
@@ -120,6 +120,13 @@ try {
    await page.screenshot({path:`ui-evidence/${width}-${theme}-ipo-populated.png`,fullPage:true});
    const ipoSize=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
    if(ipoSize.document>ipoSize.viewport+1)failures.push({width,theme,view:"ipo",...ipoSize});
+   await page.route("**/api/market-catalogue?kind=ipo&issue=fixture-sme",route=>route.fulfill({json:{pending:true,exchangeOnly:false,basis:"unknown",total:null,final:false,venue:"Fixture",asOf:null,bid:100,offered:null,categories:[{code:"RII",times:null,bid:100,offered:null,applications:12}]}}));
+   await page.getByRole("button",{name:"Explore IPO research ↗"}).click();
+   await page.getByText("12 applications",{exact:false}).waitFor();
+   await page.getByText("Partial book",{exact:true}).waitFor();
+   assert.equal(await page.locator(".ipo-demand-track").count(),0);
+   const detailSize=await page.evaluate(()=>document.documentElement.scrollWidth);if(detailSize>width+1)failures.push({width,theme,view:"ipo detail",detailSize});
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-ipo-detail.png`,fullPage:true});
    await page.close();
   }
  }

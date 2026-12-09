@@ -35,3 +35,5 @@ This project is a research and screening tool. It is not an autonomous trading s
 - Vercel Hobby deployment failed at 13 serverless functions despite passing all 52 tests. Consolidated IPO and equity directory in one function, with a compatibility rewrite for /api/ipos. No paid upgrade or security changes.
 
 - IPO active pipeline defaults to open/upcoming; archived historical financial profiles removed. Configured feeds receive date-derived status. Financial statement and prospectus enrichment remains unverified and is not fabricated.
+
+- IPO detail includes issue timeline, subscription refresh, application counts and explicit partial/exchange-only book handling. Category bars omit unknown values rather than drawing a zero. Financial prospectus enrichment remains unverified.
