@@ -127,6 +127,24 @@ try {
    await page.getByText("Listing directory only · quotes unavailable",{exact:true}).waitFor();
    await page.getByText("0.0%",{exact:true}).waitFor();
    await page.unroute("**/api/market-catalogue?kind=heatmap&scope=**");
+   // Sector fallback: current constituent membership is distinct from the cash session.
+   const sectorSnapshot={...heatmapSnapshot,scope:"NIFTY BANK",rows:heatmapRows.slice(0,3).map(r=>r.symbol==="DEF"?{...r,change:-4}:r),catalogueAt:null,membershipAt:"2026-12-09T20:00:00Z"};
+   await page.route("**/api/market-catalogue?kind=heatmap&scope=**",route=>route.fulfill({json:sectorSnapshot}));
+   await page.getByRole("button",{name:/Market universe:/}).click();
+   await page.getByRole("option",{name:/^NIFTY BANK/}).click();
+   await page.getByText("Constituents retrieved",{exact:true}).waitFor();
+   await page.getByText("100.0%",{exact:true}).waitFor();
+   await page.getByRole("link",{name:/NSE constituent file/}).waitFor();
+   await page.getByLabel("Color intensity legend").waitFor();
+   assert.equal(await page.locator(".index-heatmap .v2-heatmap button.down[data-strength=high]").count(),1);
+   const sectorWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
+   if(sectorWidth>width+1)failures.push({width,theme,view:"sector heatmap",sectorWidth});
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-sector-heatmap.png`,fullPage:true});
+   await page.unroute("**/api/market-catalogue?kind=heatmap&scope=**");
+   await page.route("**/api/market-catalogue?kind=heatmap&scope=**",route=>route.fulfill({json:{...sectorSnapshot,sourceTime:null,quoteSource:"none",quoteStatus:"unavailable",rows:sectorSnapshot.rows.map(r=>({...r,change:null,volume:null}))}}));
+   await page.getByRole("button",{name:/Refresh/}).click();
+   await page.getByText("Index constituents only · quotes unavailable",{exact:true}).waitFor();
+   await page.unroute("**/api/market-catalogue?kind=heatmap&scope=**");
    // Last usable scan persists through reload and remains explicitly historical on failure.
    await page.route("**/api/scan?**",route=>route.fulfill({json:{...scanFixture,generatedAt:new Date().toISOString()}}));
    await page.goto("http://127.0.0.1:4173/?view=scanner");

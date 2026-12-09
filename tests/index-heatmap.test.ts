@@ -79,3 +79,31 @@ test("cash report falls back to a preceding available session without mixing quo
  const loader=createHeatmapLoader(async u=>String(u).includes("08122026.csv")?new Response(cashCsv.replaceAll("09-Dec","08-Dec")):new Response("",{status:503}),async()=>master,()=>time);
  const s=await loader("ALL NSE");assert.equal(s.sourceTime,"2026-12-08");assert.equal(s.quoteSource,"nse-cash-eod");
 });
+
+import {indexConstituentUrl,parseIndexConstituents} from "../src/lib/index-constituents.js";
+const membershipCsv='Company Name,Industry,Symbol,Series,ISIN Code\n"Alpha, Ltd",IT,ABC,EQ,INE000A01012\nDelta Company,IT,DEF,EQ,INE000B01012\nDummy Example,IT,DUMMYABC,EQ,DUM510W01014\n';
+test("constituent file allowlist and strict parser preserve exact series and omit exchange dummy entries",()=>{
+ assert.equal(new Set(HEATMAP_SCOPES.map(indexConstituentUrl)).size,17);
+ assert.equal(indexConstituentUrl("__proto__"),null);assert.equal(indexConstituentUrl("../foo"),null);
+ assert.deepEqual(parseIndexConstituents(membershipCsv).map(r=>[r.symbol,r.name,r.series]),[["ABC","Alpha, Ltd","EQ"],["DEF","Delta Company","EQ"]]);
+ assert.deepEqual(parseIndexConstituents(membershipCsv+"Duplicate,IT,ABC,EQ,INE000A01012\n"),[]);
+ assert.deepEqual(parseIndexConstituents(membershipCsv+"Malformed,IT,ZZZ,EQ,INVALID\n"),[]);
+});
+test("index provider failure recovers with current constituents and one dated cash session",async()=>{
+ const now=Date.parse("2026-12-09T21:00:00Z"),calls:string[]=[];
+ const loader=createHeatmapLoader(async u=>{const url=String(u);calls.push(url);return url.includes("ind_niftyitlist.csv")?new Response(membershipCsv):url.includes("09122026.csv")?new Response(cashCsv+"ZZZ, EQ, 09-Dec-2026, 100, 999, 50\n"):new Response("",{status:503});},async()=>{throw Error("index does not need listing catalogue")},()=>now);
+ const s=await loader("NIFTY IT");assert.equal(s.quoteSource,"nse-cash-eod");assert.equal(s.sourceTime,"2026-12-09");assert.equal(s.membershipAt,new Date(now).toISOString());assert.equal(s.catalogueAt,null);assert.deepEqual(s.rows.map(r=>[r.symbol,r.change]),[["ABC",5],["DEF",0]]);assert.ok(validHeatmapSnapshot(s,"NIFTY IT"));assert.equal(calls.length,3);
+ assert.equal(validHeatmapSnapshot({...s,membershipAt:undefined},"NIFTY IT"),false);
+});
+test("index membership survives quote outage without fabricating changes; recovery is retryable",async()=>{
+ let now=Date.parse("2026-12-09T21:00:00Z"),cash=false,calls=0;
+ const loader=createHeatmapLoader(async u=>{calls++;return String(u).includes("ind_niftybanklist.csv")?new Response(membershipCsv):cash&&String(u).includes("09122026.csv")?new Response(cashCsv):new Response("",{status:503});},async()=>master,()=>now);
+ const d=await loader("NIFTY BANK");assert.equal(d.quoteStatus,"unavailable");assert.equal(d.rows.length,2);assert.equal(heatmapCoverage(d.rows).missing,2);assert.ok(validHeatmapSnapshot(d,"NIFTY BANK"));const initial=calls;await loader("NIFTY BANK");assert.equal(calls,initial);
+ now+=31_000;cash=true;const fresh=await loader("NIFTY BANK");assert.equal(fresh.quoteSource,"nse-cash-eod");assert.equal(heatmapCoverage(fresh.rows).quoted,2);
+ now+=121_000;cash=false;const stale=await loader("NIFTY BANK");assert.equal(stale.stale,true);assert.equal(stale.sourceTime,fresh.sourceTime);assert.deepEqual(stale.rows,fresh.rows);
+});
+
+import {heatmapStrength} from "../src/lib/index-heatmap.js";
+test("heatmap magnitude bands are symmetric, fixed and distinguish missing from flat",()=>{
+ assert.deepEqual([null,0,0.5,-0.5,1,-1,2.99,3,-3].map(heatmapStrength),["none","none","low","low","medium","medium","medium","high","high"]);
+});

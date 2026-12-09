@@ -1,5 +1,6 @@
 import type {ApiRequest,ApiResponse} from "./api-types.js";
 import {HEATMAP_SCOPES,parseIndexHeatmap,joinListingCoverage,type HeatmapSnapshot} from "./index-heatmap.js";
+import {fetchIndexConstituents} from "./index-constituents.js";
 import {loadCashHeatmap} from "./cash-heatmap.js";
 import {getNseCatalogue,type CatalogueSnapshot} from "./nse-catalogue-source.js";
 
@@ -31,6 +32,19 @@ export function createHeatmapLoader(fetcher:typeof fetch=fetch, catalogue:()=>Pr
        cache.set(scope,snapshot);degraded.delete(scope);retryAfter.delete(scope);return snapshot;
      }
      const quotes=await quoteRequest;
+     // For a failed index feed, join the official currently published constituent list
+     // to one dated cash-market report. Membership is not a historical as-of list.
+     if(!quotes&&scope!=="ALL NSE"){
+       const membership=await fetchIndexConstituents(fetcher,scope,now);
+       if(membership){
+         const report=await loadCashHeatmap(fetcher,membership.rows,now());
+         if(previous&&now()-Date.parse(previous.retrievedAt)<MAX_AGE_MS&&(!report||(previous.quoteSource==="nse-cash-eod"&&previous.sourceTime&&previous.sourceTime>report.day)))throw Error("Keep previous usable quotes");
+         const snapshot:HeatmapSnapshot={rows:joinListingCoverage(membership.rows,report?.rows??[]),scope,retrievedAt:new Date(now()).toISOString(),sourceTime:report?.day??null,quoteSource:report?"nse-cash-eod":"none",stale:false,quoteStatus:report?"available":"unavailable",catalogueAt:null,catalogueStale:false,membershipAt:membership.at};
+         if(report){cache.set(scope,snapshot);degraded.delete(scope);retryAfter.delete(scope);}
+         else{degraded.set(scope,snapshot);retryAfter.set(scope,now()+RETRY_MS);}
+         return snapshot;
+       }
+     }
      if(!quotes||(master&&!joinListingCoverage(master.rows,quotes.rows).some(r=>r.change!==null))){
        if(previous&&now()-Date.parse(previous.retrievedAt)<MAX_AGE_MS)throw Error("Keep previous usable quotes");
        if(!master)throw Error("Quote source unavailable");

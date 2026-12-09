@@ -455,3 +455,15 @@
 .ipo-sample-section{display:grid;gap:12px;min-width:0}.ipo-sample-section h2{margin:0;color:var(--v2-text)}
 .heatmap-status>p{margin:0;color:var(--v2-muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
 .heatmap-status>p a{color:var(--v2-accent);text-decoration:underline;text-underline-offset:2px}
+
+/* Fixed magnitude bands use existing semantic colors, not filter-relative scales. */
+.index-heatmap .up[data-strength=low]{background:color-mix(in srgb,var(--v2-positive-bg) 55%,var(--v2-bg))}
+.index-heatmap .up[data-strength=medium]{background:var(--v2-positive-bg)}
+.index-heatmap .up[data-strength=high]{background:color-mix(in srgb,var(--v2-positive) 13%,var(--v2-positive-bg))}
+.index-heatmap .down[data-strength=low]{background:color-mix(in srgb,var(--v2-negative-bg) 55%,var(--v2-bg))}
+.index-heatmap .down[data-strength=medium]{background:var(--v2-negative-bg)}
+.index-heatmap .down[data-strength=high]{background:color-mix(in srgb,var(--v2-negative) 13%,var(--v2-negative-bg))}
+.heatmap-intensity{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--v2-muted);font-size:11px;line-height:1.5}
+.heatmap-intensity>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.heatmap-intensity>span:first-child{font-weight:600;color:var(--v2-text)}
+.heatmap-swatch{display:inline-block;width:12px;height:12px;border:1px solid var(--v2-border);border-radius:3px;flex-shrink:0}
