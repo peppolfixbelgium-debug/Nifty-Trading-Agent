@@ -42,3 +42,4 @@ This project is a research and screening tool. It is not an autonomous trading s
 
 - Global command search queries the existing NSE listing directory, merges curated fallback stocks, ranks exact matches, and provides keyboard-accessible workspace and stock-research navigation. Directory failures and cached data are explicit. This expands research discovery, not scanner or chart coverage. Browser regression checks exercise a non-curated ticker, keyboard selection, provider failure, and mobile navigation alongside existing responsive checks.
 
+- Paper trading journal: manual long-equity hypothetical entry and exit, user-entered price/fees, exact-paise arithmetic, realized results only on closing, status filters and browser-local persistence. Corrupt storage is preserved and blocks writes; no broker, auto-fills, live marks, cash balance or performance forecast. Responsive populated/empty regression coverage across both themes.

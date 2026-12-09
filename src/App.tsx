@@ -1,3 +1,5 @@
+import PaperJournal from "./components/PaperJournal";
+import { PAPER_KEY, decodePaper, type PaperPosition } from "./lib/paper-journal";
 import IndexHeatmap from "./components/IndexHeatmap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import GlobalSearch from "./components/GlobalSearch";
@@ -16,9 +18,9 @@ import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
 import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
-type Page = "heatmap" | "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+type Page = "paper" | "heatmap" | "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Command centre" }, { id: "heatmap", label: "Market heatmaps" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "research", label: "Stock research" },
+  { id: "overview", label: "Command centre" }, { id: "heatmap", label: "Market heatmaps" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "paper", label: "Paper trading journal" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
@@ -88,6 +90,18 @@ function ActionPill({ action }: { action: ScanAction }) {
 }
 
 function App() {
+  const [paperState, setPaperState] = useState<{positions: PaperPosition[]; readError: boolean; available: boolean}>(() => {
+    let raw: string | null;
+    try { raw = localStorage.getItem(PAPER_KEY); } catch { return { positions: [], readError: false, available: false }; }
+    try { return { positions: decodePaper(raw), readError: false, available: true }; }
+    catch { return { positions: [], readError: true, available: false }; }
+  });
+  const updatePaper = (positions: PaperPosition[]) => {
+    if (paperState.readError) return;
+    let available = true;
+    try { localStorage.setItem(PAPER_KEY, JSON.stringify(positions)); } catch { available = false; }
+    setPaperState({ positions, readError: false, available });
+  };
   const [notebook, setNotebook] = useState<ResearchNote[]>(() => { try { return decodeNotebook(localStorage.getItem(NOTEBOOK_KEY)); } catch { return []; } });
   const [notebookStorage, setNotebookStorage] = useState(true);
   useEffect(() => { try { localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(notebook)); } catch { setNotebookStorage(false); } }, [notebook]);
@@ -374,10 +388,10 @@ function App() {
         {[
           { name: "WORKSPACE", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
           { name: "MARKET TOOLS", pages: ["heatmap", "directory", "ipo", "charts", "options"] },
-          { name: "RESEARCH LAB", pages: ["strategy", "backtest"] }
+          { name: "RESEARCH LAB", pages: ["paper", "strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
           <span className="v2-nav-label">{group.name}</span>
-          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",heatmap:"▧",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",heatmap:"▧",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",paper:"▣",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
         </div>)}
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
@@ -459,6 +473,7 @@ function App() {
             { id: "charts", icon: "04", title: "Charts", desc: "Price history and technical indicators." },
             { id: "strategy", icon: "05", title: "Strategy lab", desc: "Research candidates and validation gates." },
             { id: "backtest", icon: "06", title: "Backtest", desc: "Historical performance and limitations." },
+            { id: "paper", icon: "07", title: "Paper trading journal", desc: "Record hypothetical entries and exits with costs." },
             { id: "options", icon: "07", title: "Options", desc: "Provider-backed contracts and option chains." }
           ].map(tool => <button key={tool.id} className="workspace-tile" onClick={() => navigate(tool.id as Page)}>
             <span className="workspace-index">{tool.icon}</span><span><strong>{tool.title}</strong><small>{tool.desc}</small></span><span aria-hidden="true">↗</span>
@@ -470,6 +485,7 @@ function App() {
       </div>}
       {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol}/>}
       {activePage === "heatmap" && <IndexHeatmap onChart={openChart}/>}
+      {activePage === "paper" && <PaperJournal positions={paperState.positions} onChange={updatePaper} storageAvailable={paperState.available} storageError={paperState.readError} onResearch={openResearchSymbol}/>}
       {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage}/>}
       {activePage === "activity" && <ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}

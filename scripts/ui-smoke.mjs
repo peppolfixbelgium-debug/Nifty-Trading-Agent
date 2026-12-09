@@ -11,7 +11,7 @@ try {
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.route("**/api/**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Fixture: provider unavailable"})}));
    await page.addInitScript(theme=>localStorage.setItem("nifty-v2-theme",theme),theme);
-   for (const view of ["overview","scanner","institutional","research","charts","options","strategy","backtest","activity","notebook","heatmap","directory","ipo"]) {
+   for (const view of ["overview","scanner","institutional","research","charts","options","strategy","backtest","activity","notebook","paper","heatmap","directory","ipo"]) {
     await page.goto("http://127.0.0.1:4173/?view="+view);
     await page.locator(".v2-header").waitFor();
     await page.locator(".v2-main").waitFor();
@@ -127,6 +127,32 @@ try {
      await shortlist.screenshot({path:`ui-evidence/${width}-${theme}-strategy-${active?"active":"empty"}.png`});
      await page.unroute("**/api/opportunities?**");
    }
+   await page.goto("http://127.0.0.1:4173/?view=paper");
+   await page.getByText("Start with a research hypothesis").waitFor();
+   await page.getByLabel("Ticker").fill("RELIANCE");
+   await page.getByLabel("Shares").fill("10");
+   await page.getByLabel("Entry price (₹)").fill("100.00");
+   await page.getByLabel("Entry fees (₹)").fill("5");
+   await page.getByLabel("Research thesis (optional)").fill("Synthetic manual scenario");
+   await page.getByRole("button",{name:"Record hypothetical entry"}).click();
+   await page.getByText("Hypothetical entry recorded.").waitFor();
+   await page.getByRole("button",{name:"Record exit",exact:true}).click();
+   await page.getByLabel("Exit price (₹)").fill("110");
+   await page.getByLabel("Exit fees (₹)").fill("2");
+   await page.getByRole("button",{name:"Record hypothetical exit"}).click();
+   await page.getByText("Hypothetical exit recorded.").waitFor();
+   await page.reload();
+   await page.getByText("Synthetic manual scenario").waitFor();
+   assert.equal(await page.locator(".paper-record-metrics dd").last().innerText(),"₹93.00");
+   await page.getByRole("group",{name:"Filter simulations"}).getByRole("button",{name:"Open",exact:true}).click();
+   await page.getByText("No simulations in this view").waitFor();
+   await page.getByRole("group",{name:"Filter simulations"}).getByRole("button",{name:"Closed",exact:true}).click();
+   await page.locator(".paper-record").waitFor();
+   const paperSize=await page.evaluate(()=>document.documentElement.scrollWidth);if(paperSize>width+1)failures.push({width,theme,view:"paper populated",paperSize});
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-paper-populated.png`,fullPage:true});
+   await page.getByRole("button",{name:"Remove",exact:true}).click();
+   await page.getByRole("button",{name:"Confirm remove"}).click();
+   await page.getByText("Start with a research hypothesis").waitFor();
    await page.goto("http://127.0.0.1:4173/?view=notebook");
    await page.getByLabel("Add an instrument").fill("Reliance");
    await page.getByRole("button",{name:/RELIANCE Reliance Industries/}).click();
