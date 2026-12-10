@@ -7,7 +7,7 @@ const number=(n:number)=>n.toLocaleString("en-IN");
 const time=(v:string)=>new Date(v).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
 function Movers({title,rows,tone,onChart}:{title:string;rows:HeatmapRow[];tone:"up"|"down";onChart:(s:string)=>void}){
  return <section className="pulse-movers" aria-label={title}><h3>{title}</h3>
-  {rows.length?rows.map(r=>{const ticker=normalizeChartTicker(r.symbol);return <button key={r.symbol} disabled={!ticker} onClick={()=>ticker&&onChart(ticker)} aria-label={r.symbol+" "+(r.change!>0?"+":"")+r.change!.toFixed(2)+"%, open chart"}><span><strong>{r.symbol}</strong><small>{r.name}</small></span><b className={tone}>{r.change!>0?"+":""}{r.change!.toFixed(2)}%</b><span aria-hidden="true">↗</span></button>}):<p>No {tone==="up"?"advancing":"declining"} stocks in usable data.</p>}
+  {rows.length?rows.map(r=>{const ticker=normalizeChartTicker(r.symbol);return <button key={r.symbol} disabled={!ticker} onClick={()=>ticker&&onChart(ticker)} aria-label={r.symbol+" "+(r.change!>0?"+":"")+r.change!.toFixed(2)+"%"+(ticker?", open chart":", chart unsupported")}><span><strong>{r.symbol}</strong><small>{r.name}</small></span><b className={tone}>{r.change!>0?"+":""}{r.change!.toFixed(2)}%</b><span aria-hidden="true">↗</span></button>}):<p>No {tone==="up"?"advancing":"declining"} stocks in usable data.</p>}
  </section>;
 }
 export default function MarketPulse({onExplore,onChart}:{onExplore:()=>void;onChart:(s:string)=>void}){
