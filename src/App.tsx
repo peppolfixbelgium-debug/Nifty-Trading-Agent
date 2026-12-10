@@ -1,4 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import PaperJournal from "./components/PaperJournal";
+import { PAPER_KEY, decodePaper, type PaperPosition } from "./lib/paper-journal";
+import { SNAPSHOT_KEY, canPreserveScan, decodeScanSnapshot, validScanResponse } from "./lib/scan-snapshot";
+import SectorOverview from "./components/SectorOverview";
+import IndexHeatmap from "./components/IndexHeatmap";
+import { useEffect, useMemo, useRef, useState } from "react";
+import GlobalSearch from "./components/GlobalSearch";
+import MarketCatalogue from "./components/MarketCatalogue";
+import MarketPulse from "./components/MarketPulse";
+import ResearchNotebook from "./components/ResearchNotebook";
+import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, pinDirectoryNote, type ResearchNote } from "./lib/research-notebook";
+import ResearchActivity from "./components/ResearchActivity";
+import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Activity } from "./lib/research-activity";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
 import OptionsDesk from "./components/OptionsDesk";
@@ -7,10 +19,10 @@ import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
-type Filter = "ALL" | "TRIGGERED" | "WATCH" | "AVOID";
-type Page = "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
+type Page = "paper" | "heatmap" | "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Overview" }, { id: "research", label: "Stock research" },
+  { id: "overview", label: "Command centre" }, { id: "heatmap", label: "Market heatmaps" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "paper", label: "Paper trading journal" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
@@ -32,9 +44,6 @@ const actionLabel: Record<ScanAction, string> = {
   AVOID: "Avoid",
   INSUFFICIENT_DATA: "Need data",
   ERROR: "Data error"
-};
-const actionOrder: Record<ScanAction, number> = {
-  TRIGGERED: 0, WATCH: 1, AVOID: 2, INSUFFICIENT_DATA: 3, ERROR: 4
 };
 const regimeLabel: Record<MarketRegime, string> = {
   BULLISH: "Bullish", MIXED: "Mixed", BEARISH: "Bearish", UNAVAILABLE: "Unavailable"
@@ -83,25 +92,87 @@ function ActionPill({ action }: { action: ScanAction }) {
 }
 
 function App() {
+  const [paperState, setPaperState] = useState<{positions: PaperPosition[]; readError: boolean; available: boolean}>(() => {
+    let raw: string | null;
+    try { raw = localStorage.getItem(PAPER_KEY); } catch { return { positions: [], readError: false, available: false }; }
+    try { return { positions: decodePaper(raw), readError: false, available: true }; }
+    catch { return { positions: [], readError: true, available: false }; }
+  });
+  const updatePaper = (positions: PaperPosition[]) => {
+    if (paperState.readError) return;
+    let available = true;
+    try { localStorage.setItem(PAPER_KEY, JSON.stringify(positions)); } catch { available = false; }
+    setPaperState({ positions, readError: false, available });
+  };
+  const [notebookInitial] = useState(() => {
+    let raw: string | null;
+    try { raw = localStorage.getItem(NOTEBOOK_KEY); } catch { return {notes: [] as ResearchNote[], readError: false, available: false}; }
+    try { return {notes: decodeNotebook(raw), readError: false, available: true}; }
+    catch { return {notes: [] as ResearchNote[], readError: true, available: false}; }
+  });
+  const [notebook, setNotebook] = useState(notebookInitial.notes);
+  const [notebookStorage, setNotebookStorage] = useState(notebookInitial.available);
+  useEffect(() => {
+    if (notebookInitial.readError || notebook === notebookInitial.notes) return;
+    try { localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(notebook)); setNotebookStorage(true); }
+    catch { setNotebookStorage(false); }
+  }, [notebook, notebookInitial]);
+  const saveNote = (symbol: string, note: string) => { if (!notebookInitial.readError) setNotebook(prev => saveResearchNote(prev, symbol, note)); };
+  const pin = (symbol: string) => { if (!notebookInitial.readError) setNotebook(prev => prev.some(n => n.symbol === symbol) ? prev : saveResearchNote(prev, symbol, "")); };
+  const pinListing = (listing: import("./lib/market-catalogue").Listing, asOf: string) => {
+    if (!notebookInitial.readError) setNotebook(prev => pinDirectoryNote(prev, listing, asOf));
+  };
   const [activePage, setActivePage] = useState<Page>(readPageFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    closeButtonRef.current?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") { setMobileMenuOpen(false); return; }
+      if (event.key !== "Tab") return;
+      const buttons = Array.from(sidebarRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []).filter(button => button.getClientRects().length > 0);
+      const first = buttons[0], last = buttons.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    }
+    const media = window.matchMedia("(min-width: 901px)");
+    const onResize = () => { if (media.matches) setMobileMenuOpen(false); };
+    document.addEventListener("keydown", onKey);
+    media.addEventListener("change", onResize);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      media.removeEventListener("change", onResize);
+      menuButtonRef.current?.focus();
+    };
+  }, [mobileMenuOpen]);
+  const [sidebarCompact, setSidebarCompact] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
     try {
-      return window.localStorage.getItem("nifty-agent-theme") === "dark" ? "dark" : "light";
+      return window.localStorage.getItem("nifty-v2-theme") === "light" ? "light" : "dark";
     } catch {
       return "light";
     }
   });
   const [researchSymbol, setResearchSymbol] = useState("RELIANCE");
-  const [data, setData] = useState<ScanResponse | null>(null);
+  const [initialSnapshot] = useState(() => { try { return decodeScanSnapshot(localStorage.getItem(SNAPSHOT_KEY)); } catch { return null; } });
+  const [data, setData] = useState<ScanResponse | null>(initialSnapshot);
+  const [restoredSnapshot, setRestoredSnapshot] = useState(!!initialSnapshot);
+  const [snapshotStorage, setSnapshotStorage] = useState(true);
   const [loading, setLoading] = useState(false);
+  const scanInFlight = useRef(false);
+  const [activity, setActivity] = useState<Activity[]>(() => { try { return decodeActivity(window.localStorage.getItem(ACTIVITY_KEY)); } catch { return []; } });
+  const [activityStorage, setActivityStorage] = useState(true);
+  useEffect(() => { try { window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(activity)); } catch { setActivityStorage(false); } }, [activity]);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [search, setSearch] = useState("");
   const [chartSymbol, setChartSymbol] = useState("^NSEI");
-  const [capital, setCapital] = useState("100000");
-  const [risk, setRisk] = useState("1000");
+  const [capital, setCapital] = useState(String(initialSnapshot?.params.capitalInr ?? 100000));
+  const [risk, setRisk] = useState(String(initialSnapshot?.params.requestedRiskInr ?? 1000));
   const [backtestYears, setBacktestYears] = useState("5");
   const [backtestCostBps, setBacktestCostBps] = useState("15");
   const [backtestLoading, setBacktestLoading] = useState(false);
@@ -117,7 +188,7 @@ function App() {
   const [minimumTradesForRanking, setMinimumTradesForRanking] = useState("30");
   useEffect(() => {
     try {
-      window.localStorage.setItem("nifty-agent-theme", theme);
+      window.localStorage.setItem("nifty-v2-theme", theme);
     } catch {
       // Keep the theme toggle usable when browser storage is unavailable.
     }
@@ -168,6 +239,8 @@ function App() {
   }, [opportunityData, marketUniverse, strategySelection, directionSelection, scannerTimeframe, minimumTradesForRanking, backtestYears, backtestCostBps, capital, risk]);
 
   async function scan(forceRefresh = false) {
+    if (scanInFlight.current) return;
+    scanInFlight.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -183,12 +256,28 @@ function App() {
           : "The scan request failed.";
         throw new Error(message);
       }
-      setData(payload as ScanResponse);
+      if (!validScanResponse(payload)) throw new Error("Unexpected scanner response.");
+      const result = payload;
+      const event = recordActivity(result, forceRefresh ? "manual" : "navigation");
+      setActivity(previous => appendActivity(previous, event));
+      if (!canPreserveScan(result)) {
+        // Preserve the last usable snapshot rather than replacing it with a failed run.
+        setData(previous => previous ?? result);
+        setError("Scan returned no usable equity coverage or market context. Retry later.");
+        return;
+      }
+      setData(result);
+      setRestoredSnapshot(false);
+      try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(result)); setSnapshotStorage(true); }
+      catch { setSnapshotStorage(false); }
     } catch (caught) {
+      const event = recordActivity(null, forceRefresh ? "manual" : "navigation");
+      setActivity(previous => appendActivity(previous, event));
       setError(caught instanceof Error
         ? `${caught.message} Ensure the app is running through Vercel Dev or deployed on Vercel.`
         : "Could not connect to the scanner.");
     } finally {
+      scanInFlight.current = false;
       setLoading(false);
     }
   }
@@ -287,10 +376,11 @@ function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  function navigate(page: Page) {
+  function navigate(page: Page, heatmapScope?: string) {
     setMobileMenuOpen(false);
     const url = new URL(window.location.href);
     url.searchParams.set("view", page);
+    if(page==="heatmap"&&heatmapScope)url.searchParams.set("scope",heatmapScope);else url.searchParams.delete("scope");
     window.history.pushState({}, "", url);
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -306,114 +396,41 @@ function App() {
     navigate("charts");
   }
 
-  const rows = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return (data?.results ?? [])
-      .filter((row) => filter === "ALL" || row.action === filter)
-      .filter((row) => !needle || row.symbol.toLowerCase().includes(needle) || row.name.toLowerCase().includes(needle))
-      .sort((a, b) => actionOrder[a.action] - actionOrder[b.action] || (b.relativeVolume ?? -1) - (a.relativeVolume ?? -1));
-  }, [data, filter, search]);
-
+  const rows = useMemo(() => filterScanResults(data?.results ?? [], filter, search), [data, filter, search]);
+  const coverage = useMemo(() => scanCoverage(data?.results ?? []), [data]);
+  const settingsChanged = !!data && (data.params.capitalInr !== Number(capital) || data.params.requestedRiskInr !== Number(risk));
+  const watchlistEmpty = loading ? "Refreshing scanner…"
+    : error && !data ? "Scanner unavailable. Try again above."
+    : !data ? "No scan loaded. Select Scan market to begin."
+    : "No stocks match this filter.";
   const triggeredCount = data?.results.filter((row) => row.action === "TRIGGERED").length ?? 0;
   const watchCount = data?.results.filter((row) => row.action === "WATCH").length ?? 0;
   const errorCount = data?.results.filter((row) => row.action === "ERROR").length ?? 0;
   const riskCapHit = data !== null && data.params.effectiveRiskInr < data.params.requestedRiskInr;
 
   return (
-    <main className={`app-shell theme-${theme}`} data-page={activePage}>
-      <header className="topbar">
-        <button className="brand brand-button" type="button" onClick={() => navigate("overview")} aria-label="Nifty Trading Agent home">
-          <span className="brand-mark"><span></span><span></span><span></span></span>
-          <span><strong>NIFTY</strong><small>INVESTOR INTELLIGENCE</small></span>
-        </button>
-        <div className="topbar-right">
-          <span className="live-dot"></span>
-          <span>RESEARCH MODE</span>
-          <span className="topbar-divider"></span>
-          <span className="topbar-muted">NSE · Investor-first</span>
-          <button
-            className="theme-toggle"
-            type="button"
-            onClick={() => setTheme((current) => current === "light" ? "dark" : "light")}
-            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-            aria-pressed={theme === "dark"}
-            title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-          >
-            <span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span>
-            <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>
-          </button>
-          <button
-            className="mobile-menu-toggle"
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation menu"
-            aria-expanded={mobileMenuOpen}
-            aria-controls="nifty-mobile-navigation"
-            title="Open menu"
-          >
-            <span aria-hidden="true">☰</span>
-          </button>
-        </div>
+    <main className={`app-shell v2-shell theme-${theme}`} data-page={activePage}>
+      <aside ref={sidebarRef} id="v2-navigation" className="v2-sidebar" role={mobileMenuOpen ? "dialog" : undefined} aria-modal={mobileMenuOpen || undefined} aria-label="Main workspace navigation" data-open={mobileMenuOpen} data-compact={sidebarCompact}>
+        <button className="v2-brand" onClick={() => navigate("overview")}><span className="v2-logo">N</span><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
+        <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
+        {[
+          { name: "WORKSPACE", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
+          { name: "MARKET TOOLS", pages: ["heatmap", "directory", "ipo", "charts", "options"] },
+          { name: "RESEARCH LAB", pages: ["paper", "strategy", "backtest"] }
+        ].map(group => <div className="v2-nav-group" key={group.name}>
+          <span className="v2-nav-label">{group.name}</span>
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",heatmap:"▧",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",paper:"▣",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+        </div>)}
+        <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
+      </aside>
+      {mobileMenuOpen && <button className="v2-scrim" tabIndex={-1} aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
+      <div className="v2-main" data-compact={sidebarCompact} aria-hidden={mobileMenuOpen || undefined}>
+      <header className="v2-header">
+        <button ref={menuButtonRef} aria-controls="v2-navigation" className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
+        <div className="v2-breadcrumb"><small>Workspace</small><strong>{PAGE_OPTIONS.find(page => page.id === activePage)?.label}</strong></div>
+        <GlobalSearch pages={PAGE_OPTIONS} onResearch={openResearchSymbol} onNavigate={id=>{if(PAGE_OPTIONS.some(page=>page.id===id))navigate(id as Page);}}/>
+        <button className="v2-theme" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? "☀" : "☾"}</button>
       </header>
-      <nav className="terminal-nav" aria-label="Main navigation">
-        {PAGE_OPTIONS.map((page) => <button key={page.id} type="button"
-          className={(activePage === page.id ? "active " : "") + (page.id === "research" || page.id === "institutional" ? "terminal-nav-investor" : "")}
-          aria-current={activePage === page.id ? "page" : undefined}
-          onClick={() => navigate(page.id)}>{page.label}</button>)}
-      </nav>
-
-      {mobileMenuOpen && <div className="mobile-nav-overlay" onClick={() => setMobileMenuOpen(false)}>
-        <aside
-          id="nifty-mobile-navigation"
-          className="mobile-nav-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Nifty navigation"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="drawer-head">
-            <div className="drawer-brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div className="drawer-brand-copy"><strong>NIFTY</strong><small>INVESTOR INTELLIGENCE</small></div>
-            <button className="drawer-close" type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation">×</button>
-          </div>
-          <div className="drawer-market-pill"><span></span> INDIA EQUITY RESEARCH <b>DAILY</b></div>
-
-          <div className="drawer-section-label">WORKSPACE</div>
-          {PAGE_OPTIONS.filter((page) => page.id === "overview").map((page) => <button
-            key={page.id}
-            type="button"
-            className={"drawer-nav-item " + (activePage === page.id ? "active" : "")}
-            aria-current={activePage === page.id ? "page" : undefined}
-            onClick={() => { navigate(page.id); setMobileMenuOpen(false); }}
-          ><span className="drawer-nav-icon" aria-hidden="true">▦</span><span>{page.label}</span><span className="drawer-nav-chevron">›</span></button>)}
-
-          <div className="drawer-section-label">RESEARCH</div>
-          {PAGE_OPTIONS.filter((page) => page.id === "research" || page.id === "institutional").map((page) => <button
-            key={page.id}
-            type="button"
-            className={"drawer-nav-item " + (activePage === page.id ? "active" : "")}
-            aria-current={activePage === page.id ? "page" : undefined}
-            onClick={() => { navigate(page.id); setMobileMenuOpen(false); }}
-          ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "research" ? "⌕" : "▤"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
-
-          <div className="drawer-section-label">TOOLS</div>
-          {PAGE_OPTIONS.filter((page) => ["charts", "options", "scanner", "strategy", "backtest"].includes(page.id)).map((page) => <button
-            key={page.id}
-            type="button"
-            className={"drawer-nav-item " + (activePage === page.id ? "active" : "")}
-            aria-current={activePage === page.id ? "page" : undefined}
-            onClick={() => { navigate(page.id); setMobileMenuOpen(false); }}
-          ><span className="drawer-nav-icon" aria-hidden="true">{page.id === "charts" ? "↗" : page.id === "options" ? "◇" : page.id === "scanner" ? "⌁" : page.id === "strategy" ? "⚙" : "▥"}</span><span>{page.label}</span>{activePage === page.id && <span className="drawer-nav-chevron">›</span>}</button>)}
-
-          <div className="drawer-evidence-card">
-            <span className="drawer-shield" aria-hidden="true">✓</span>
-            <div><strong>Evidence first</strong><small>Source-backed research · no orders placed</small></div>
-            <span className="drawer-evidence-dot"></span>
-          </div>
-          <p className="drawer-footnote">Verify prices, filings and final terms against official sources before acting.</p>
-        </aside>
-      </div>}
-
       {(activePage === "research" || activePage === "institutional") && <LongTermInvestorDesk
         key={activePage + ":" + researchSymbol}
         initialTab={activePage === "institutional" ? "institutional" : "research"}
@@ -424,7 +441,7 @@ function App() {
       {activePage === "overview" && <div className="page-view page-overview">
       <section className="dashboard-intro">
         <div><div className="section-kicker">NSE / RESEARCH WORKSPACE</div>
-          <h1>Market overview</h1>
+          <h1>Market command centre</h1>
           <p>Daily market context, equity research and screening in one workspace.</p>
         </div>
         <button className="scan-button" onClick={() => void scan(true)} disabled={loading}>
@@ -432,9 +449,11 @@ function App() {
         </button>
       </section>
       <div className="dashboard-status" role="status">
-        <span>{loading ? "Fetching market data…" : error ? "Market data unavailable" : data ? "Last scan: " + new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Awaiting market data"}</span>
+        <span>{loading ? "Fetching market data…" : error ? (data ? "Refresh failed · previous snapshot" : "Market data unavailable") : restoredSnapshot ? "Saved browser snapshot · refresh pending" : data ? "Last scan: " + new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Awaiting market data"}</span>
         <span>Research only · no orders placed</span>
       </div>
+      {restoredSnapshot && <p className="inline-warning" role="status">Saved browser snapshot · historical data only. Refresh to confirm current availability.</p>}
+      {!snapshotStorage && <p className="inline-warning" role="status">Browser storage unavailable. The scan will not be retained after reload.</p>}
       {error && <div className="error-banner"><strong>Scanner unavailable</strong><span>{error}</span></div>}
       {data?.warnings.map(warning => <div className="inline-warning" key={warning}>{warning}</div>)}
 
@@ -460,6 +479,20 @@ function App() {
           <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data errors` : "Awaiting scan"}</div>
         </div>
       </section>
+      <MarketPulse onExplore={()=>navigate("heatmap")} onChart={openChart}/>
+      <div className="v2-dashboard-grid">
+        <div className="v2-chart-panel"><MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol}/></div>
+        <section className="v2-intelligence" aria-label="Research scan status">
+          <div className="section-kicker">RESEARCH ENGINE</div><h2>Agent intelligence</h2>
+          <div className="v2-agent-state"><i/><strong>{loading ? "Scanning market" : error ? "Data provider unavailable" : data ? "Scan received" : "Awaiting scan"}</strong></div>
+          <p>Rule-based research status and coverage. No automated orders.</p>
+          {([{label:"Triggered setups",value:triggeredCount},{label:"Watch candidates",value:watchCount},{label:"Provider errors",value:errorCount}]).map(item => <div className="v2-count" key={item.label}><span>{item.label}</span><strong>{data ? item.value : "—"}</strong></div>)}
+          <button className="v2-outline" onClick={() => navigate("activity")}>View research activity ↗</button>
+          <button className="v2-outline" onClick={() => navigate("scanner")}>Open market scanner ↗</button>
+          <button className="v2-outline" onClick={() => navigate("strategy")}>Open strategy lab ↗</button>
+        </section>
+      </div>
+      <SectorOverview onScope={scope=>navigate("heatmap",scope)} onExplore={()=>navigate("heatmap")}/>
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
         <div className="workspace-grid">
@@ -470,7 +503,8 @@ function App() {
             { id: "charts", icon: "04", title: "Charts", desc: "Price history and technical indicators." },
             { id: "strategy", icon: "05", title: "Strategy lab", desc: "Research candidates and validation gates." },
             { id: "backtest", icon: "06", title: "Backtest", desc: "Historical performance and limitations." },
-            { id: "options", icon: "07", title: "Options", desc: "Provider-backed contracts and option chains." }
+            { id: "paper", icon: "07", title: "Paper trading journal", desc: "Record hypothetical entries and exits with costs." },
+            { id: "options", icon: "08", title: "Options", desc: "Provider-backed contracts and option chains." }
           ].map(tool => <button key={tool.id} className="workspace-tile" onClick={() => navigate(tool.id as Page)}>
             <span className="workspace-index">{tool.icon}</span><span><strong>{tool.title}</strong><small>{tool.desc}</small></span><span aria-hidden="true">↗</span>
           </button>)}
@@ -479,6 +513,11 @@ function App() {
 
 
       </div>}
+      {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol} onChart={openChart} onPinListing={pinListing} savedSymbols={notebook.map(n=>n.symbol)} notebookBlocked={notebookInitial.readError}/>} 
+      {activePage === "heatmap" && <IndexHeatmap onChart={openChart}/>}
+      {activePage === "paper" && <PaperJournal positions={paperState.positions} onChange={updatePaper} storageAvailable={paperState.available} storageError={paperState.readError} onResearch={openResearchSymbol}/>}
+      {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage} storageError={notebookInitial.readError} onPinListing={pinListing}/>}
+      {activePage === "activity" && <ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}
 
       {activePage === "scanner" && <>
@@ -528,7 +567,7 @@ function App() {
               onChange={setMarketUniverse}
               ariaLabel="Market universe"
               options={[
-                { value: "all", label: "All supported instruments", hint: "Stocks + supported broad/sector indices" },
+                { value: "all", label: "Core stocks + indices", hint: "25 core equities + supported indices" },
                 { value: "stocks", label: "Current NSE stock universe", hint: "Registered stock list" },
                 { value: "indices", label: "Broad / sector indices", hint: "Broad market + sector index price history" },
                 { value: "futures", label: "Index futures", hint: "Expiry / roll data pending", disabled: true },
@@ -586,7 +625,7 @@ function App() {
           <div>
             <span className={`gate-state ${scannerReadiness.ready ? "gate-open" : "gate-blocked"}`}>{scannerReadiness.ready ? "RESEARCH CANDIDATES QUALIFIED" : "RANKING GATE ACTIVE"}</span>
             <h3>{scannerReadiness.ready ? "Qualified research candidates are available" : "Evidence gates are active"}</h3>
-            <p>Defaults: all supported instruments · all validated strategies · both directions · daily · at least {Math.max(30, Number(minimumTradesForRanking) || 30)} training trades. Ranking uses validation expectancy; the final test is displayed separately and never used to sort.</p>
+            <p>Defaults: validated core research universe (25 equities + supported indices) · all validated strategies · both directions · daily · at least {Math.max(30, Number(minimumTradesForRanking) || 30)} training trades. Ranking uses validation expectancy; the final test is displayed separately and never used to sort.</p>
             {opportunityData && <p className="coverage-summary">Data coverage: {opportunityData.coverage.status} · {opportunityData.coverage.symbolsWithFullWindow}/{opportunityData.coverage.symbolsRequested} instruments have full-window history · {opportunityData.evaluatedCombinations} combinations evaluated · {opportunityData.qualifiedCombinations} passed all gates.</p>}
           </div>
           <div className="opportunity-blockers">
@@ -713,26 +752,33 @@ function App() {
           <div className="backtest-assumptions"><strong>Research and execution limitations</strong><p>{opportunityData.limitations.join(" ")}</p></div>
         </>}
       </section>}
-      {activePage === "scanner" && <section id="setup-watchlist" className="results-section">
+      {activePage === "scanner" && <section id="setup-watchlist" className="results-section v2-watchlist" aria-labelledby="watchlist-title" aria-busy={loading}>
         <div className="results-heading">
           <div>
             <div className="section-kicker">SCANNER OUTPUT / 02</div>
-            <h2>Setup watchlist <span className="heading-count">{data ? data.results.length : 25}</span></h2>
+            <h2 id="watchlist-title">Setup watchlist <span className="heading-count">{data ? data.results.length : "—"}</span></h2>
           </div>
           <div className="results-actions">
             <div className="search-wrap"><span>⌕</span><input aria-label="Search ticker or company" placeholder="Find a stock…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-            <button className="export-button" disabled={!rows.length} onClick={() => downloadCsv(rows)}><span>↓</span> Export CSV</button>
+            <button className="export-button" disabled={!rows.length || loading || !!error || settingsChanged || restoredSnapshot} onClick={() => downloadCsv(rows)}><span>↓</span> Export CSV</button>
           </div>
         </div>
 
-        <div className="filter-row" role="tablist" aria-label="Filter scanner results">
-          {(["ALL", "TRIGGERED", "WATCH", "AVOID"] as Filter[]).map((item) => (
-            <button key={item} role="tab" aria-selected={filter === item} className={`filter-tab ${filter === item ? "selected" : ""}`} onClick={() => setFilter(item)}>
-              {item === "ALL" ? "All stocks" : item === "TRIGGERED" ? "Triggered" : item === "WATCH" ? "Watch" : "Avoid"}
-              <span>{item === "ALL" ? (data?.results.length ?? 25) : data?.results.filter((row) => row.action === item).length ?? 0}</span>
+        <div className="v2-scan-summary" role="status">
+          <span>{loading ? "Refreshing market research" : data ? coverage.usable + " of " + coverage.counts.ALL + " instruments usable" : "Awaiting scan"}</span>
+          {data && <span>{coverage.counts.ERROR + coverage.counts.INSUFFICIENT_DATA} with data gaps · {rows.length} displayed</span>}
+          {data && <span>Snapshot: {new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST{restoredSnapshot ? " · saved browser snapshot" : data.cached ? " · cached" : ""}</span>}
+        </div>
+        {data && (error || settingsChanged || restoredSnapshot) && <p className="inline-warning" role="status">Previous snapshot shown. {error ? "Refresh failed; values are not current." : restoredSnapshot ? "Saved browser snapshot; refresh before exporting." : "Risk settings changed; scan again to update theoretical quantities."}</p>}
+        {!snapshotStorage && <p className="inline-warning" role="status">Browser storage unavailable. The scan will not be retained after reload.</p>}
+        <div className="filter-row" role="group" aria-label="Filter scanner results">
+          {scanFilters.map((item) => (
+            <button key={item} type="button" aria-pressed={filter === item} className={`filter-tab ${filter === item ? "selected" : ""}`} onClick={() => setFilter(item)}>
+              {item === "ALL" ? "All stocks" : actionLabel[item]}
+              <span>{data ? coverage.counts[item] : "—"}</span>
             </button>
           ))}
-          {data && <span className="last-updated">Updated {new Date(data.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}{data.cached ? " · cached" : ""}</span>}
+          {(search || filter !== "ALL") && <button className="filter-tab" type="button" onClick={() => { setSearch(""); setFilter("ALL"); }}>Clear filters</button>}
         </div>
 
         <div className="watchlist-mobile-list" aria-label="Stock watchlist for mobile">
@@ -741,10 +787,11 @@ function App() {
               <div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small></div>
               <ActionPill action={row.action} /><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Chart ↗</button>
             </div>
+            <button type="button" className="v2-pin" disabled={notebookInitial.readError||notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved to notebook":notebookInitial.readError?"Notebook unavailable":"＋ Save to notebook"}</button>
             <p className="watchlist-mobile-reason">{row.reason}</p>
             <div className="watchlist-mobile-price">
               <span><small>LAST PRICE</small><strong>{fixed(row.lastPrice)}</strong></span>
-              <span><small>DAY CHANGE</small><strong className={(row.changePct ?? 0) >= 0 ? "positive" : "negative"}>{pct(row.changePct)}</strong></span>
+              <span><small>DAY CHANGE</small><strong className={row.changePct == null ? "" : row.changePct >= 0 ? "positive" : "negative"}>{pct(row.changePct)}</strong></span>
             </div>
             <div className="watchlist-mobile-metrics">
               <span><small>RSI 14</small><b>{fixed(row.rsi14, 1)}</b></span>
@@ -755,22 +802,23 @@ function App() {
               <span><small>QTY*</small><b>{row.quantity ? integer.format(row.quantity) : "—"}</b></span>
             </div>
           </article>)}
-          {loading && !data && <div className="empty-state">Loading today's watchlist…</div>}
-          {!loading && rows.length === 0 && <div className="empty-state">{data ? "No stocks match this filter." : "Preparing scanner…"}</div>}
+          {loading && <div className="empty-state">{watchlistEmpty}</div>}
+          {!loading && rows.length === 0 && <div className="empty-state">{watchlistEmpty}</div>}
         </div>
-        <div className="table-scroll watchlist-table-scroll">
+        <div className="table-scroll watchlist-table-scroll" role="region" aria-label="Scanner results table" tabIndex={0}>
           <table>
+            <caption className="v2-sr-only">Daily research snapshot, not live trading signals</caption>
             <thead><tr>
               <th>STOCK</th><th>STATUS / REASON</th><th>LAST PRICE</th><th>DAY %</th><th>RSI (14)</th><th>REL. VOL</th><th>TRIGGER</th><th>STOP</th><th>TARGET</th><th>QTY*</th>
             </tr></thead>
             <tbody>
-              {loading && !data && Array.from({ length: 7 }, (_, index) => <tr key={index} className="skeleton-row"><td colSpan={10}><span></span></td></tr>)}
+              {loading && Array.from({ length: 7 }, (_, index) => <tr key={index} className="skeleton-row"><td colSpan={10}><span></span></td></tr>)}
               {!loading && rows.map((row) => (
                 <tr key={row.symbol}>
-                  <td><div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Open chart ↗</button></div></td>
+                  <td><div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Open chart ↗</button><button type="button" className="v2-pin" disabled={notebookInitial.readError||notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved":notebookInitial.readError?"Notebook unavailable":"＋ Save"}</button></div></td>
                   <td className="reason-cell"><ActionPill action={row.action} /><small title={row.reason}>{row.reason}</small></td>
                   <td className="number-cell">{fixed(row.lastPrice)}</td>
-                  <td className={`number-cell ${(row.changePct ?? 0) >= 0 ? "positive" : "negative"}`}>{pct(row.changePct)}</td>
+                  <td className={`number-cell ${row.changePct == null ? "" : row.changePct >= 0 ? "positive" : "negative"}`}>{pct(row.changePct)}</td>
                   <td className="number-cell">{fixed(row.rsi14, 1)}</td>
                   <td className="number-cell">{row.relativeVolume === null ? "—" : `${fixed(row.relativeVolume, 2)}×`}</td>
                   <td className="number-cell">{fixed(row.trigger)}</td>
@@ -779,7 +827,7 @@ function App() {
                   <td className="number-cell qty-cell">{row.quantity ? integer.format(row.quantity) : "—"}</td>
                 </tr>
               ))}
-              {(!loading && rows.length === 0) && <tr><td colSpan={10} className="empty-state">{data ? "No stocks match this filter." : "Preparing scanner…"}{!data && <small>Loading the latest daily candles and technical indicators.</small>}</td></tr>}
+              {(!loading && rows.length === 0) && <tr><td colSpan={10} className="empty-state">{watchlistEmpty}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -919,10 +967,12 @@ function App() {
       <footer className="footer">
         <div className="footer-brand"><span className="brand-mark"><span></span><span></span><span></span></span><strong>NIFTY TRADING AGENT</strong></div>
         <p>For research and educational screening only. Prices may be delayed, incomplete or wrong. Signals are not personalized financial advice or guaranteed outcomes. Confirm data, liquidity, slippage, corporate actions and your own risk limits before trading. No broker connection or automatic order execution is implemented.</p>
-        <span className="footer-version">V1.0 · RULE-BASED</span>
+        <span className="footer-version">V2 · RESEARCH EDITION</span>
       </footer>
+      </div>
     </main>
   );
 }
 
 export default App;
+

@@ -1,5 +1,7 @@
 import { INDEX_UNIVERSE } from "./index-universe.js";
 import { UNIVERSE } from "./universe.js";
+import { listingChartSymbol, normalizeChartTicker } from "./chart-symbol.js";
+import { getNseCatalogue, type CatalogueSnapshot } from "./nse-catalogue-source.js";
 import type { Candle } from "./types.js";
 
 export type ChartRange = "1D" | "5D" | "1M" | "6M" | "1Y" | "5Y";
@@ -13,6 +15,7 @@ export type MarketChartResponse = {
   dataSource: string;
   freshness: "intraday-provider-snapshot" | "completed-candles";
   generatedAt: string;
+  instrumentSource?: "curated" | "NSE listing file";
   candles: Candle[];
 };
 
@@ -32,6 +35,7 @@ type YahooPayload = {
   chart?: {
     result?: Array<{
       timestamp?: number[];
+      meta?: { symbol?: string };
       indicators?: {
         quote?: Array<{
           open?: Array<number | null>;
@@ -63,9 +67,27 @@ export function listChartSymbols(): ChartSymbol[] {
   return ALLOWED_SYMBOLS;
 }
 
-export async function getMarketChart(symbolValue: string, rangeValue: string, forceRefresh = false): Promise<MarketChartResponse> {
-  const stock = SYMBOLS.get(symbolValue);
-  if (!stock) throw new Error("That instrument is not in the supported chart universe.");
+export class ChartLookupError extends Error {
+  constructor(message: string, public readonly status: 400 | 503) { super(message); }
+}
+export async function resolveChartSymbol(value: string, load: () => Promise<CatalogueSnapshot> = getNseCatalogue): Promise<ChartSymbol & { instrumentSource: "curated" | "NSE listing file" }> {
+  const candidate = value.trim().toUpperCase();
+  const normalized = normalizeChartTicker(candidate);
+  const known = SYMBOLS.get(candidate) ?? (normalized ? SYMBOLS.get(normalized) : undefined);
+  if (known) return { ...known, instrumentSource: "curated" };
+  // Only an explicit NSE suffix is accepted for non-curated instruments. The client adds it.
+  if (!normalized || !candidate.endsWith(".NS")) throw new ChartLookupError("That instrument is not in the supported chart universe. Enter an NSE equity ticker.", 400);
+  let snapshot: CatalogueSnapshot;
+  try { snapshot = await load(); }
+  catch { throw new ChartLookupError("NSE listing verification is unavailable. Try a curated instrument or retry later.", 503); }
+  if (snapshot.stale) throw new ChartLookupError("NSE listing verification is outdated. Try a curated instrument or retry later.", 503);
+  const listing = snapshot.rows.find(row => listingChartSymbol(row) === normalized);
+  if (!listing) throw new ChartLookupError("That instrument is not in the supported chart universe. No matching NSE EQ listing was verified.", 400);
+  return { symbol: normalized, name: listing.name, instrumentSource: "NSE listing file" };
+}
+
+export async function getMarketChart(symbolValue: string, rangeValue: string, forceRefresh = false, dependencies: { loadCatalogue?: () => Promise<CatalogueSnapshot>; fetcher?: typeof fetch } = {}): Promise<MarketChartResponse> {
+  const stock = await resolveChartSymbol(symbolValue, dependencies.loadCatalogue);
   const range = (Object.keys(PRESETS) as ChartRange[]).includes(rangeValue as ChartRange)
     ? rangeValue as ChartRange : "1Y";
   const preset = PRESETS[range];
@@ -77,7 +99,7 @@ export async function getMarketChart(symbolValue: string, rangeValue: string, fo
   url.searchParams.set("interval", preset.interval);
   url.searchParams.set("events", "div,splits");
   url.searchParams.set("includePrePost", "false");
-  const response = await fetch(url, {
+  const response = await (dependencies.fetcher ?? fetch)(url, {
     headers: {
       accept: "application/json",
       "user-agent": "Mozilla/5.0 (compatible; NiftyTradingAgentChart/1.0)"
@@ -90,6 +112,8 @@ export async function getMarketChart(symbolValue: string, rangeValue: string, fo
     throw new Error(payload.chart.error.description || "Chart data unavailable for " + stock.symbol + ".");
   }
   const result = payload.chart?.result?.[0];
+  if (result?.meta?.symbol && result.meta.symbol !== stock.symbol) throw new Error("Chart provider returned a different instrument.");
+  if (stock.instrumentSource === "NSE listing file" && result?.meta?.symbol !== stock.symbol) throw new Error("Chart provider could not confirm the requested instrument.");
   const timestamps = result?.timestamp ?? [];
   const quote = result?.indicators?.quote?.[0];
   if (!quote || timestamps.length === 0) throw new Error("No candles returned for " + stock.symbol + " in the selected period.");
@@ -125,7 +149,7 @@ export async function getMarketChart(symbolValue: string, rangeValue: string, fo
     });
   }
   // Yahoo's weekly timestamp represents the week's first session; the last weekly bar can still be forming.
-  if (range === "5Y" && candles.length > 1) candles.pop();
+  if (range === "5Y" && candles.length) candles.pop();
   if (candles.length === 0) throw new Error("No complete candles are available for this instrument and period.");
 
   const output: MarketChartResponse = {
@@ -136,8 +160,10 @@ export async function getMarketChart(symbolValue: string, rangeValue: string, fo
     dataSource: "Yahoo Finance chart endpoint (unofficial)",
     freshness: ["1D", "5D", "1M"].includes(range) ? "intraday-provider-snapshot" : "completed-candles",
     generatedAt: new Date().toISOString(),
+    instrumentSource: stock.instrumentSource,
     candles
   };
   cache = { key, expires: Date.now() + CACHE_MS, value: output };
   return output;
 }
+

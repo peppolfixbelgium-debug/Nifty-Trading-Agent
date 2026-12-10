@@ -1,7 +1,7 @@
 export type UniverseStock = { symbol: string; name: string };
 
 // Liquid, well-followed NSE names; this is a screening universe, not a buy list.
-export const UNIVERSE: UniverseStock[] = [
+export const CORE_UNIVERSE: UniverseStock[] = [
   { symbol: "RELIANCE.NS", name: "Reliance Industries" },
   { symbol: "HDFCBANK.NS", name: "HDFC Bank" },
   { symbol: "ICICIBANK.NS", name: "ICICI Bank" },
@@ -27,4 +27,34 @@ export const UNIVERSE: UniverseStock[] = [
   { symbol: "WIPRO.NS", name: "Wipro" },
   { symbol: "ADANIENT.NS", name: "Adani Enterprises" },
   { symbol: "BEL.NS", name: "Bharat Electronics" }
+];
+
+
+// Expanded curated screening coverage, not an official Nifty 50 constituent list.
+export const UNIVERSE: UniverseStock[] = [...CORE_UNIVERSE,
+  { symbol: "BAJAJFINSV.NS", name: "Bajaj Finserv" },
+  { symbol: "BAJAJ-AUTO.NS", name: "Bajaj Auto" },
+  { symbol: "M&M.NS", name: "Mahindra & Mahindra" },
+  { symbol: "EICHERMOT.NS", name: "Eicher Motors" },
+  { symbol: "HEROMOTOCO.NS", name: "Hero MotoCorp" },
+  { symbol: "TVSMOTOR.NS", name: "TVS Motor" },
+  { symbol: "HINDUNILVR.NS", name: "Hindustan Unilever" },
+  { symbol: "NESTLEIND.NS", name: "Nestlé India" },
+  { symbol: "BRITANNIA.NS", name: "Britannia Industries" },
+  { symbol: "TATACONSUM.NS", name: "Tata Consumer Products" },
+  { symbol: "DABUR.NS", name: "Dabur India" },
+  { symbol: "HCLTECH.NS", name: "HCL Technologies" },
+  { symbol: "TECHM.NS", name: "Tech Mahindra" },
+  { symbol: "COFORGE.NS", name: "Coforge" },
+  { symbol: "PERSISTENT.NS", name: "Persistent Systems" },
+  { symbol: "CIPLA.NS", name: "Cipla" },
+  { symbol: "DRREDDY.NS", name: "Dr. Reddy's Laboratories" },
+  { symbol: "DIVISLAB.NS", name: "Divi's Laboratories" },
+  { symbol: "APOLLOHOSP.NS", name: "Apollo Hospitals" },
+  { symbol: "HINDALCO.NS", name: "Hindalco Industries" },
+  { symbol: "JSWSTEEL.NS", name: "JSW Steel" },
+  { symbol: "COALINDIA.NS", name: "Coal India" },
+  { symbol: "BPCL.NS", name: "Bharat Petroleum" },
+  { symbol: "GRASIM.NS", name: "Grasim Industries" },
+  { symbol: "DLF.NS", name: "DLF" }
 ];

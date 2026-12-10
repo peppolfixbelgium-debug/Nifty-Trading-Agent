@@ -1,6 +1,6 @@
 import { averageTrueRange, averageVolume, movingAverage, relativeStrengthIndex } from "./indicators.js";
 import { fetchCandles } from "./backtest.js";
-import { UNIVERSE } from "./universe.js";
+import { CORE_UNIVERSE as UNIVERSE } from "./universe.js";
 import { INDEX_UNIVERSE } from "./index-universe.js";
 import type { Candle } from "./types.js";
 import type {

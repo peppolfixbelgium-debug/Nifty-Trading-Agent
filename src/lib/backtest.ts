@@ -1,4 +1,4 @@
-import { UNIVERSE } from "./universe.js";
+import { CORE_UNIVERSE as UNIVERSE } from "./universe.js";
 import type { Candle } from "./types.js";
 import { simulateBacktest, type BacktestResponse, type BacktestStock } from "./backtest-engine.js";
 

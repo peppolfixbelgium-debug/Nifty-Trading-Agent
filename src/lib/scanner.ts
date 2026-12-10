@@ -43,7 +43,7 @@ const positiveNumber = (value: number, fallback: number, maximum: number): numbe
 let lastCache: { key: string; expiresAt: number; value: ScanResponse } | null = null;
 let lastFreshScanAt = 0;
 
-async function fetchCandles(symbol: string): Promise<Candle[]> {
+async function fetchCandles(symbol: string, deadline = Date.now() + 9000): Promise<Candle[]> {
   const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`);
   url.searchParams.set("range", "1y");
   url.searchParams.set("interval", "1d");
@@ -54,7 +54,7 @@ async function fetchCandles(symbol: string): Promise<Candle[]> {
       accept: "application/json",
       "user-agent": "Mozilla/5.0 (compatible; NiftyTradingAgent/1.0)"
     },
-    signal: AbortSignal.timeout(9000)
+    signal: AbortSignal.timeout(Math.max(1, Math.min(9000, deadline - Date.now())))
   });
   if (!response.ok) throw new Error(`Market data provider returned HTTP ${response.status} for ${symbol}`);
 
@@ -172,6 +172,7 @@ export async function runScan(input: {
     }
   }
 
+  const deadline = now + 48_000;
   const warnings: string[] = [];
   let indexCandles: Candle[] = [];
   let vixCandles: Candle[] = [];
@@ -192,9 +193,10 @@ export async function runScan(input: {
     maxPositionPct: MAX_POSITION_PCT,
     maxRiskPct: MAX_RISK_PCT
   };
-  const stockResults = await mapWithConcurrency(UNIVERSE, 5, async (stock) => {
+  const stockResults = await mapWithConcurrency(UNIVERSE, 8, async (stock) => {
     try {
-      const candles = await fetchCandles(stock.symbol);
+      if (Date.now() >= deadline) return errorResult(stock.symbol, stock.name, "Scan time budget exhausted; refresh later.");
+      const candles = await fetchCandles(stock.symbol, deadline);
       return analyzeStock({
         symbol: stock.symbol,
         name: stock.name,
