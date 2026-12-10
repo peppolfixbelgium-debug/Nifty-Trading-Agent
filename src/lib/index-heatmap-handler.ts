@@ -1,3 +1,4 @@
+import {summarizeMarketPulse} from "./market-pulse.js";
 import type {ApiRequest,ApiResponse} from "./api-types.js";
 import {HEATMAP_SCOPES,parseIndexHeatmap,joinListingCoverage,type HeatmapSnapshot} from "./index-heatmap.js";
 import {fetchIndexConstituents} from "./index-constituents.js";
@@ -80,6 +81,7 @@ export default async function handler(req:ApiRequest,res:ApiResponse){
  if(req.method!=="GET")return res.status(405).json({error:"Use GET"});
  const scope=String(req.query.scope??"");
  if(scope!=="ALL NSE"&&!HEATMAP_SCOPES.some(s=>s===scope))return res.status(400).json({error:"Unsupported index"});
- try{return res.status(200).json(await loadHeatmap(scope));}
+ if(req.query.summary!==undefined&&(req.query.summary!=="1"||scope!=="ALL NSE"))return res.status(400).json({error:"Unsupported summary scope"});
+ try{const snapshot=await loadHeatmap(scope);return res.status(200).json(req.query.summary==="1"?summarizeMarketPulse(snapshot):snapshot);}
  catch{return res.status(503).json({error:"NSE index snapshot unavailable. Try again later."});}
 }

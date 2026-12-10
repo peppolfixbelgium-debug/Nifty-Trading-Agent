@@ -80,6 +80,9 @@ try {
    // Populated research states are checked separately from provider failures.
    await page.route("**/api/scan?**",route=>route.fulfill({json:scanFixture}));
    await page.route("**/api/chart?**",route=>route.fulfill({json:chartFixture(new URL(route.request().url()))}));
+   const pulseUrl="**/api/market-catalogue?kind=heatmap&scope=ALL+NSE&summary=1";
+   const pulseFixture={scope:"ALL NSE",retrievedAt:"2026-12-09T20:00:00Z",sourceTime:"2026-12-09",quoteSource:"nse-cash-eod",quoteStatus:"available",stale:false,catalogueAt:"2026-12-09T19:00:00Z",catalogueStale:false,coverage:{total:2644,quoted:2635,up:1123,down:1476,flat:36,missing:9},gainers:Array.from({length:5},(_,i)=>({symbol:"UP"+i,name:"Long company name fixture "+i,change:10-i,volume:10})),losers:Array.from({length:5},(_,i)=>({symbol:"DOWN"+i,name:"Decliner fixture "+i,change:i-10,volume:20}))};
+   await page.route(pulseUrl,route=>route.fulfill({json:pulseFixture}));
    for (const view of ["overview","scanner","charts"]) {
      await page.goto("http://127.0.0.1:4173/?view="+view);
      if(view==="scanner") {
@@ -91,11 +94,31 @@ try {
        await page.getByRole("button",{name:"Clear filters"}).click();
      } else { await page.locator(".terminal-svg-chart").waitFor(); }
      if(view==="overview"){
-       await page.getByText("3 of 4 with usable daily changes").waitFor();
-       await page.getByRole("button",{name:"No data",exact:true}).click();
-       assert.equal(await page.locator(".v2-heatmap button").count(),1);
-       await page.getByRole("button",{name:"All",exact:true}).click();
-       assert.equal(await page.locator(".v2-heatmap button").count(),4);
+       const pulse=page.getByRole("region",{name:"All-NSE market pulse"});
+       await pulse.getByText("99.7% quote coverage",{exact:true}).waitFor();
+       assert.equal(await pulse.getByRole("region",{name:"Top gainers"}).getByRole("button").count(),5);
+       assert.equal(await pulse.getByRole("region",{name:"Top losers"}).getByRole("button").count(),5);
+       await pulse.getByText("0.76",{exact:false}).waitFor();
+       await page.screenshot({path:`ui-evidence/${width}-${theme}-market-pulse.png`,fullPage:true});
+       await pulse.getByRole("button",{name:/Explore all stocks/}).click();
+       await page.waitForURL("**/?view=heatmap");
+       await page.goBack();
+       await pulse.getByText("99.7% quote coverage",{exact:true}).waitFor();
+       await pulse.getByRole("button",{name:"UP0 +10.00%, open chart"}).click();
+       await page.waitForURL("**/?view=charts");
+       await page.goBack();
+       await pulse.getByText("99.7% quote coverage",{exact:true}).waitFor();
+       await page.unroute(pulseUrl);
+       await pulse.getByRole("button",{name:/Refresh breadth/}).click();
+       await pulse.getByText("Refresh failed · previous market pulse displayed.",{exact:true}).waitFor();
+       await page.route(pulseUrl,route=>route.fulfill({json:{...pulseFixture,quoteSource:"none",quoteStatus:"unavailable",sourceTime:null,coverage:{total:2644,quoted:0,up:0,down:0,flat:0,missing:2644},gainers:[],losers:[]}}));
+       await pulse.getByRole("button",{name:/Refresh breadth/}).click();
+       await pulse.getByText("0.0% quote coverage",{exact:true}).waitFor();
+       assert.equal(await pulse.getByRole("region",{name:"Top gainers"}).count(),0);
+       await page.unroute(pulseUrl);
+       await page.route(pulseUrl,route=>route.fulfill({json:pulseFixture}));
+       await pulse.getByRole("button",{name:/Refresh breadth/}).click();
+       await pulse.getByText("99.7% quote coverage",{exact:true}).waitFor();
      }
      const size=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
      if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
@@ -120,6 +143,7 @@ try {
    await page.unroute("**/api/market-catalogue?kind=sectors");
    await sectorPanel.getByRole("button",{name:/Refresh sectors/}).click();
    await sectorPanel.getByText("Refresh failed · previous sector comparison displayed.",{exact:true}).waitFor();
+   await page.unroute(pulseUrl);
    // Full-directory heatmap: coverage is not the listing count; filters/pagination use the whole result.
    const heatmapRows=[{symbol:"ABC",name:"Alpha Fixture",change:2,volume:100},{symbol:"DEF",name:"Delta Fixture",change:-1,volume:50},{symbol:"FLAT",name:"Flat Fixture",change:0,volume:20},...Array.from({length:120},(_,i)=>({symbol:"ZZ"+String(i).padStart(3,"0"),name:"Unquoted Fixture "+i,change:null,volume:null}))];
    const heatmapSnapshot={rows:heatmapRows,scope:"ALL NSE",retrievedAt:"2026-12-09T10:00:00Z",sourceTime:"2026-12-09",quoteSource:"nse-cash-eod",stale:false,quoteStatus:"available",catalogueAt:"2026-12-09T09:00:00Z",catalogueStale:false};

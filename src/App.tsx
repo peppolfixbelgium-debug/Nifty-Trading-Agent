@@ -6,7 +6,7 @@ import IndexHeatmap from "./components/IndexHeatmap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import GlobalSearch from "./components/GlobalSearch";
 import MarketCatalogue from "./components/MarketCatalogue";
-import MarketBreadth from "./components/MarketBreadth";
+import MarketPulse from "./components/MarketPulse";
 import ResearchNotebook from "./components/ResearchNotebook";
 import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, pinDirectoryNote, type ResearchNote } from "./lib/research-notebook";
 import ResearchActivity from "./components/ResearchActivity";
@@ -479,6 +479,7 @@ function App() {
           <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data errors` : "Awaiting scan"}</div>
         </div>
       </section>
+      <MarketPulse onExplore={()=>navigate("heatmap")} onChart={openChart}/>
       <div className="v2-dashboard-grid">
         <div className="v2-chart-panel"><MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol}/></div>
         <section className="v2-intelligence" aria-label="Research scan status">
@@ -492,7 +493,6 @@ function App() {
         </section>
       </div>
       <SectorOverview onScope={scope=>navigate("heatmap",scope)} onExplore={()=>navigate("heatmap")}/>
-      <MarketBreadth data={data} loading={loading} error={!!error} restored={restoredSnapshot} onChart={openChart}/>
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
         <div className="workspace-grid">
@@ -504,7 +504,7 @@ function App() {
             { id: "strategy", icon: "05", title: "Strategy lab", desc: "Research candidates and validation gates." },
             { id: "backtest", icon: "06", title: "Backtest", desc: "Historical performance and limitations." },
             { id: "paper", icon: "07", title: "Paper trading journal", desc: "Record hypothetical entries and exits with costs." },
-            { id: "options", icon: "07", title: "Options", desc: "Provider-backed contracts and option chains." }
+            { id: "options", icon: "08", title: "Options", desc: "Provider-backed contracts and option chains." }
           ].map(tool => <button key={tool.id} className="workspace-tile" onClick={() => navigate(tool.id as Page)}>
             <span className="workspace-index">{tool.icon}</span><span><strong>{tool.title}</strong><small>{tool.desc}</small></span><span aria-hidden="true">↗</span>
           </button>)}
