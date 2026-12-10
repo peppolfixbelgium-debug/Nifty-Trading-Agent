@@ -1,6 +1,7 @@
 import PaperJournal from "./components/PaperJournal";
 import { PAPER_KEY, decodePaper, type PaperPosition } from "./lib/paper-journal";
 import { SNAPSHOT_KEY, canPreserveScan, decodeScanSnapshot, validScanResponse } from "./lib/scan-snapshot";
+import SectorOverview from "./components/SectorOverview";
 import IndexHeatmap from "./components/IndexHeatmap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import GlobalSearch from "./components/GlobalSearch";
@@ -375,10 +376,11 @@ function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  function navigate(page: Page) {
+  function navigate(page: Page, heatmapScope?: string) {
     setMobileMenuOpen(false);
     const url = new URL(window.location.href);
     url.searchParams.set("view", page);
+    if(page==="heatmap"&&heatmapScope)url.searchParams.set("scope",heatmapScope);else url.searchParams.delete("scope");
     window.history.pushState({}, "", url);
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -489,7 +491,7 @@ function App() {
           <button className="v2-outline" onClick={() => navigate("strategy")}>Open strategy lab ↗</button>
         </section>
       </div>
-      <section className="v2-breadth"><div className="v2-breadth-header"><div><div className="section-kicker">MARKET EXPLORER</div><h2>Explore the entire market</h2><p>Browse broad-market, index and sector heatmaps in a dedicated workspace.</p></div><button className="v2-outline" onClick={()=>navigate("heatmap")}>Open market heatmaps ↗</button></div></section>
+      <SectorOverview onScope={scope=>navigate("heatmap",scope)} onExplore={()=>navigate("heatmap")}/>
       <MarketBreadth data={data} loading={loading} error={!!error} restored={restoredSnapshot} onChart={openChart}/>
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>

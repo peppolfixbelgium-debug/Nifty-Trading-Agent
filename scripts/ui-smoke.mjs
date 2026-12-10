@@ -101,6 +101,25 @@ try {
      if(size.document>size.viewport+1)failures.push({width,theme,view,fixture:"populated",...size});
      await page.screenshot({path:`ui-evidence/${width}-${theme}-${view}-populated.png`,fullPage:true});
    }
+   // Sector comparison is independent of the scanner, preserves missing rows, and drills into an exact scope.
+   const sectorScopes=["NIFTY BANK","NIFTY IT","NIFTY PHARMA","NIFTY AUTO","NIFTY FMCG","NIFTY METAL","NIFTY ENERGY","NIFTY REALTY","NIFTY FINANCIAL SERVICES"];
+   const sectorFixture={session:"2026-12-09",retrievedAt:"2026-12-09T20:00:00Z",stale:false,rows:sectorScopes.map((scope,i)=>({scope,membershipAt:i===8?null:"2026-12-09T19:00:00Z",total:i===8?null:10,quoted:i===8?0:i===7?8:10,up:i===8?0:i===7?4:i<4?7:2,down:i===8?0:i===7?4:i<4?3:8,flat:0,mean:i>=7?null:3-i}))};
+   await page.route("**/api/market-catalogue?kind=sectors",route=>route.fulfill({json:sectorFixture}));
+   await page.goto("http://127.0.0.1:4173/?view=overview");
+   const sectorPanel=page.getByRole("region",{name:"Sector comparison"});
+   await sectorPanel.getByText("7 / 9",{exact:true}).waitFor();
+   assert.equal(await sectorPanel.getByText("Unranked",{exact:true}).count(),2);
+   assert.equal(await sectorPanel.locator(".sector-row").count(),9);
+   assert.match(await sectorPanel.locator(".sector-row").first().innerText(),/Bank/);
+   const sectorOverviewWidth=await page.evaluate(()=>document.documentElement.scrollWidth);if(sectorOverviewWidth>width+1)failures.push({width,theme,view:"sector comparison",sectorOverviewWidth});
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-sector-comparison.png`,fullPage:true});
+   await sectorPanel.getByRole("button",{name:/Open NIFTY BANK heatmap/}).click();
+   await page.waitForURL(u=>u.searchParams.get("view")==="heatmap"&&u.searchParams.get("scope")==="NIFTY BANK");
+   await page.getByRole("button",{name:"Market universe: NIFTY BANK"}).waitFor();
+   await page.goBack();await sectorPanel.getByText("7 / 9",{exact:true}).waitFor();
+   await page.unroute("**/api/market-catalogue?kind=sectors");
+   await sectorPanel.getByRole("button",{name:/Refresh sectors/}).click();
+   await sectorPanel.getByText("Refresh failed · previous sector comparison displayed.",{exact:true}).waitFor();
    // Full-directory heatmap: coverage is not the listing count; filters/pagination use the whole result.
    const heatmapRows=[{symbol:"ABC",name:"Alpha Fixture",change:2,volume:100},{symbol:"DEF",name:"Delta Fixture",change:-1,volume:50},{symbol:"FLAT",name:"Flat Fixture",change:0,volume:20},...Array.from({length:120},(_,i)=>({symbol:"ZZ"+String(i).padStart(3,"0"),name:"Unquoted Fixture "+i,change:null,volume:null}))];
    const heatmapSnapshot={rows:heatmapRows,scope:"ALL NSE",retrievedAt:"2026-12-09T10:00:00Z",sourceTime:"2026-12-09",quoteSource:"nse-cash-eod",stale:false,quoteStatus:"available",catalogueAt:"2026-12-09T09:00:00Z",catalogueStale:false};

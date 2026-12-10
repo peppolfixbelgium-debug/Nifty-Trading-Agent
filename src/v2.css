@@ -467,3 +467,15 @@
 .heatmap-intensity>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .heatmap-intensity>span:first-child{font-weight:600;color:var(--v2-text)}
 .heatmap-swatch{display:inline-block;width:12px;height:12px;border:1px solid var(--v2-border);border-radius:3px;flex-shrink:0}
+/* One-session sector ranking, responsive without a horizontal table. */
+.sector-actions{display:flex;gap:8px;flex-wrap:wrap;max-width:100%}.sector-actions button{min-height:44px}
+.sector-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sector-summary>div{min-width:0;display:grid;gap:6px;padding:12px;border:1px solid var(--v2-border);border-radius:9px;background:var(--v2-bg);overflow-wrap:anywhere;align-content:start}
+.sector-summary span,.sector-method{color:var(--v2-muted);font-size:12px;line-height:1.55}.sector-summary strong{font-size:14px;color:var(--v2-text);font-variant-numeric:tabular-nums}
+.sector-method{margin:0 0 12px}.sector-list{display:grid;gap:5px}
+.sector-row{display:grid;grid-template-columns:minmax(125px,1fr) minmax(70px,1.3fr) minmax(72px,auto) 16px;align-items:center;gap:10px;width:100%;min-height:58px;padding:10px 12px;border:1px solid var(--v2-border);border-radius:8px;background:var(--v2-bg);color:var(--v2-text);text-align:left}
+.sector-row:hover,.sector-row:focus-visible{border-color:var(--v2-accent)}.sector-name{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}.sector-name strong{font-weight:600;font-size:13px}.sector-name small{font-size:11px;color:var(--v2-muted);line-height:1.4}
+.sector-plot{position:relative;height:18px;border-radius:4px;background:var(--v2-panel);overflow:hidden}.sector-zero{position:absolute;height:100%;width:1px;left:50%;background:var(--v2-muted)}.sector-fill{position:absolute;top:3px;height:12px;border-radius:3px}.sector-fill.up{background:var(--v2-positive)}.sector-fill.down{background:var(--v2-negative)}
+.sector-value{font:600 13px var(--mono);text-align:right;color:var(--v2-text)}.sector-value.up{color:var(--v2-positive)}.sector-value.down{color:var(--v2-negative)}.sector-value.missing{color:var(--v2-warning);font:500 11px var(--display)}.sector-arrow{color:var(--v2-accent);text-align:right}
+.sector-overview footer a{color:var(--v2-accent);text-decoration:underline;text-underline-offset:2px}
+@media(max-width:600px){.sector-row{grid-template-columns:minmax(0,1fr) auto 16px;gap:8px}.sector-plot{grid-column:1/-1;grid-row:2}.sector-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.sector-summary>div:last-child{grid-column:1/-1}.sector-name strong{font-size:13px}}
