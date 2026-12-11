@@ -807,3 +807,7 @@
   .v2-shell .v2-breadth{padding:14px}
 }
 @media(max-width:400px){.v2-shell .v2-heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Pass 3 CI fixes: AA on tinted active states, KPI labels at 320px. */
+.v2-shell.theme-light .filter-tab[aria-pressed="true"]{color:#0a564f}
+.v2-shell .metric-label{font-size:10px;letter-spacing:.08em}
+@media(max-width:700px){.v2-shell .metric-label{white-space:normal;flex-wrap:wrap;row-gap:4px}}
