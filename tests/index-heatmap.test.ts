@@ -105,5 +105,5 @@ test("index membership survives quote outage without fabricating changes; recove
 
 import {heatmapStrength} from "../src/lib/index-heatmap.js";
 test("heatmap magnitude bands are symmetric, fixed and distinguish missing from flat",()=>{
- assert.deepEqual([null,0,0.5,-0.5,1,-1,2.99,3,-3].map(heatmapStrength),["none","none","low","low","medium","medium","medium","high","high"]);
+ assert.deepEqual([null,0,0.5,-0.5,1,-1,2.99,3,-3,7.99,8,-20].map(heatmapStrength),["none","none","low","low","medium","medium","medium","high","high","high","extreme","extreme"]);
 });
