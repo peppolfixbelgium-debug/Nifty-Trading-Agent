@@ -20,7 +20,7 @@ export default function SectorOverview({onScope,onExplore}:{onScope:(scope:Secto
    <div className="sector-list" aria-label="Sector performance comparison">{rows.map(r=>{const mean=r.mean,tone=mean===null?"missing":mean>0?"up":mean<0?"down":"flat";return <button key={r.scope} type="button" className="sector-row" onClick={()=>onScope(r.scope)} aria-label={`Open ${r.scope} heatmap; ${mean===null?"unranked":format(mean)}`}>
      <span className="sector-name"><strong>{label(r.scope)}</strong><small>{r.total===null?"Membership unavailable":r.quoted?`${r.quoted}/${r.total} quoted · ${r.up} up · ${r.down} down`:`0/${r.total} quoted · movement unavailable`}</small></span>
      <span className="sector-plot" aria-hidden="true"><i className="sector-zero"/>{mean!==null&&<i className={`sector-fill ${tone}`} style={{left:mean>=0?"50%":`${50-50*Math.abs(mean)/scale}%`,width:`${50*Math.abs(mean)/scale}%`}}/>}</span>
-     <span className={`sector-value ${tone}`}>{mean===null?"Unranked":format(mean)}</span><span className="sector-arrow" aria-hidden="true">↗</span>
+     <span className={`sector-value ${tone}`}>{mean===null?"Unranked":format(mean)}</span><span className={`sector-arrow ${tone}`} aria-hidden="true">{tone==="down"?"↘":tone==="up"?"↗":"→"}</span>
     </button>})}</div>
    <footer>Retrieved {new Date(snapshot.retrievedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST · Current published memberships, not historical point-in-time membership; sectors overlap. <a href="https://www.nseindia.com/all-reports" target="_blank" rel="noreferrer">NSE daily reports ↗</a></footer>
   </>}
