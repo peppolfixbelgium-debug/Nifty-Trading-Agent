@@ -25,9 +25,9 @@ export type HeatmapSnapshot = {
  stale: boolean; quoteStatus: "available" | "unavailable"; catalogueAt: string | null; catalogueStale: boolean;
 };
 /** Absolute percentage move bands, independent of the selected filter or scope. */
-export function heatmapStrength(change:number|null):"none"|"low"|"medium"|"high"{
+export function heatmapStrength(change:number|null):"none"|"low"|"medium"|"high"|"extreme"{
  if(change===null||change===0||!Number.isFinite(change))return "none";
- const magnitude=Math.abs(change);return magnitude<1?"low":magnitude<3?"medium":"high";
+ const magnitude=Math.abs(change);return magnitude<1?"low":magnitude<3?"medium":magnitude<8?"high":"extreme";
 }
 export type HeatmapMovement = "all" | "up" | "down" | "flat" | "missing";
 export type HeatmapSort = "change" | "losers" | "volume" | "symbol";

@@ -645,3 +645,165 @@
 /* Tables scroll with a visible affordance instead of clipping silently. */
 .v2-shell .table-scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--v2-border) transparent;-webkit-overflow-scrolling:touch}
 .v2-sidebar{scrollbar-width:thin;scrollbar-color:var(--v2-border) transparent}
+
+/* ============================================================
+   Premium pass 3 — terminal density, compact controls, one
+   number convention, graduated heatmap, institutional brand,
+   light theme with the same character as dark.
+   Number convention (documented in PROJECT-STATUS): Indian
+   (en-IN) grouping everywhere — counts, capital, volume,
+   index and price values alike (25,891.15; ₹1,00,000).
+   ============================================================ */
+
+/* --- 1. Compact content-sized controls, one system --- */
+.v2-shell button{border-radius:8px}
+.v2-shell .scan-button,.v2-shell .backtest-run-button,.v2-shell .lt-primary-btn{
+  width:auto!important;flex:none;min-height:40px;height:40px;padding:0 16px;
+  font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.v2-shell .v2-outline{width:auto;min-height:38px;height:38px;padding:0 14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600}
+.v2-shell :is(.export-button,.filter-tab){min-height:38px;height:38px;padding:0 12px;font-size:12.5px}
+.v2-shell button:disabled{opacity:.55;filter:saturate(.2);cursor:not-allowed;box-shadow:none!important}
+.v2-shell .v2-search button:disabled{background:var(--v2-border);color:var(--v2-muted);opacity:.7}
+.v2-shell :is(.watch-chart-open,.v2-pin){min-height:32px;height:32px;padding:0 10px;font-size:12px;
+  display:inline-flex;align-items:center;width:auto}
+.v2-catalogue-grid article>button,.v2-directory-actions button{
+  width:auto;justify-self:start;min-height:38px;height:38px;padding:0 14px;font-size:13px;font-weight:600}
+.v2-directory-actions{display:flex;flex-wrap:wrap;gap:8px}
+.v2-intelligence .v2-outline{display:inline-flex;width:auto;margin:10px 8px 0 0}
+.v2-shell .workspace-tile{min-height:0;padding:14px 16px}
+.v2-shell .premium-select-trigger{min-height:40px}
+
+/* --- 2. Data-first headings: compact titles, data in first viewport --- */
+.app-shell.v2-shell[data-page] .page-content-shell{padding:18px 28px 22px}
+.v2-shell .dashboard-intro{align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.v2-shell .dashboard-intro h1{font-size:clamp(24px,2.6vw,32px);line-height:1.12;margin:4px 0 6px;white-space:nowrap}
+.v2-shell .dashboard-intro p{font-size:13px;line-height:1.5}
+.v2-shell .dashboard-intro .scan-button{align-self:center}
+.app-shell.v2-shell[data-page] :is(.v2-catalogue-title h1,.v2-notebook-intro h1,.v2-activity h1){
+  font-size:clamp(22px,2.4vw,30px);line-height:1.15;margin:4px 0 6px}
+.v2-catalogue{gap:12px}
+.v2-catalogue-title{align-items:center}
+.v2-shell .dashboard-status{padding:7px 12px;font-size:12px;margin-bottom:12px}
+.v2-shell :is(.v2-breadth footer,.heatmap-note,.sector-method,.table-foot,.v2-catalogue-meta){
+  font-size:11.5px;line-height:1.5;color:var(--v2-muted)}
+/* Scanner calculator: collapsed disclosure, Scan stays in the toolbar. */
+.scanner-toolbar{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px}
+.control-details{flex:1;min-width:0;border:1px solid var(--v2-border);border-radius:10px;background:var(--v2-panel)}
+.control-details summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:40px;
+  padding:8px 14px;cursor:pointer;list-style:none;font:600 13px var(--display);color:var(--v2-text)}
+.control-details summary::-webkit-details-marker{display:none}
+.control-details summary small{color:var(--v2-muted);font-weight:500;font-variant-numeric:tabular-nums}
+.control-details-action{margin-left:auto;color:var(--v2-accent);font-size:12.5px;font-weight:700}
+.control-details[open ] .control-details-action::after{content:" ▴"}
+.control-details:not([open ]) .control-details-action::after{content:" ▾"}
+.app-shell.v2-shell[data-page] .control-details .control-panel{
+  margin:0!important;border:0!important;border-top:1px solid var(--v2-border)!important;border-radius:0;
+  padding:14px!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.scanner-toolbar{flex-wrap:wrap}.scanner-toolbar .scan-button{width:auto!important}}
+
+/* --- 3. Terminal density --- */
+.v2-shell .market-strip{gap:10px;margin-bottom:14px}
+.v2-shell .market-card{min-height:96px;padding:14px 16px!important;gap:6px;border-radius:12px}
+.v2-shell .metric-value{font-size:27px}
+.v2-shell .metric-label{flex-wrap:nowrap;white-space:nowrap;align-items:center}
+.v2-shell .tiny-tag{flex:none}
+.v2-shell .regime-line{margin:2px 0;font-size:20px}
+.v2-shell .v2-breadth{padding:16px 18px;margin-bottom:14px;border-radius:12px}
+.v2-shell .v2-breadth-header{margin-bottom:12px}
+.v2-shell .pulse-big{padding:12px 14px}
+.v2-shell .v2-breadth-metrics>div{padding:9px 12px;grid-template-rows:auto auto}
+.v2-shell .v2-intelligence{padding:16px}
+.v2-shell .v2-count{padding:9px 0}
+.v2-shell .sector-row{min-height:48px;padding:7px 12px}
+.v2-shell tbody td{padding-top:8px;padding-bottom:8px}
+.v2-shell thead th{height:36px}
+.v2-shell .stock-cell{gap:3px}
+.v2-shell .ipo-overview button{padding:12px 14px;gap:3px}
+.v2-shell .ipo-overview strong{font-size:24px}
+.v2-shell .v2-catalogue-grid article{padding:14px;gap:9px}
+.app-shell.v2-shell[data-page] :is(.backtest-section,.opportunity-section,.terminal-chart-section,.options-desk-section,.premium-chart-section,.control-panel,.v2-watchlist){
+  padding:16px 18px!important;margin-bottom:14px!important;border-radius:12px}
+.v2-shell .table-scroll{box-shadow:inset -14px 0 12px -12px color-mix(in srgb,var(--v2-text) 28%,transparent)}
+
+/* --- 4. Number typography: tight punctuation, tabular, one convention --- */
+.v2-shell :is(.number-cell,.stock-cell strong,.sector-value,.pulse-movers b,.v2-heatmap button span,
+  .heatmap-coverage strong,.metric-change,.metric-foot,.input-wrap input,.backtest-capital strong,
+  .lt-metric-value,.options-kpi-grid strong,.v2-count strong,.pulse-big>strong,.v2-breadth-metrics strong){
+  font-family:var(--display);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;letter-spacing:-.012em}
+.v2-shell .pulse-big>strong small{margin-left:.3em;font-size:.52em;color:var(--v2-muted);font-weight:600}
+.v2-shell .metric-suffix{font-size:.55em;color:var(--v2-muted);font-weight:600}
+
+/* --- 5. Heatmap: graduated scale to 8%+, denser tiles, sector scale --- */
+.v2-shell .v2-heatmap{grid-template-columns:repeat(auto-fill,minmax(min(100%,92px),1fr));gap:5px}
+.v2-shell .v2-heatmap button{height:58px;grid-template-rows:20px 16px;padding:7px 8px;text-align:left;justify-items:start;border-radius:7px}
+.v2-shell .v2-heatmap button strong{font-size:11.5px}
+.v2-shell .v2-heatmap button span{font-size:11.5px;font-weight:600}
+.index-heatmap .up[data-strength=low]{background:color-mix(in srgb,var(--v2-positive) 7%,var(--v2-panel))}
+.index-heatmap .up[data-strength=medium]{background:color-mix(in srgb,var(--v2-positive) 20%,var(--v2-panel))}
+.index-heatmap .up[data-strength=high]{background:color-mix(in srgb,var(--v2-positive) 42%,var(--v2-panel))}
+.index-heatmap .up[data-strength=extreme]{background:color-mix(in srgb,var(--v2-positive) 68%,var(--v2-panel))}
+.index-heatmap .down[data-strength=low]{background:color-mix(in srgb,var(--v2-negative) 7%,var(--v2-panel))}
+.index-heatmap .down[data-strength=medium]{background:color-mix(in srgb,var(--v2-negative) 20%,var(--v2-panel))}
+.index-heatmap .down[data-strength=high]{background:color-mix(in srgb,var(--v2-negative) 42%,var(--v2-panel))}
+.index-heatmap .down[data-strength=extreme]{background:color-mix(in srgb,var(--v2-negative) 68%,var(--v2-panel))}
+.index-heatmap .v2-heatmap button[data-strength=extreme] :is(strong,span){color:#fff}
+.v2-shell.theme-light .index-heatmap .v2-heatmap button[data-strength=extreme] :is(strong,span){color:#fff}
+.heatmap-swatch{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:-1px;border:1px solid var(--v2-border)}
+.heatmap-swatch.up[data-strength=low]{background:color-mix(in srgb,var(--v2-positive) 7%,var(--v2-panel))}
+.heatmap-swatch.up[data-strength=medium]{background:color-mix(in srgb,var(--v2-positive) 20%,var(--v2-panel))}
+.heatmap-swatch.up[data-strength=high]{background:color-mix(in srgb,var(--v2-positive) 42%,var(--v2-panel))}
+.heatmap-swatch.up[data-strength=extreme]{background:color-mix(in srgb,var(--v2-positive) 68%,var(--v2-panel))}
+.heatmap-swatch.down[data-strength=low]{background:color-mix(in srgb,var(--v2-negative) 7%,var(--v2-panel))}
+.heatmap-swatch.down[data-strength=medium]{background:color-mix(in srgb,var(--v2-negative) 20%,var(--v2-panel))}
+.heatmap-swatch.down[data-strength=high]{background:color-mix(in srgb,var(--v2-negative) 42%,var(--v2-panel))}
+.heatmap-swatch.down[data-strength=extreme]{background:color-mix(in srgb,var(--v2-negative) 68%,var(--v2-panel))}
+.v2-shell .sector-plot{height:14px;background:color-mix(in srgb,var(--v2-border) 35%,transparent)}
+.v2-shell .sector-zero{width:2px;background:var(--v2-muted);opacity:.85}
+.v2-shell .sector-fill{top:2px;height:10px}
+
+/* --- 6. Brand: flat institutional tile, unified lockup voice --- */
+.v2-shell :is(.v2-logo,.v2-header-logo,.footer-logo,.v2-loading-logo){box-shadow:none;border-radius:10px}
+.v2-brand-copy strong{font-size:17px;letter-spacing:.17em}
+.footer-brand-copy strong{font-size:14px;letter-spacing:.17em;display:block;line-height:1}
+.footer-brand-copy small{display:block;margin-top:4px;font:9px var(--mono);letter-spacing:.24em;color:var(--v2-muted)}
+.footer-brand{gap:11px}
+
+/* --- 7. Sidebar icons: one set, full presence --- */
+.v2-nav-icon{width:24px;height:24px;opacity:1;color:var(--v2-muted)}
+.v2-nav-item:hover .v2-nav-icon,.v2-nav-item.is-active .v2-nav-icon{color:var(--v2-accent)}
+.v2-nav-svg{display:block}
+.v2-nav-item{min-height:40px;padding:8px 11px}
+.v2-nav-group{margin-bottom:16px}
+
+/* --- 8. Charts: legible axes, thin scrollbars --- */
+.v2-shell .chart-axis-label,.v2-shell .chart-time-label{
+  fill:var(--v2-muted)!important;font:600 12px var(--display);font-variant-numeric:tabular-nums}
+.v2-shell .chart-pane-label{fill:var(--v2-muted)!important;font:700 11px var(--display);letter-spacing:.09em}
+.v2-shell .chart-grid-line{stroke:var(--v2-border)!important}
+.v2-shell *{scrollbar-width:thin;scrollbar-color:var(--v2-border) transparent}
+.v2-shell ::-webkit-scrollbar{width:8px;height:8px}
+.v2-shell ::-webkit-scrollbar-thumb{background:var(--v2-border);border-radius:8px}
+.v2-shell ::-webkit-scrollbar-track{background:transparent}
+
+/* --- 9. Light theme: same character as dark, not generic SaaS --- */
+.v2-shell.theme-light{--v2-bg:#edf1f4;--v2-panel:#fbfcfd;--v2-border:#d5dee6;--v2-text:#0d1b26;
+  --v2-muted:#4c5f70;--v2-accent:#0f766e;--v2-active:#d8ece7}
+.v2-shell.theme-light .v2-sidebar{background:linear-gradient(180deg,#f4f8f7,#e9f0ee)}
+.v2-shell.theme-light .v2-header{background:color-mix(in srgb,var(--v2-bg) 88%,transparent);backdrop-filter:blur(10px)}
+.v2-shell.theme-light :is(.market-card,.v2-breadth,.v2-intelligence,.v2-catalogue-grid article,.ipo-overview button){
+  box-shadow:0 1px 2px rgb(13 27 38/.05),0 8px 20px -14px rgb(13 27 38/.25)}
+.v2-shell.theme-light .section-kicker{color:#47606f!important}
+.v2-shell.theme-light .v2-nav-item.is-active{color:#0b5e56}
+.v2-shell.theme-light .scan-button{color:#fff!important}
+
+@media(max-width:700px){
+  .app-shell.v2-shell[data-page] .page-content-shell{padding:14px 14px 18px}
+  .v2-shell .dashboard-intro h1{font-size:24px;white-space:normal}
+  .v2-shell .dashboard-intro{flex-direction:row;align-items:center}
+  .v2-shell .market-card{min-height:88px;padding:12px!important}
+  .v2-shell .metric-value{font-size:23px}
+  .v2-shell .v2-heatmap{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .v2-shell .v2-breadth{padding:14px}
+}
+@media(max-width:400px){.v2-shell .v2-heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}}

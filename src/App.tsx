@@ -44,6 +44,28 @@ const PRELOAD_BY_PAGE: Partial<Record<Page, () => Promise<unknown>>> = {
   heatmap: loadIndexHeatmap, paper: loadPaperJournal,
   notebook: loadResearchNotebook, activity: loadResearchActivity
 };
+
+// One coherent sidebar icon set: same grid, stroke weight and optical size.
+const NAV_ICON_PATHS: Record<Page, string> = {
+  overview: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  activity: "M12 21a9 9 0 1 1 9-9M12 7v5l3 2",
+  notebook: "M6 3h13v18H6zM9 3v18M9 8h6M9 12h6",
+  scanner: "M3 12h4l2.5-6 4 12L16 12h5",
+  research: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.5 15.5 21 21",
+  institutional: "M4 21V10M9.5 21V10M14.5 21V10M20 21V10M3 10l9-6 9 6zM3 21h18",
+  heatmap: "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z",
+  directory: "M4 6h16M4 12h16M4 18h10",
+  ipo: "M12 3v13M7 11l5-5 5 5M5 21h14",
+  charts: "M4 20V10M9 20V4M14 20v-8M19 20V7",
+  options: "M12 3l8 9-8 9-8-9zM12 8v8M8.5 12h7",
+  paper: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  strategy: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+  backtest: "M4 5a8 8 0 1 1-1 6M4 5v5h5M12 8v4l3 2"
+};
+function NavIcon({ page }: { page: Page }) {
+  return <svg className="v2-nav-svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={NAV_ICON_PATHS[page]} /></svg>;
+}
+
 function preloadPage(page: Page) {
   // Warm the chunk on nav hover/focus so the view opens instantly;
   // a failed prefetch is silent — LazyView handles errors on open.
@@ -434,7 +456,7 @@ function App() {
   return (
     <main className={`app-shell v2-shell theme-${theme}`} data-page={activePage}>
       <aside ref={sidebarRef} id="v2-navigation" className="v2-sidebar" role={mobileMenuOpen ? "dialog" : undefined} aria-modal={mobileMenuOpen || undefined} aria-label="Main workspace navigation" data-open={mobileMenuOpen} data-compact={sidebarCompact}>
-        <button className="v2-brand" onClick={() => navigate("overview")}><img className="v2-logo" src="/logo.svg" alt="" width="42" height="42" /><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
+        <button className="v2-brand" onClick={() => navigate("overview")}><img className="v2-logo" src={theme === "light" ? "/logo-light.svg" : "/logo.svg"} alt="" width="42" height="42" /><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
         <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
           { name: "WORKSPACE", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
@@ -442,14 +464,14 @@ function App() {
           { name: "RESEARCH LAB", pages: ["paper", "strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
           <span className="v2-nav-label">{group.name}</span>
-          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onMouseEnter={() => preloadPage(page.id)} onFocus={() => preloadPage(page.id)} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",heatmap:"▧",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",paper:"▣",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onMouseEnter={() => preloadPage(page.id)} onFocus={() => preloadPage(page.id)} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true"><NavIcon page={page.id} /></span><span className="v2-nav-text">{page.label}</span></button>)}
         </div>)}
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
       {mobileMenuOpen && <button className="v2-scrim" tabIndex={-1} aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
       <div className="v2-main" data-compact={sidebarCompact} aria-hidden={mobileMenuOpen || undefined}>
       <header className="v2-header">
-        <img className="v2-header-logo" src="/logo.svg" alt="Nifty Intelligence" width="34" height="34" /><button ref={menuButtonRef} aria-controls="v2-navigation" className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
+        <img className="v2-header-logo" src={theme === "light" ? "/logo-light.svg" : "/logo.svg"} alt="Nifty Intelligence" width="34" height="34" /><button ref={menuButtonRef} aria-controls="v2-navigation" className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
         <div className="v2-breadcrumb"><small>Workspace</small><strong>{PAGE_OPTIONS.find(page => page.id === activePage)?.label}</strong></div>
         <GlobalSearch pages={PAGE_OPTIONS} onResearch={openResearchSymbol} onNavigate={id=>{if(PAGE_OPTIONS.some(page=>page.id===id))navigate(id as Page);}}/>
         <button className="v2-theme" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? "☀" : "☾"}</button>
@@ -548,12 +570,10 @@ function App() {
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}
 
       {activePage === "scanner" && <>
-      <section className="control-panel">
-        <div className="control-intro">
-          <div className="section-kicker">YOUR RISK SETTINGS</div>
-          <h2>Position calculator</h2>
-          <p>These limits size a theoretical position; they never submit an order.</p>
-        </div>
+      <div className="scanner-toolbar">
+        <details className="control-details">
+          <summary><span>Position calculator</span><small>{inr0.format(Number(capital) || 0)} capital · {inr0.format(Number(risk) || 0)} risk/trade · theoretical sizing only</small><span className="control-details-action">Adjust</span></summary>
+      <section className="control-panel" aria-label="Position calculator settings">
         <label className="field">
           <span>Trading capital <small>INR</small></span>
           <div className="input-wrap"><span>₹</span><input aria-label="Trading capital in rupees" type="text" inputMode="numeric" autoComplete="off" value={capital ? Number(capital).toLocaleString("en-IN") : ""} onChange={(event) => setCapital(event.target.value.replace(/\D/g, "").slice(0, 9))} /></div>
@@ -563,10 +583,12 @@ function App() {
           <div className="input-wrap"><span>₹</span><input aria-label="Requested risk per trade in rupees" type="text" inputMode="numeric" autoComplete="off" value={risk ? Number(risk).toLocaleString("en-IN") : ""} onChange={(event) => setRisk(event.target.value.replace(/\D/g, "").slice(0, 8))} /></div>
           <small className="field-hint">Auto-capped at 1% of capital</small>
         </label>
+      </section>
+        </details>
         <button className="scan-button" onClick={() => void scan(true)} disabled={loading || Number(capital) <= 0 || Number(risk) <= 0}>
           {loading ? <><span className="spinner"></span> Scanning…</> : <><span>↻</span> Scan market</>}
         </button>
-      </section>
+      </div>
 
       {riskCapHit && <div className="inline-warning">Your requested risk exceeds 1% of capital. Position sizes use the capped risk of {inr0.format(data?.params.effectiveRiskInr ?? 0)}.</div>}
       {data?.warnings.map((warning) => <div className="inline-warning" key={warning}>{warning}</div>)}
@@ -1001,7 +1023,7 @@ function App() {
       </div>
 
       <footer className="footer">
-        <div className="footer-brand"><img className="footer-logo" src="/logo.svg" alt="" width="30" height="30" /><strong>NIFTY INTELLIGENCE</strong></div>
+        <div className="footer-brand"><img className="footer-logo" src={theme === "light" ? "/logo-light.svg" : "/logo.svg"} alt="" width="34" height="34" /><span className="v2-brand-copy footer-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></div>
         <p>For research and educational screening only. Prices may be delayed, incomplete or wrong. Signals are not personalized financial advice or guaranteed outcomes. Confirm data, liquidity, slippage, corporate actions and your own risk limits before trading. No broker connection or automatic order execution is implemented.</p>
         <span className="footer-version">V2 · RESEARCH EDITION</span>
       </footer>
