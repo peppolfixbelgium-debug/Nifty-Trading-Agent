@@ -11,7 +11,7 @@ export default function SectorOverview({onScope,onExplore}:{onScope:(scope:Secto
  },[refresh]);
  const rows=rankedSectors(snapshot?.rows??[]),available=rows.filter(r=>r.mean!==null).length,scale=Math.max(1,...rows.map(r=>Math.abs(r.mean??0)));
  return <section className="v2-breadth sector-overview" aria-labelledby="sector-title" aria-busy={busy}>
-  <header className="v2-breadth-header"><div><div className="section-kicker">MARKET EXPLORER · NSE CASH</div><h2 id="sector-title">Sector comparison</h2><p>Equal-weight daily moves across published sector constituents, on one closing session. Not official index returns.</p></div><div className="sector-actions"><button className="v2-outline" onClick={()=>setRefresh(x=>x+1)} disabled={busy}>{busy?"Refreshing…":"↻ Refresh sectors"}</button><button className="v2-outline" onClick={onExplore}>All heatmaps ↗</button></div></header>
+  <header className="v2-breadth-header"><div><div className="section-kicker">Market explorer · NSE cash</div><h2 id="sector-title">Sector comparison</h2><p>Equal-weight daily moves across published sector constituents, on one closing session. Not official index returns.</p></div><div className="sector-actions"><button className="v2-outline" onClick={()=>setRefresh(x=>x+1)} disabled={busy}>{busy?"Refreshing…":"↻ Refresh sectors"}</button><button className="v2-outline" onClick={onExplore}>All heatmaps ↗</button></div></header>
   {busy&&!snapshot&&<p role="status" className="v2-heatmap-empty">Retrieving sector constituent lists and daily prices…</p>}
   {error&&<p role="alert" className="inline-warning">{snapshot?"Refresh failed · previous sector comparison displayed.":"Sector data unavailable. Refresh sectors to retry."}</p>}
   {snapshot&&<>

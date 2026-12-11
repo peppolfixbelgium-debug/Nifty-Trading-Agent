@@ -22,7 +22,7 @@ export default function MarketPulse({onExplore,onChart}:{onExplore:()=>void;onCh
  const c=snapshot?.coverage,hasQuotes=!!c?.quoted;
  const groups=c?[{label:"Advancing",n:c.up,tone:"up"},{label:"Declining",n:c.down,tone:"down"},{label:"Unchanged",n:c.flat,tone:"flat"},{label:"No data",n:c.missing,tone:"missing"}]:[];
  return <section className="v2-breadth market-pulse" aria-labelledby="market-pulse-title" aria-busy={busy}>
-  <header className="v2-breadth-header"><div><div className="section-kicker">MARKET INTERNALS · ALL NSE</div><h2 id="market-pulse-title">All-NSE market pulse</h2><p>Broad-market breadth and daily leaders, independent of the curated strategy scanner.</p></div><div className="sector-actions"><button className="v2-outline" onClick={()=>setRetry(x=>x+1)} disabled={busy}>{busy?"Refreshing…":"↻ Refresh breadth"}</button><button className="v2-outline" onClick={onExplore}>Explore all stocks ↗</button></div></header>
+  <header className="v2-breadth-header"><div><div className="section-kicker">Market internals · all NSE</div><h2 id="market-pulse-title">All-NSE market pulse</h2><p>Broad-market breadth and daily leaders, independent of the curated strategy scanner.</p></div><div className="sector-actions"><button className="v2-outline" onClick={()=>setRetry(x=>x+1)} disabled={busy}>{busy?"Refreshing…":"↻ Refresh breadth"}</button><button className="v2-outline" onClick={onExplore}>Explore all stocks ↗</button></div></header>
   {busy&&!snapshot&&<p role="status" className="v2-heatmap-empty">Retrieving all-NSE market coverage…</p>}
   {error&&<p role="alert" className="inline-warning">{snapshot?"Refresh failed · previous market pulse displayed.":"Market breadth unavailable. Refresh breadth to retry."}</p>}
   {snapshot&&c&&<>

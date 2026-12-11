@@ -215,7 +215,7 @@ export default function OptionsDesk() {
   return <section id="options-terminal" className="options-desk-section" aria-labelledby="options-desk-title">
     <div className="terminal-section-top">
       <div>
-        <div className="section-kicker">DERIVATIVES LAB / 02</div>
+        <div className="section-kicker">Derivatives lab</div>
         <h2 id="options-desk-title">Options premium terminal</h2>
         <p>Live option-chain snapshot, bid/ask, open interest, IV/Greeks and contract-specific premium history. Nothing is invented if the provider is disconnected.</p>
       </div>
@@ -268,7 +268,7 @@ export default function OptionsDesk() {
       <p className="options-note">Historical contract data is not a continuous option series. Each strike and expiry is a distinct instrument; review the selected contract's actual candle coverage.</p>
     </>}
     {(mode === "live" ? !!activeKey : !!selectedContract) && <div className="premium-chart-section">
-      <div className="premium-chart-heading"><div><small>CONTRACT PREMIUM / HISTORICAL CANDLES</small><h3>{optionName}</h3><p>{activeKey}</p></div>
+      <div className="premium-chart-heading"><div><small>CONTRACT PREMIUM / Historical candles</small><h3>{optionName}</h3><p>{activeKey}</p></div>
         <div className="chart-range-tabs" role="group" aria-label="Option premium history timeframe">{RANGES.map((item) => <button key={item} aria-pressed={historyRange === item} className={historyRange === item ? "active" : ""} onClick={() => setHistoryRange(item)}>{item}</button>)}</div>
       </div>
       {premiumBusy && <div className="chart-loading" role="status"><span className="spinner" /> Loading this contract's premium candles…</div>}

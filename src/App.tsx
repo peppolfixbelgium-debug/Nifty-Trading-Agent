@@ -456,12 +456,12 @@ function App() {
   return (
     <main className={`app-shell v2-shell theme-${theme}`} data-page={activePage}>
       <aside ref={sidebarRef} id="v2-navigation" className="v2-sidebar" role={mobileMenuOpen ? "dialog" : undefined} aria-modal={mobileMenuOpen || undefined} aria-label="Main workspace navigation" data-open={mobileMenuOpen} data-compact={sidebarCompact}>
-        <button className="v2-brand" onClick={() => navigate("overview")}><img className="v2-logo" src={theme === "light" ? "/logo-light.svg" : "/logo.svg"} alt="" width="42" height="42" /><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
+        <button className="v2-brand" onClick={() => navigate("overview")}><img className="v2-logo" src="/logo.svg" alt="" width="42" height="42" /><span className="v2-brand-copy"><strong>Nifty</strong><small>Intelligence</small></span></button>
         <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
-          { name: "WORKSPACE", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
-          { name: "MARKET TOOLS", pages: ["heatmap", "directory", "ipo", "charts", "options"] },
-          { name: "RESEARCH LAB", pages: ["paper", "strategy", "backtest"] }
+          { name: "Workspace", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
+          { name: "Market tools", pages: ["heatmap", "directory", "ipo", "charts", "options"] },
+          { name: "Research lab", pages: ["paper", "strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
           <span className="v2-nav-label">{group.name}</span>
           {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onMouseEnter={() => preloadPage(page.id)} onFocus={() => preloadPage(page.id)} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true"><NavIcon page={page.id} /></span><span className="v2-nav-text">{page.label}</span></button>)}
@@ -489,7 +489,7 @@ function App() {
       <div className="quant-lab-content page-content-shell">
       {activePage === "overview" && <div className="page-view page-overview">
       <section className="dashboard-intro">
-        <div><div className="section-kicker">NSE / RESEARCH WORKSPACE</div>
+        <div><div className="section-kicker">NSE / research workspace</div>
           <h1>Market command centre</h1>
           <p>Daily market context, equity research and screening in one workspace.</p>
         </div>
@@ -508,22 +508,22 @@ function App() {
 
       <section className="market-strip" aria-label="Market overview">
         <div className="market-card">
-          <div className="metric-label">NIFTY 50 <span className="tiny-tag">INDEX</span></div>
+          <div className="metric-label">NIFTY 50 <span className="tiny-tag">Index</span></div>
           <div className="metric-value">{data?.market.lastPrice === null || data?.market.lastPrice === undefined ? "—" : fixed(data.market.lastPrice)}</div>
           <div className={`metric-change ${data?.market.changePct == null ? "" : data.market.changePct >= 0 ? "positive" : "negative"}`}>{pct(data?.market.changePct ?? null)} <span>last daily candle</span></div>
         </div>
         <div className="market-card">
-          <div className="metric-label">MARKET REGIME</div>
+          <div className="metric-label">Market regime</div>
           <div className="regime-line"><span className={`regime-dot regime-${(data?.market.regime ?? "UNAVAILABLE").toLowerCase()}`}></span><strong>{regimeLabel[data?.market.regime ?? "UNAVAILABLE"]}</strong></div>
           <div className="metric-foot">50 / 200-day trend filter</div>
         </div>
         <div className="market-card">
-          <div className="metric-label">INDIA VIX <span className="tiny-tag">VOLATILITY</span></div>
+          <div className="metric-label">INDIA VIX <span className="tiny-tag">Volatility</span></div>
           <div className="metric-value">{fixed(data?.market.vix ?? null)}</div>
           <div className="metric-foot"><span className={`vix-label vix-${(data?.market.vixLabel ?? "UNAVAILABLE").toLowerCase()}`}>{(data?.market.vixLabel ?? "UNAVAILABLE").replace("_", " ")}</span><span> · indicative context</span></div>
         </div>
         <div className="market-card market-card-last">
-          <div className="metric-label">LONG SETUPS TRIGGERED</div>
+          <div className="metric-label">Long setups triggered</div>
           <div className="metric-value">{data ? triggeredCount : "—"}<span className="metric-suffix"> of {data?.results.length ?? "—"}</span></div>
           <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data errors` : "Awaiting scan"}</div>
         </div>
@@ -532,7 +532,7 @@ function App() {
       <div className="v2-dashboard-grid">
         <div className="v2-chart-panel"><MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol}/></div>
         <section className="v2-intelligence" aria-label="Research scan status">
-          <div className="section-kicker">RESEARCH ENGINE</div><h2>Agent intelligence</h2>
+          <div className="section-kicker">Research engine</div><h2>Agent intelligence</h2>
           <div className="v2-agent-state"><i/><strong>{loading ? "Scanning market" : error ? "Data provider unavailable" : data ? "Scan received" : "Awaiting scan"}</strong></div>
           <p>Rule-based research status and coverage. No automated orders.</p>
           {([{label:"Triggered setups",value:triggeredCount},{label:"Watch candidates",value:watchCount},{label:"Provider errors",value:errorCount}]).map(item => <div className="v2-count" key={item.label}><span>{item.label}</span><strong>{data ? item.value : "—"}</strong></div>)}
@@ -600,7 +600,7 @@ function App() {
       {activePage === "strategy" && <section id="strategy-lab" className="opportunity-section" aria-labelledby="opportunity-title">
         <div className="backtest-heading">
           <div>
-            <div className="section-kicker">MARKET RESEARCH / OPPORTUNITY SCANNER</div>
+            <div className="section-kicker">Market research / opportunity scanner</div>
             <h2 id="opportunity-title">Market Opportunity Scanner</h2>
             <p>Compare fixed daily strategy families using separate training, validation and final-test periods. The final-test results are deliberately not used to sort the leaderboard.</p>
           </div>
@@ -700,7 +700,7 @@ function App() {
           <section className="recommended-section" aria-labelledby="recommended-title">
             <div className="recommended-heading">
               <div>
-                <div className="section-kicker">SHORTLIST / CURRENT SETUP + VALIDATION</div>
+                <div className="section-kicker">Shortlist / current setup + validation</div>
                 <h3 id="recommended-title">Recommended setups to review</h3>
                 <p>Separate from the full ranking. A candidate appears only with an active daily signal, positive validation expectancy and validation profit factor of at least 1.0. Candidates stay in validation-rank order; the final-test result is shown but does not decide which setups appear.</p>
               </div>
@@ -779,7 +779,7 @@ function App() {
           </div>
           <div className="table-scroll opportunity-table-scroll">
             <table className="opportunity-table">
-              <thead><tr><th>RANK</th><th>INSTRUMENT</th><th>STRATEGY</th><th>DIRECTION</th><th>LATEST SETUP</th><th>VALIDATION EXP. R</th><th>VALIDATION PF</th><th>VALIDATION RETURN</th><th>VALIDATION DD</th><th>TRADES TRAIN / VAL / TEST</th><th>FINAL TEST RETURN</th></tr></thead>
+              <thead><tr><th>RANK</th><th>Instrument</th><th>STRATEGY</th><th>DIRECTION</th><th>LATEST SETUP</th><th>VALIDATION EXP. R</th><th>VALIDATION PF</th><th>VALIDATION RETURN</th><th>VALIDATION DD</th><th>TRADES TRAIN / VAL / TEST</th><th>FINAL TEST RETURN</th></tr></thead>
               <tbody>
                 {opportunityData.candidates.map((candidate) => <tr key={candidate.symbol + candidate.strategy + candidate.direction}>
                   <td className="number-cell">{candidate.rank}</td>
@@ -804,7 +804,7 @@ function App() {
       {activePage === "scanner" && <section id="setup-watchlist" className="results-section v2-watchlist" aria-labelledby="watchlist-title" aria-busy={loading}>
         <div className="results-heading">
           <div>
-            <div className="section-kicker">SCANNER OUTPUT / 02</div>
+            <div className="section-kicker">Scanner output</div>
             <h2 id="watchlist-title">Setup watchlist <span className="heading-count">{data ? data.results.length : "—"}</span></h2>
           </div>
           <div className="results-actions">
@@ -894,7 +894,7 @@ function App() {
       {activePage === "backtest" && <section id="backtest-lab" className="backtest-section" aria-labelledby="backtest-title">
         <div className="backtest-heading">
           <div>
-            <div className="section-kicker">STRATEGY VALIDATION / 03</div>
+            <div className="section-kicker">Strategy validation</div>
             <h2 id="backtest-title">Historical backtest</h2>
             <p>Replay completed daily candles, include estimated costs, and compare the rule set with Nifty 50. This is a simulation, not a forecast.</p>
           </div>
@@ -937,7 +937,7 @@ function App() {
           </div>
           {backtestData.dataQuality && <div className={`data-quality-panel data-quality-${backtestData.dataQuality.status.toLowerCase()}`}>
             <div className="data-quality-main">
-              <div className="section-kicker">DATA &amp; ACCOUNTING GATE</div>
+              <div className="section-kicker">Data &amp; accounting gate</div>
               <h3>{backtestData.dataQuality.status === "PASS" ? "Coverage checks passed" : backtestData.dataQuality.status === "LIMITED" ? "Research coverage is limited" : "Backtest validity hold"}</h3>
               <p>Requested {backtestData.assumptions.yearsRequested} years: {backtestData.dataQuality.requestedPeriod.startDate} → {backtestData.dataQuality.requestedPeriod.endDate}. Actual Nifty candles: {backtestData.dataQuality.marketDataPeriod.startDate} → {backtestData.dataQuality.marketDataPeriod.endDate} ({backtestData.dataQuality.marketCoveragePct}% of requested calendar span).</p>
               <div className="data-quality-stats">
@@ -977,7 +977,7 @@ function App() {
           </div>
 
           {backtestData.outOfSample && <div className="out-of-sample-panel">
-            <div><div className="section-kicker">HOLDOUT CHECK</div><h3>Out-of-sample performance</h3><p>Latest 25% of the available post-warm-up period, evaluated separately from the full-period result.</p><small>{backtestData.outOfSample.period.startDate} → {backtestData.outOfSample.period.endDate}</small></div>
+            <div><div className="section-kicker">Holdout check</div><h3>Out-of-sample performance</h3><p>Latest 25% of the available post-warm-up period, evaluated separately from the full-period result.</p><small>{backtestData.outOfSample.period.startDate} → {backtestData.outOfSample.period.endDate}</small></div>
             <div className="out-of-sample-stats">
               <div><small>NET RETURN</small><strong className={backtestData.outOfSample.metrics.totalReturnPct >= 0 ? "positive" : "negative"}>{fixed(backtestData.outOfSample.metrics.totalReturnPct)}%</strong></div>
               <div><small>NIFTY BENCHMARK</small><strong>{fixed(backtestData.outOfSample.metrics.benchmarkReturnPct)}%</strong></div>
@@ -1014,7 +1014,7 @@ function App() {
         </>}
       </section>}
       {activePage === "scanner" && <section className="rules-grid">
-        <div className="rules-heading"><div className="section-kicker">BUILT-IN DISCIPLINE / 04</div><h2>How a trigger is earned</h2><p>No black box. The screening rules are visible and testable.</p></div>
+        <div className="rules-heading"><div className="section-kicker">BUILT-IN discipline</div><h2>How a trigger is earned</h2><p>No black box. The screening rules are visible and testable.</p></div>
         <div className="rule-card"><span className="rule-number">01</span><div><strong>Trend alignment</strong><p>Close &gt; SMA 20 &gt; SMA 50 &gt; SMA 200.</p></div></div>
         <div className="rule-card"><span className="rule-number">02</span><div><strong>Breakout confirmation</strong><p>Daily close clears the prior 5-session high plus 0.1 × ATR(14), with relative volume at least 1.1×.</p></div></div>
         <div className="rule-card"><span className="rule-number">03</span><div><strong>Market + momentum filter</strong><p>Nifty must be bullish; RSI(14) must be between 50 and 70. A bearish regime blocks new long triggers.</p></div></div>
@@ -1023,7 +1023,7 @@ function App() {
       </div>
 
       <footer className="footer">
-        <div className="footer-brand"><img className="footer-logo" src={theme === "light" ? "/logo-light.svg" : "/logo.svg"} alt="" width="34" height="34" /><span className="v2-brand-copy footer-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></div>
+        <div className="footer-brand"><img className="footer-logo" src={theme === "light" ? "/logo-light.svg" : "/logo.svg"} alt="" width="34" height="34" /><span className="v2-brand-copy footer-brand-copy"><strong>Nifty</strong><small>Intelligence</small></span></div>
         <p>For research and educational screening only. Prices may be delayed, incomplete or wrong. Signals are not personalized financial advice or guaranteed outcomes. Confirm data, liquidity, slippage, corporate actions and your own risk limits before trading. No broker connection or automatic order execution is implemented.</p>
         <span className="footer-version">V2 · RESEARCH EDITION</span>
       </footer>

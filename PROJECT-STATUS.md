@@ -92,3 +92,13 @@ This project is a research and screening tool. It is not an autonomous trading s
 - Light theme: same token character as dark (teal-tinted sidebar, soft institutional shadows, deep-teal accent, AA contrast), not flat generic SaaS white.
 - Remaining phases: owner device acceptance on the exact production SHA; exact-provider options validation; official 2027 NSE calendar; treemap heatmap; server persistence/paper marks; deeper legacy CSS token consolidation.
 - Design identity plan (Anthropic frontend-design guidance, applied 12 Dec 2026): subject is an NSE research terminal for serious market participants. Tokens — Midnight `#0b1019`, Panel `#111a26`, Hairline `#22303f`, Signal teal `#2dd4bf`, Deep teal `#0f766e`, Paper `#edf1f4`; Manrope for display/data, DM Sans body, DM Mono only where functional (tickers). Boldness spent in one place: the candlestick-N mark and its tick motif (provenance labels carry a teal tick); everything else quiet and hairline-structured. Generic defaults removed: identical rounded-card kit (radius now encodes hierarchy 14/10/8/6, flat hairlines in dark, shadow only on primary light panels), tracked mono ALL-CAPS eyebrows (now display-face provenance labels), mono small data labels (display face), numbered markers on non-sequential workspace tiles (kept only on the genuinely sequential discipline rules).
+
+## Fourth premium pass — 12 December 2026 (live-review blockers, 10/10 bar)
+- Controls enforced compact globally (38px primary/secondary, 40px selectors, 30px row actions).
+- Scanner: all decision columns (Rel. vol, Trigger, Stop, Target, Qty) fit at 1310px without horizontal scroll; terminal row density, left-aligned stock cells with inline actions.
+- Chart price-axis labels end-anchored inside the viewBox (final digit no longer clipped) on Charts and the embedded command-centre chart.
+- Numbers: display-face tabular figures everywhere including KPI values; IPO subscription multiples consistent at two decimals (2.00×); Indian grouping convention retained.
+- Density: sector rows 40px, sidebar rows 36px, heatmap tiles 50px, IPO company names 16px, price bands never wrap.
+- Heatmap: continuous colour scale (deepens with magnitude to ±20%) with gradient legend; dark text on weak tiles, white only on strong tiles.
+- Identity: sentence-case provenance labels (no ALL-CAPS eyebrow system, no numbered kickers), one-line "Nifty Intelligence" wordmark lockup in sidebar and footer, midnight sidebar in both themes so light mode is designed, not inverted.
+- Screenshot-verified at 1310×782 and 390px, dark and light, zero horizontal overflow on overview/scanner/charts/heatmap/IPO.
