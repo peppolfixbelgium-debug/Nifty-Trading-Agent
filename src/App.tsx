@@ -1,20 +1,14 @@
-import PaperJournal from "./components/PaperJournal";
 import { PAPER_KEY, decodePaper, type PaperPosition } from "./lib/paper-journal";
 import { SNAPSHOT_KEY, canPreserveScan, decodeScanSnapshot, validScanResponse } from "./lib/scan-snapshot";
 import SectorOverview from "./components/SectorOverview";
-import IndexHeatmap from "./components/IndexHeatmap";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useEffect, useMemo, useRef, useState } from "react";
+import LazyView from "./components/LazyView";
 import GlobalSearch from "./components/GlobalSearch";
-import MarketCatalogue from "./components/MarketCatalogue";
 import MarketPulse from "./components/MarketPulse";
-import ResearchNotebook from "./components/ResearchNotebook";
 import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, pinDirectoryNote, type ResearchNote } from "./lib/research-notebook";
-import ResearchActivity from "./components/ResearchActivity";
 import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Activity } from "./lib/research-activity";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
-import OptionsDesk from "./components/OptionsDesk";
-import LongTermInvestorDesk from "./components/LongTermInvestorDesk";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
@@ -22,12 +16,39 @@ import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/t
 import { summarizeSourceSessions } from "./lib/scan-source-sessions";
 import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
 type Page = "paper" | "heatmap" | "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+// Secondary workspaces are code-split so the command centre paints without
+// downloading every desk. Loaders are shared with nav prefetching below.
+const loadLongTermDesk = () => import("./components/LongTermInvestorDesk");
+const loadOptionsDesk = () => import("./components/OptionsDesk");
+const loadMarketCatalogue = () => import("./components/MarketCatalogue");
+const loadIndexHeatmap = () => import("./components/IndexHeatmap");
+const loadPaperJournal = () => import("./components/PaperJournal");
+const loadResearchNotebook = () => import("./components/ResearchNotebook");
+const loadResearchActivity = () => import("./components/ResearchActivity");
+const LongTermInvestorDesk = lazy(loadLongTermDesk);
+const OptionsDesk = lazy(loadOptionsDesk);
+const MarketCatalogue = lazy(loadMarketCatalogue);
+const IndexHeatmap = lazy(loadIndexHeatmap);
+const PaperJournal = lazy(loadPaperJournal);
+const ResearchNotebook = lazy(loadResearchNotebook);
+const ResearchActivity = lazy(loadResearchActivity);
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
   { id: "overview", label: "Command centre" }, { id: "heatmap", label: "Market heatmaps" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "paper", label: "Paper trading journal" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
 ];
+const PRELOAD_BY_PAGE: Partial<Record<Page, () => Promise<unknown>>> = {
+  research: loadLongTermDesk, institutional: loadLongTermDesk,
+  options: loadOptionsDesk, directory: loadMarketCatalogue, ipo: loadMarketCatalogue,
+  heatmap: loadIndexHeatmap, paper: loadPaperJournal,
+  notebook: loadResearchNotebook, activity: loadResearchActivity
+};
+function preloadPage(page: Page) {
+  // Warm the chunk on nav hover/focus so the view opens instantly;
+  // a failed prefetch is silent — LazyView handles errors on open.
+  void PRELOAD_BY_PAGE[page]?.().catch(() => undefined);
+}
 function readPageFromLocation(): Page {
   const value = new URLSearchParams(window.location.search).get("view");
   return PAGE_OPTIONS.some((page) => page.id === value) ? value as Page : "overview";
@@ -413,7 +434,7 @@ function App() {
   return (
     <main className={`app-shell v2-shell theme-${theme}`} data-page={activePage}>
       <aside ref={sidebarRef} id="v2-navigation" className="v2-sidebar" role={mobileMenuOpen ? "dialog" : undefined} aria-modal={mobileMenuOpen || undefined} aria-label="Main workspace navigation" data-open={mobileMenuOpen} data-compact={sidebarCompact}>
-        <button className="v2-brand" onClick={() => navigate("overview")}><span className="v2-logo">N</span><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
+        <button className="v2-brand" onClick={() => navigate("overview")}><img className="v2-logo" src="/logo.svg" alt="" width="42" height="42" /><span className="v2-brand-copy"><strong>NIFTY</strong><small>INTELLIGENCE</small></span></button>
         <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
           { name: "WORKSPACE", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
@@ -421,23 +442,27 @@ function App() {
           { name: "RESEARCH LAB", pages: ["paper", "strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
           <span className="v2-nav-label">{group.name}</span>
-          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",heatmap:"▧",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",paper:"▣",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
+          {PAGE_OPTIONS.filter(page => group.pages.includes(page.id)).sort((a,b) => group.pages.indexOf(a.id)-group.pages.indexOf(b.id)).map(page => <button key={page.id} className={"v2-nav-item " + (activePage === page.id ? "is-active" : "")} aria-current={activePage === page.id ? "page" : undefined} title={page.label} onMouseEnter={() => preloadPage(page.id)} onFocus={() => preloadPage(page.id)} onClick={() => navigate(page.id)}><span className="v2-nav-icon" aria-hidden="true">{({overview:"▦",heatmap:"▧",directory:"▤",ipo:"◇",activity:"◷",notebook:"▤",paper:"▣",scanner:"⌁",research:"⌕",institutional:"◈",charts:"↗",options:"◇",strategy:"⚙",backtest:"▥"})[page.id]}</span><span className="v2-nav-text">{page.label}</span></button>)}
         </div>)}
         <div className="v2-sidebar-end"><div className="v2-research-mode"><i/> <span>Research only<small>Order execution disabled</small></span></div><button className="v2-collapse" onClick={() => setSidebarCompact(v => !v)} aria-label={sidebarCompact ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCompact ? "»" : "« Collapse sidebar"}</button></div>
       </aside>
       {mobileMenuOpen && <button className="v2-scrim" tabIndex={-1} aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
       <div className="v2-main" data-compact={sidebarCompact} aria-hidden={mobileMenuOpen || undefined}>
       <header className="v2-header">
-        <button ref={menuButtonRef} aria-controls="v2-navigation" className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
+        <img className="v2-header-logo" src="/logo.svg" alt="Nifty Intelligence" width="34" height="34" /><button ref={menuButtonRef} aria-controls="v2-navigation" className="v2-menu" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>☰</button>
         <div className="v2-breadcrumb"><small>Workspace</small><strong>{PAGE_OPTIONS.find(page => page.id === activePage)?.label}</strong></div>
         <GlobalSearch pages={PAGE_OPTIONS} onResearch={openResearchSymbol} onNavigate={id=>{if(PAGE_OPTIONS.some(page=>page.id===id))navigate(id as Page);}}/>
         <button className="v2-theme" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? "☀" : "☾"}</button>
       </header>
-      {(activePage === "research" || activePage === "institutional") && <LongTermInvestorDesk
-        key={activePage + ":" + researchSymbol}
-        initialTab={activePage === "institutional" ? "institutional" : "research"}
-        initialSymbol={researchSymbol} showTabs={false} onNavigateStock={openResearchSymbol}
-      />}
+      {(activePage === "research" || activePage === "institutional") && (
+        <LazyView label={activePage === "institutional" ? "Institutional activity" : "Stock research"} onHome={() => navigate("overview")}>
+          <LongTermInvestorDesk
+            key={activePage + ":" + researchSymbol}
+            initialTab={activePage === "institutional" ? "institutional" : "research"}
+            initialSymbol={researchSymbol} showTabs={false} onNavigateStock={openResearchSymbol}
+          />
+        </LazyView>
+      )}
 
       <div className="quant-lab-content page-content-shell">
       {activePage === "overview" && <div className="page-view page-overview">
@@ -477,7 +502,7 @@ function App() {
         </div>
         <div className="market-card market-card-last">
           <div className="metric-label">LONG SETUPS TRIGGERED</div>
-          <div className="metric-value">{data ? String(triggeredCount).padStart(2, "0") : "—"}<span className="metric-suffix"> / {data?.results.length ?? "—"}</span></div>
+          <div className="metric-value">{data ? triggeredCount : "—"}<span className="metric-suffix"> of {data?.results.length ?? "—"}</span></div>
           <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data errors` : "Awaiting scan"}</div>
         </div>
       </section>
@@ -507,7 +532,7 @@ function App() {
             { id: "backtest", icon: "06", title: "Backtest", desc: "Historical performance and limitations." },
             { id: "paper", icon: "07", title: "Paper trading journal", desc: "Record hypothetical entries and exits with costs." },
             { id: "options", icon: "08", title: "Options", desc: "Provider-backed contracts and option chains." }
-          ].map(tool => <button key={tool.id} className="workspace-tile" onClick={() => navigate(tool.id as Page)}>
+          ].map(tool => <button key={tool.id} className="workspace-tile" onMouseEnter={() => preloadPage(tool.id as Page)} onFocus={() => preloadPage(tool.id as Page)} onClick={() => navigate(tool.id as Page)}>
             <span className="workspace-index">{tool.icon}</span><span><strong>{tool.title}</strong><small>{tool.desc}</small></span><span aria-hidden="true">↗</span>
           </button>)}
         </div>
@@ -515,11 +540,11 @@ function App() {
 
 
       </div>}
-      {(activePage === "directory" || activePage === "ipo") && <MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol} onChart={openChart} onPinListing={pinListing} savedSymbols={notebook.map(n=>n.symbol)} notebookBlocked={notebookInitial.readError}/>} 
-      {activePage === "heatmap" && <IndexHeatmap onChart={openChart}/>}
-      {activePage === "paper" && <PaperJournal positions={paperState.positions} onChange={updatePaper} storageAvailable={paperState.available} storageError={paperState.readError} onResearch={openResearchSymbol}/>}
-      {activePage === "notebook" && <ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage} storageError={notebookInitial.readError} onPinListing={pinListing}/>}
-      {activePage === "activity" && <ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/>}
+      {(activePage === "directory" || activePage === "ipo") && <LazyView label={activePage === "ipo" ? "IPO intelligence" : "Market directory"} onHome={() => navigate("overview")}><MarketCatalogue key={activePage} ipo={activePage==="ipo"} onResearch={openResearchSymbol} onChart={openChart} onPinListing={pinListing} savedSymbols={notebook.map(n=>n.symbol)} notebookBlocked={notebookInitial.readError}/></LazyView>} 
+      {activePage === "heatmap" && <LazyView label="Market heatmaps" onHome={() => navigate("overview")}><IndexHeatmap onChart={openChart}/></LazyView>}
+      {activePage === "paper" && <LazyView label="Paper trading journal" onHome={() => navigate("overview")}><PaperJournal positions={paperState.positions} onChange={updatePaper} storageAvailable={paperState.available} storageError={paperState.readError} onResearch={openResearchSymbol}/></LazyView>}
+      {activePage === "notebook" && <LazyView label="Research notebook" onHome={() => navigate("overview")}><ResearchNotebook notes={notebook} onSave={saveNote} onRemove={symbol=>setNotebook(prev=>prev.filter(n=>n.symbol!==symbol))} onResearch={openResearchSymbol} onChart={openChart} storageAvailable={notebookStorage} storageError={notebookInitial.readError} onPinListing={pinListing}/></LazyView>}
+      {activePage === "activity" && <LazyView label="Agent activity" onHome={() => navigate("overview")}><ResearchActivity events={activity} busy={loading} storageAvailable={activityStorage} onScan={() => void scan(true)}/></LazyView>}
       {activePage === "charts" && <MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol} />}
 
       {activePage === "scanner" && <>
@@ -531,11 +556,11 @@ function App() {
         </div>
         <label className="field">
           <span>Trading capital <small>INR</small></span>
-          <div className="input-wrap"><span>₹</span><input aria-label="Trading capital in rupees" type="number" min="1" max="100000000" step="10000" value={capital} onChange={(event) => setCapital(event.target.value)} /></div>
+          <div className="input-wrap"><span>₹</span><input aria-label="Trading capital in rupees" type="text" inputMode="numeric" autoComplete="off" value={capital ? Number(capital).toLocaleString("en-IN") : ""} onChange={(event) => setCapital(event.target.value.replace(/\D/g, "").slice(0, 9))} /></div>
         </label>
         <label className="field">
           <span>Risk per trade <small>INR</small></span>
-          <div className="input-wrap"><span>₹</span><input aria-label="Requested risk per trade in rupees" type="number" min="1" max="1000000" step="100" value={risk} onChange={(event) => setRisk(event.target.value)} /></div>
+          <div className="input-wrap"><span>₹</span><input aria-label="Requested risk per trade in rupees" type="text" inputMode="numeric" autoComplete="off" value={risk ? Number(risk).toLocaleString("en-IN") : ""} onChange={(event) => setRisk(event.target.value.replace(/\D/g, "").slice(0, 8))} /></div>
           <small className="field-hint">Auto-capped at 1% of capital</small>
         </label>
         <button className="scan-button" onClick={() => void scan(true)} disabled={loading || Number(capital) <= 0 || Number(risk) <= 0}>
@@ -548,7 +573,7 @@ function App() {
       {error && <div className="error-banner"><strong>Scanner unavailable</strong><span>{error}</span><button onClick={() => void scan(true)}>Try again</button></div>}
 
       </>}
-      {activePage === "options" && <OptionsDesk />}
+      {activePage === "options" && <LazyView label="Options" onHome={() => navigate("overview")}><OptionsDesk /></LazyView>}
 
       {activePage === "strategy" && <section id="strategy-lab" className="opportunity-section" aria-labelledby="opportunity-title">
         <div className="backtest-heading">
@@ -976,7 +1001,7 @@ function App() {
       </div>
 
       <footer className="footer">
-        <div className="footer-brand"><span className="brand-mark"><span></span><span></span><span></span></span><strong>NIFTY TRADING AGENT</strong></div>
+        <div className="footer-brand"><img className="footer-logo" src="/logo.svg" alt="" width="30" height="30" /><strong>NIFTY INTELLIGENCE</strong></div>
         <p>For research and educational screening only. Prices may be delayed, incomplete or wrong. Signals are not personalized financial advice or guaranteed outcomes. Confirm data, liquidity, slippage, corporate actions and your own risk limits before trading. No broker connection or automatic order execution is implemented.</p>
         <span className="footer-version">V2 · RESEARCH EDITION</span>
       </footer>

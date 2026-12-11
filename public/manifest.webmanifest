@@ -1,0 +1,13 @@
+{
+  "name": "Nifty Intelligence — NSE Research Workspace",
+  "short_name": "Nifty Intelligence",
+  "description": "Research-only NSE market workspace: scanner, charts, heatmaps, IPO and institutional research. No orders are placed.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1019",
+  "theme_color": "#0b1019",
+  "icons": [
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -66,7 +66,7 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
   const [tickerError, setTickerError] = useState("");
   const [range, setRange] = useState<ChartRange>("1Y");
   const [data, setData] = useState<ChartResponse | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshRequest, setRefreshRequest] = useState<{ symbol: string; range: ChartRange; nonce: number } | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -165,7 +165,7 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
         <h2 id="terminal-chart-title">Price action, not just a signal</h2>
         <p>Interactive OHLC candles with moving averages, volume and RSI. Switch from intraday structure to multi-year context.</p>
       </div>
-      <span className="terminal-data-badge"><i /> {!currentData ? "NO CURRENT DATA" : currentData.freshness === "intraday-provider-snapshot" ? "INTRADAY SNAPSHOT" : "HISTORICAL CANDLES"}</span>
+      <span className="terminal-data-badge"><i /> {loading ? "LOADING CANDLES" : !currentData ? "NO CURRENT DATA" : currentData.freshness === "intraday-provider-snapshot" ? "INTRADAY SNAPSHOT" : "HISTORICAL CANDLES"}</span>
     </div>
     <div className="terminal-chart-toolbar">
       <label className="chart-instrument-picker">
