@@ -34,6 +34,11 @@ function indiaDate(timestamp: number): string {
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return String(values.year) + "-" + String(values.month) + "-" + String(values.day);
 }
+function sourceSessionDate(candles: Candle[]): string | null {
+  const candle = candles.at(-1);
+  return candle ? indiaDate(candle.time) : null;
+}
+
 const CACHE_TTL_MS = 3 * 60 * 1000;
 const MAX_POSITION_PCT = 10;
 const MAX_RISK_PCT = 1;
@@ -43,7 +48,7 @@ const positiveNumber = (value: number, fallback: number, maximum: number): numbe
 let lastCache: { key: string; expiresAt: number; value: ScanResponse } | null = null;
 let lastFreshScanAt = 0;
 
-async function fetchCandles(symbol: string): Promise<Candle[]> {
+async function fetchCandles(symbol: string, deadline = Date.now() + 9000): Promise<Candle[]> {
   const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`);
   url.searchParams.set("range", "1y");
   url.searchParams.set("interval", "1d");
@@ -54,7 +59,7 @@ async function fetchCandles(symbol: string): Promise<Candle[]> {
       accept: "application/json",
       "user-agent": "Mozilla/5.0 (compatible; NiftyTradingAgent/1.0)"
     },
-    signal: AbortSignal.timeout(9000)
+    signal: AbortSignal.timeout(Math.max(1, Math.min(9000, deadline - Date.now())))
   });
   if (!response.ok) throw new Error(`Market data provider returned HTTP ${response.status} for ${symbol}`);
 
@@ -132,6 +137,8 @@ function safeMarket(candles: Candle[], vixCandles: Candle[]): MarketSummary {
     : vix >= 25 ? "HIGH" : vix >= 18 ? "ELEVATED" : "NORMAL";
   return {
     ticker: "^NSEI",
+    sourceSessionDate: sourceSessionDate(candles),
+    vixSourceSessionDate: sourceSessionDate(vixCandles),
     lastPrice: current ?? null,
     changePct: current !== undefined && previous !== undefined && previous !== 0
       ? Math.round((((current / previous) - 1) * 100) * 100) / 100
@@ -146,7 +153,7 @@ function safeMarket(candles: Candle[], vixCandles: Candle[]): MarketSummary {
 
 function errorResult(symbol: string, name: string, reason: string): ScanResult {
   return {
-    symbol, name, action: "ERROR", reason,
+    symbol, name, action: "ERROR", reason, sourceSessionDate: null,
     lastPrice: null, changePct: null, sma20: null, sma50: null, sma200: null,
     rsi14: null, atr14: null, relativeVolume: null,
     trigger: null, stop: null, target: null, riskReward: null,
@@ -172,6 +179,7 @@ export async function runScan(input: {
     }
   }
 
+  const deadline = now + 48_000;
   const warnings: string[] = [];
   let indexCandles: Candle[] = [];
   let vixCandles: Candle[] = [];
@@ -192,16 +200,17 @@ export async function runScan(input: {
     maxPositionPct: MAX_POSITION_PCT,
     maxRiskPct: MAX_RISK_PCT
   };
-  const stockResults = await mapWithConcurrency(UNIVERSE, 5, async (stock) => {
+  const stockResults = await mapWithConcurrency(UNIVERSE, 8, async (stock) => {
     try {
-      const candles = await fetchCandles(stock.symbol);
-      return analyzeStock({
+      if (Date.now() >= deadline) return errorResult(stock.symbol, stock.name, "Scan time budget exhausted; refresh later.");
+      const candles = await fetchCandles(stock.symbol, deadline);
+      return { ...analyzeStock({
         symbol: stock.symbol,
         name: stock.name,
         candles,
         marketRegime: market.regime,
         params: { capitalInr, requestedRiskInr: effectiveRiskInr }
-      });
+      }), sourceSessionDate: sourceSessionDate(candles) };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown market data error";
       return errorResult(stock.symbol, stock.name, `${message}. Try refreshing later if the provider is rate-limiting requests.`);
