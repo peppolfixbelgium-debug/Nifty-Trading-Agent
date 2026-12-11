@@ -1,0 +1,11 @@
+# Scheduled NSE cash-date check (Nov–Dec 2026)
+
+The authenticated `GET /api/cron` response adds `cashCalendarFreshness`. No scheduler, authorization, HTTP status, scanner payload, user-visible scanner, or production behavior is changed until separately released. `COMPLETE` remains a statement about coverage/date agreement, not calendar freshness; read the separate object.
+
+- `MATCHES_EXPECTED`: the Nifty index and every usable cash stock report the previous scheduled NSE cash date. This is date agreement against the calendar, not certification of finalized provider OHLC or completeness across all stocks.
+- `STALE`: all those dates are older than expected. `MIXED`: at least one is older and others match. Either can be present without changing health HTTP codes.
+- `UNVERIFIED`: outside the reference window, missing market or cash-stock evidence, an invalid/missing date, or a date newer than expected. Missing/older/newer counts are reported; older/newer counts are null without an expected date. VIX remains visible separately under `sourceSessions`, with no inference that the cash calendar covers it.
+
+This is consulted only for an invocation of the authorized cron route starting 08:30–08:59 IST on a weekday. It compares with the previous scheduled live session, independent of fetch completion time. It does not prove that the scheduler fired, and an authorized request to the same route during that exact window is indistinguishable. The ordinary/manual scanner route is not covered; no post-close timing is assumed. The finite reference is November and December 2026 only; early November lookback beyond coverage and any date in 2027 remain unverified. Extend only after verifying official holiday and live special-session circulars; exchange mock sessions are not live session dates.
+
+Official NSE sources: [CMTR71775, Capital Market holidays](https://archives.nseindia.com/content/circulars/CMTR71775.pdf#page=1), [CMTR76941, Nov 8 live Muhurat session](https://archives.nseindia.com/content/circulars/CMTR76941.pdf#page=1), and [CMTR77754, Dec 5 mock session/Dec 7 closing-auction go-live](https://nsearchives.nseindia.in/content/circulars/CMTR77754.pdf#page=1). See [NSE market timings](https://www.nseindia.com/resources/exchange-communication-holidays) for the normal pre-open.
