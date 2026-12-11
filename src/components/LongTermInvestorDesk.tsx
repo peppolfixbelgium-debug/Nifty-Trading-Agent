@@ -281,7 +281,7 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
   return <section id="long-term-desk" className="long-term-desk" aria-labelledby="long-term-title">
     <div className="lt-heading">
       <div>
-        <div className="section-kicker">LONG-HORIZON INVESTING / RESEARCH DESK</div>
+        <div className="section-kicker">LONG-HORIZON investing / research desk</div>
         <h2 id="long-term-title">{tab === "research" ? "Equity research" : "Institutional intelligence"}</h2>
         <p>Research a stock’s business metrics and valuation, then cross-check disclosed large transactions and institutional flows. Data gaps stay visible; nothing is invented to force a Buy call.</p>
       </div>
@@ -325,7 +325,7 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
         <div className="lt-assessment-summary"><strong>What the screen says</strong><p>{research.assessment.summary}</p><span>Evidence available: {research.assessment.availableFactors} / {research.assessment.totalFactors} factors · {research.dataQuality.completedDailyCandles} completed daily candles.</span></div>
         {entryPlan && <section className={"lt-entry-plan lt-entry-plan-" + entryPlan.status.toLowerCase().replaceAll("_", "-")} aria-label="Long-term entry timing">
           <div className="lt-entry-plan-header">
-            <div><span className="section-kicker">ENTRY TIMING / COMPLETED DAILY DATA</span><h3>Suggested long-term entry zone</h3><p>Technical watch zone only. Business quality, valuation and filings must still support the thesis.</p></div>
+            <div><span className="section-kicker">Entry timing / completed daily data</span><h3>Suggested long-term entry zone</h3><p>Technical watch zone only. Business quality, valuation and filings must still support the thesis.</p></div>
             <span className="lt-entry-status">{entryPlan.status.replaceAll("_", " ")}</span>
           </div>
           <div className="lt-entry-zone-main">
@@ -350,7 +350,7 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
             <span className={"lt-factor-score " + (factor.score === null ? "lt-neutral" : factor.score > 0 ? "lt-positive" : factor.score < 0 ? "lt-negative" : "lt-neutral")}>{factor.score === null ? "NOT SCORED" : factor.score > 0 ? "SUPPORTIVE" : factor.score < 0 ? "WEAK" : "MIXED"}</span>
           </article>)}
         </div>
-        <div className="lt-subheading"><div><span className="section-kicker">BUSINESS AND VALUATION</span><h3>Fundamentals at a glance</h3></div><small>Missing fields display as —</small></div>
+        <div className="lt-subheading"><div><span className="section-kicker">Business and valuation</span><h3>Fundamentals at a glance</h3></div><small>Missing fields display as —</small></div>
         <div className="lt-metric-grid">
           <MetricCard label="MARKET CAPITALISATION" value={marketCap(research.metrics.marketCap)} detail="Company size in listed equity value; size alone is not good or bad." status="CONTEXT ONLY" />
           <MetricCard label="TRAILING P/E" value={research.metrics.trailingPe === null ? "—" : n.format(research.metrics.trailingPe) + "×"} detail="A broad valuation screen: lower is not automatically better; compare with growth, sector and the stock's own history." {...lowerIsBetter(research.metrics.trailingPe, 20, 35)} />
@@ -363,7 +363,7 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
           <MetricCard label="DEBT / EQUITY" value={plainPct(research.metrics.debtToEquityPct)} detail={/bank|financial|insurance|credit|capital market/i.test((research.sector ?? "") + " " + (research.industry ?? "")) ? "Financial-company leverage is structurally different; do not compare directly with non-financial firms." : "Lower leverage can improve resilience; very high leverage deserves scrutiny."} tone={/bank|financial|insurance|credit|capital market/i.test((research.sector ?? "") + " " + (research.industry ?? "")) ? "neutral" : research.metrics.debtToEquityPct === null ? "neutral" : research.metrics.debtToEquityPct < 60 ? "positive" : research.metrics.debtToEquityPct > 150 ? "negative" : "neutral"} status={/bank|financial|insurance|credit|capital market/i.test((research.sector ?? "") + " " + (research.industry ?? "")) ? "SECTOR CONTEXT" : research.metrics.debtToEquityPct === null ? "NO DATA" : research.metrics.debtToEquityPct < 60 ? "LOWER LEVERAGE" : research.metrics.debtToEquityPct > 150 ? "HIGH LEVERAGE" : "MIXED"} />
           <MetricCard label="DIVIDEND YIELD" value={plainPct(research.metrics.dividendYieldPct)} detail="A low yield is not necessarily bad for a growth company; verify actual declared dividends." tone={research.metrics.dividendYieldPct !== null && research.metrics.dividendYieldPct >= 3 ? "positive" : "neutral"} status={research.metrics.dividendYieldPct === null ? "NO DATA" : research.metrics.dividendYieldPct >= 3 ? "INCOME" : research.metrics.dividendYieldPct >= 1 ? "MODEST" : "LOW / OPTIONAL"} />
         </div>
-        <div className="lt-subheading"><div><span className="section-kicker">HISTORICAL PRICE CONTEXT</span><h3>Returns and range</h3></div><small>Adjusted for dividends where Yahoo reports adjusted closes.</small></div>
+        <div className="lt-subheading"><div><span className="section-kicker">Historical price context</span><h3>Returns and range</h3></div><small>Adjusted for dividends where Yahoo reports adjusted closes.</small></div>
         <div className="lt-metric-grid lt-returns-grid">
           <MetricCard label="1-YEAR RETURN" value={pct(research.metrics.return1yPct)} detail="Adjusted price performance over roughly one year; past return does not predict future results." {...returnSignal(research.metrics.return1yPct)} />
           <MetricCard label="3-YEAR RETURN" value={pct(research.metrics.return3yPct)} detail="Longer-horizon performance, not a forecast." {...returnSignal(research.metrics.return3yPct)} />
@@ -372,7 +372,7 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
           <MetricCard label="52-WEEK LOW" value={inr(research.metrics.yearLow)} detail="Observed trailing range low. Being near a low can mean value or worsening fundamentals." status="PRICE CONTEXT" />
           <MetricCard label="52-WEEK HIGH" value={inr(research.metrics.yearHigh)} detail="Observed trailing range high. Being near a high is not automatically good or bad." status="PRICE CONTEXT" />
         </div>
-        <div className="lt-subheading"><div><span className="section-kicker">BROKER / ANALYST VIEW</span><h3>Published ratings</h3></div><small>Third-party analyst data can lag and does not guarantee results.</small></div>
+        <div className="lt-subheading"><div><span className="section-kicker">Broker / analyst view</span><h3>Published ratings</h3></div><small>Third-party analyst data can lag and does not guarantee results.</small></div>
         {research.analystConsensus ? <div className="lt-analyst-summary">
           <div className="lt-analyst-key"><small>CONSENSUS LABEL</small><strong>{research.metrics.analystRatingKey ? research.metrics.analystRatingKey.replaceAll("_", " ").toUpperCase() : "No consensus label"}</strong><span>Rating period: {research.analystConsensus.period}</span></div>
           {[
@@ -417,7 +417,7 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
       {activityError && <div className="lt-error" role="alert"><strong>NSE disclosure feed unavailable</strong><span>{activityError}</span><a href={activity?.sources.deals ?? "https://www.nseindia.com/report-detail/display-bulk-and-block-deals"} target="_blank" rel="noreferrer">Open official NSE deals page ↗</a></div>}
       {activityBusy && !activity && <div className="lt-loading" role="status"><span className="spinner" /> Requesting public NSE disclosures…</div>}
       {activity && <>
-        <div className="lt-subheading lt-flow-heading"><div><span className="section-kicker">MARKET-WIDE INSTITUTIONAL FLOWS</span><h3>FII / FPI and DII activity</h3></div><small>Latest available NSE report · These are market-wide, not stock-specific flows.</small></div>
+        <div className="lt-subheading lt-flow-heading"><div><span className="section-kicker">MARKET-WIDE institutional flows</span><h3>FII / FPI and DII activity</h3></div><small>Latest available NSE report · These are market-wide, not stock-specific flows.</small></div>
         <div className="lt-flow-grid">
           {(activity.flows.length ? activity.flows : [{ category: "FII/FPI", date: null, buyCrore: null, sellCrore: null, netCrore: null }, { category: "DII", date: null, buyCrore: null, sellCrore: null, netCrore: null }]).map((flow) => <article className="lt-flow-card" key={flow.category}>
             <div className="lt-flow-top"><span>{flow.category}</span><small>{dateLabel(flow.date)}</small></div>
@@ -428,7 +428,7 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
         </div>
         <section className="lt-accumulation-panel" aria-labelledby="lt-accumulation-title">
           <div className="lt-accumulation-heading">
-            <div><span className="section-kicker">EARLY ACTIVITY / PUBLIC PRICE-VOLUME PROXY</span><h3 id="lt-accumulation-title">Possible accumulation watch</h3></div>
+            <div><span className="section-kicker">Early activity / public PRICE-VOLUME proxy</span><h3 id="lt-accumulation-title">Possible accumulation watch</h3></div>
             <button className="lt-ghost-btn" type="button" onClick={() => void loadAccumulationWatch(true)} disabled={accumulationBusy}>{accumulationBusy ? "Refreshing…" : "Refresh daily scan ↻"}</button>
           </div>
           <p className="lt-accumulation-caveat">This flags unusual volume alongside price/trend behaviour on the latest daily bars. It cannot identify who traded, see hidden orders, or confirm institutional buying. The source is an unofficial daily market-data feed, so treat these as leads to investigate—not early proof of a large buyer.</p>
@@ -452,14 +452,14 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
           {accumulation && !accumulationBusy && !accumulationRows.length && <div className="lt-empty"><strong>No stocks match this activity pattern.</strong><p>That is a valid outcome. Expand the pattern filter or refresh when a new completed daily bar is available.</p></div>}
           <div className="lt-data-note"><strong>How to use this before a disclosed deal</strong><p>A volume spike is only a possible early research clue; it can also reflect news, rebalancing, exits or noise. Large deal disclosures are not secret institutional-order telemetry. Confirm company filings, delivery data, financial quality and valuation, and avoid chasing a stock after a sharp jump.</p><a href="https://www.nseindia.com/all-reports" target="_blank" rel="noreferrer">NSE market and security-wise delivery reports ↗</a></div>
         </section>
-        <div className="lt-subheading"><div><span className="section-kicker">DISCLOSED LARGE TRANSACTIONS</span><h3>Who bought or sold what?</h3></div><small>{filteredDeals.length} rows shown · {activity.dateRange.from} to {activity.dateRange.to} · Value is quantity × disclosed price.</small></div>
+        <div className="lt-subheading"><div><span className="section-kicker">Disclosed large transactions</span><h3>Who bought or sold what?</h3></div><small>{filteredDeals.length} rows shown · {activity.dateRange.from} to {activity.dateRange.to} · Value is quantity × disclosed price.</small></div>
         {filteredDeals.length ? <div className="lt-table-wrap" tabIndex={0} role="region" aria-label="Research data table, scroll horizontally for additional columns"><table className="lt-table lt-deal-table">
           <thead><tr><th>Date</th><th>Stock</th><th>Client / reported institution</th><th>Type</th><th>Side</th><th>Quantity</th><th>Price</th><th>Value</th></tr></thead>
           <tbody>{filteredDeals.map((deal, index) => <tr key={deal.symbol + deal.clientName + deal.date + index}>
             <td>{dateLabel(deal.date)}</td><td><button type="button" className="lt-ticker-link" onClick={() => openStockFromActivity(deal.symbol)}>{deal.symbol}</button><small className="lt-company-name">{deal.company}</small></td><td><strong>{deal.clientName}</strong></td><td><span className="lt-deal-type">{deal.dealType}</span></td><td><span className={"lt-side lt-" + deal.side.toLowerCase()}>{deal.side}</span></td><td>{i0.format(deal.quantity)}</td><td>{inr(deal.price)}</td><td><strong>₹{n.format(deal.valueCrore)} Cr</strong></td>
           </tr>)}</tbody>
         </table></div> : <div className="lt-empty"><strong>No disclosed deals match these filters.</strong><p>Try a smaller minimum deal value, a longer lookback, or search another client/stock. An empty result is valid; the app does not fabricate transactions.</p></div>}
-        <div className="lt-subheading"><div><span className="section-kicker">OBSERVED BUYING / SELLING</span><h3>Net activity by client and stock</h3></div><small>Aggregated only within this selected date window.</small></div>
+        <div className="lt-subheading"><div><span className="section-kicker">Observed buying / selling</span><h3>Net activity by client and stock</h3></div><small>Aggregated only within this selected date window.</small></div>
         {filteredMoves.length ? <div className="lt-table-wrap" tabIndex={0} role="region" aria-label="Research data table, scroll horizontally for additional columns"><table className="lt-table">
           <thead><tr><th>Client / institution</th><th>Stock</th><th>Buys</th><th>Sells</th><th>Net disclosed value</th><th>Observed move</th></tr></thead>
           <tbody>{filteredMoves.slice(0, 40).map((move, index) => <tr key={move.clientName + move.symbol + index}>
@@ -468,7 +468,7 @@ export default function LongTermInvestorDesk({ initialTab = "research", initialS
             <td><div className="lt-window-clues">{move.netBuyCrore > 0 ? <span className="lt-side lt-buy">NET BUYING / POSSIBLE INCREASE</span> : move.netBuyCrore < 0 ? <span className="lt-side lt-sell">NET SELLING / POSSIBLE REDUCTION</span> : <span className="lt-side lt-mixed">MIXED ACTIVITY</span>}{move.firstBuyDate && <small>First buy disclosure in window: {dateLabel(move.firstBuyDate)}</small>}{move.firstSellDate && <small>First sell disclosure in window: {dateLabel(move.firstSellDate)}</small>}</div></td>
           </tr>)}</tbody>
         </table></div> : <div className="lt-empty"><strong>No institution/client moves match the current filters.</strong><p>Try another direction, wider dates or a smaller minimum deal size. These are exchange-disclosed bulk/block transactions, not a complete institutional portfolio.</p></div>}
-        <div className="lt-subheading"><div><span className="section-kicker">QUARTERLY OWNERSHIP CHANGE</span><h3>{(activity.ownershipSymbol ?? activitySymbol).toUpperCase().replace(/\.NS$/, "")} shareholding trail</h3></div><small>Latest exchange-filed summary rows.</small></div>
+        <div className="lt-subheading"><div><span className="section-kicker">Quarterly ownership change</span><h3>{(activity.ownershipSymbol ?? activitySymbol).toUpperCase().replace(/\.NS$/, "")} shareholding trail</h3></div><small>Latest exchange-filed summary rows.</small></div>
         {activity.shareholding.length ? <div className="lt-table-wrap" tabIndex={0} role="region" aria-label="Research data table, scroll horizontally for additional columns"><table className="lt-table">
           <thead><tr><th>As of</th><th>Promoter group</th><th>Change QoQ</th><th>Public shareholding</th><th>Change QoQ</th><th>Official filing</th></tr></thead>
           <tbody>{activity.shareholding.map((row) => <tr key={row.symbol + row.date}>

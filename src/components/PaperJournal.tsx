@@ -39,7 +39,7 @@ export default function PaperJournal({ positions, onChange, storageAvailable, st
     catch { setError("Could not record this exit. Check the entry and try again."); }
   }
   return <section className="paper-desk" aria-labelledby="paper-title">
-    <header className="paper-header"><div><div className="section-kicker">SIMULATION / RESEARCH LAB</div><h1 id="paper-title">Paper trading journal</h1><p>Document hypothetical equity entries and exits with your own prices and costs. No broker connection or automatic fills.</p></div><span className="paper-mode"><i/> Manual simulation</span></header>
+    <header className="paper-header"><div><div className="section-kicker">Simulation / research lab</div><h1 id="paper-title">Paper trading journal</h1><p>Document hypothetical equity entries and exits with your own prices and costs. No broker connection or automatic fills.</p></div><span className="paper-mode"><i/> Manual simulation</span></header>
     {storageError ? <p className="inline-warning" role="alert">Saved journal could not be read. Changes are disabled to avoid overwriting it.</p> : !storageAvailable && <p className="inline-warning" role="status">Browser storage unavailable. Changes last only for this session.</p>}
     <div className="paper-metrics" aria-label="Simulation summary">
       <div><span>Open simulations</span><strong>{summary.open}</strong><small>{summary.closed} closed</small></div>

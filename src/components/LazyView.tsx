@@ -20,7 +20,7 @@ class ChunkErrorBoundary extends Component<
     if (!this.state.failed) return this.props.children;
     return (
       <section className="v2-view-error" role="alert">
-        <div className="section-kicker">WORKSPACE UPDATE</div>
+        <div className="section-kicker">Workspace update</div>
         <h2>{this.props.label} could not be loaded</h2>
         <p>
           This usually happens when the workspace was updated while this tab was
@@ -44,7 +44,7 @@ function ViewLoading({ label }: { label: string }) {
   return (
     <section className="v2-view-loading" role="status" aria-busy="true" aria-label={`Loading ${label}`}>
       <img className="v2-loading-logo" src="/logo.svg" alt="" width="48" height="48" />
-      <div className="section-kicker">LOADING WORKSPACE</div>
+      <div className="section-kicker">Loading workspace</div>
       <h2>{label}</h2>
       <div className="v2-view-skeleton" aria-hidden="true">
         <span className="v2-skeleton-bar v2-skeleton-wide" />

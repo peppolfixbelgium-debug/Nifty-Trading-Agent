@@ -861,3 +861,76 @@
 /* Deliberate type scale. */
 .v2-shell h2{font-size:24px;line-height:1.18;letter-spacing:-.02em}
 .v2-shell h3{font-size:17px;line-height:1.3;letter-spacing:-.01em}
+
+/* ============================================================
+   Pass 4 — live-review blockers at 1310px.
+   ============================================================ */
+/* 1. Compact controls, enforced globally (~36-40px). */
+.v2-shell button{min-height:0}
+.v2-shell :is(.scan-button,.backtest-run-button,.lt-primary-btn,.v2-outline,.export-button,.filter-tab){
+  height:38px!important;min-height:38px!important;max-height:38px;padding:0 14px!important;font-size:13px}
+.v2-shell .premium-select-trigger{height:40px!important;min-height:40px!important;max-height:40px;padding:0 12px!important}
+.v2-shell :is(.watch-chart-open,.v2-pin){height:30px!important;min-height:30px!important;max-height:30px;padding:0 9px!important;font-size:11.5px}
+.v2-catalogue-grid article>button,.v2-directory-actions button{height:38px!important;min-height:38px!important}
+.v2-shell :is(.chart-range-tabs button,.options-mode-tabs button,.heatmap-intensity button){height:34px;min-height:34px}
+/* 2. Scanner: every decision column fits at 1310px, terminal rows. */
+.v2-shell .table-scroll{overflow-x:auto}
+.v2-shell table{width:100%;min-width:0!important;table-layout:auto;font-size:12.5px}
+.v2-shell thead th{padding:6px 8px;white-space:nowrap}
+.v2-shell tbody td{padding:6px 8px;white-space:nowrap}
+.v2-shell .stock-cell{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:150px}
+.v2-shell .stock-cell strong{flex-basis:100%}
+.v2-shell .stock-cell small{flex-basis:100%;white-space:normal}
+.v2-shell td .status-reason,.v2-shell .reason-cell{white-space:normal;min-width:150px;max-width:230px;line-height:1.35}
+/* 3. Numbers: display-face tabular everywhere, tight punctuation. */
+.v2-shell :is(.metric-value,.pulse-big>strong,.ipo-overview strong,.lt-metric-value,.options-kpi-grid strong){
+  font-family:var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.v2-shell :is(td,th,.v2-count strong,.sector-value){font-variant-numeric:tabular-nums}
+/* 4. Density: sector rows, tiles, sidebar, IPO cards. */
+.v2-shell .sector-row{min-height:40px;padding:5px 12px}
+.v2-shell .workspace-tile{padding:12px 14px}
+.v2-nav-item{min-height:36px;padding:6px 11px}
+.v2-nav-group{margin-bottom:12px}
+.v2-shell .v2-heatmap button{height:50px}
+.v2-shell .ipo-issue-grid article h2{font-size:16px;line-height:1.3}
+.v2-shell .ipo-issue-grid dd{white-space:nowrap;font-variant-numeric:tabular-nums}
+.v2-shell .market-strip{grid-template-columns:1.35fr 1fr 1fr 1fr}
+/* 5. Heatmap continuous scale + gradient legend + text contrast. */
+.index-heatmap .v2-heatmap button.up{background:color-mix(in srgb,var(--v2-positive) var(--heat,10%),var(--v2-panel))!important}
+.index-heatmap .v2-heatmap button.down{background:color-mix(in srgb,var(--v2-negative) var(--heat,10%),var(--v2-panel))!important}
+.index-heatmap .v2-heatmap button[data-strong] :is(strong,span){color:#fff!important}
+.heatmap-scale{display:inline-flex;gap:2px;vertical-align:middle}
+.heatmap-gradient{display:inline-block;width:72px;height:10px;border-radius:3px;border:1px solid var(--v2-border)}
+.heatmap-gradient.down{background:linear-gradient(90deg,color-mix(in srgb,var(--v2-negative) 62%,var(--v2-panel)),color-mix(in srgb,var(--v2-negative) 6%,var(--v2-panel)))}
+.heatmap-gradient.up{background:linear-gradient(90deg,color-mix(in srgb,var(--v2-positive) 6%,var(--v2-panel)),color-mix(in srgb,var(--v2-positive) 62%,var(--v2-panel)))}
+.heatmap-scale-note{color:var(--v2-muted)}
+/* 6. One designed wordmark lockup, sidebar + footer. */
+.v2-brand-copy{display:flex;align-items:baseline;gap:6px}
+.v2-brand-copy strong{font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.v2-brand-copy small{font-size:16px;font-weight:500;letter-spacing:-.02em;color:var(--v2-muted);line-height:1}
+.footer-brand-copy strong,.footer-brand-copy small{font-size:14px}
+/* 7. Light theme identity: midnight sidebar in both themes. */
+.v2-shell.theme-light .v2-sidebar{background:linear-gradient(180deg,#101a28,#0b1220);color:#c7d2dd}
+.v2-shell.theme-light .v2-sidebar :is(.v2-nav-item,.v2-nav-group-label){color:#93a7ba}
+.v2-shell.theme-light .v2-sidebar .v2-nav-item:hover{color:#e6eef5}
+.v2-shell.theme-light .v2-sidebar .v2-nav-item.is-active{background:#123a36;color:#5eead4}
+.v2-shell.theme-light .v2-sidebar .v2-brand-copy strong{color:#f2f7fa}
+.v2-shell.theme-light .v2-sidebar .v2-brand-copy small{color:#93a7ba}
+.v2-shell.theme-light .v2-sidebar :is(.v2-sidebar-note,.v2-collapse){color:#93a7ba;border-color:#22303f}
+@media(max-width:900px){.v2-shell .market-strip{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){
+  .v2-shell table{font-size:12px}
+  .v2-shell .stock-cell{min-width:118px}
+}
+/* Pass 4 screenshot fixes. */
+.v2-brand-copy small{font-family:var(--display)}
+.v2-brand-copy strong,.v2-brand-copy small{font-size:15px;white-space:nowrap}
+.v2-brand{gap:10px;padding:2px 4px;max-width:100%}
+.v2-shell .stock-cell{text-align:left;justify-content:flex-start;align-items:center}
+.v2-shell .stock-cell :is(strong,small){text-align:left}
+.v2-nav-group-label{font-family:var(--display);font-size:11px;font-weight:650;letter-spacing:.04em}
+.v2-shell :is(.metric-label,.tiny-tag){letter-spacing:.02em}
+.index-heatmap .v2-heatmap button :is(strong,span){color:var(--v2-text)}
+.index-heatmap .v2-heatmap button[data-strong] :is(strong,span){color:#fff!important}
+/* Sentence-case labels: no forced uppercase micro-labels. */
+.v2-shell :is(.metric-foot,.metric-label,.tiny-tag,.section-kicker,.v2-nav-group-label,.status-badge){text-transform:none!important}

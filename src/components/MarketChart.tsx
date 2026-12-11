@@ -161,15 +161,15 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
   return <section id="market-chart" className="terminal-chart-section" aria-labelledby="terminal-chart-title">
     <div className="terminal-section-top">
       <div>
-        <div className="section-kicker">MARKET TERMINAL / 01</div>
+        <div className="section-kicker">Market terminal</div>
         <h2 id="terminal-chart-title">Price action, not just a signal</h2>
         <p>Interactive OHLC candles with moving averages, volume and RSI. Switch from intraday structure to multi-year context.</p>
       </div>
-      <span className="terminal-data-badge"><i /> {loading ? "LOADING CANDLES" : !currentData ? "NO CURRENT DATA" : currentData.freshness === "intraday-provider-snapshot" ? "INTRADAY SNAPSHOT" : "HISTORICAL CANDLES"}</span>
+      <span className="terminal-data-badge"><i /> {loading ? "LOADING CANDLES" : !currentData ? "No current data" : currentData.freshness === "intraday-provider-snapshot" ? "INTRADAY SNAPSHOT" : "Historical candles"}</span>
     </div>
     <div className="terminal-chart-toolbar">
       <label className="chart-instrument-picker">
-        <span>INSTRUMENT</span>
+        <span>Instrument</span>
         <PremiumSelect
           value={symbol}
           onChange={selectSymbol}
@@ -206,7 +206,7 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
     {error && <div className="error-banner"><strong>Chart unavailable</strong><span>{error}</span><button onClick={() => setRefreshRequest({ symbol, range, nonce: Date.now() })}>Retry</button></div>}
     {!error && !loading && currentData && drawing && <div className="terminal-svg-wrap">
       <svg className="terminal-svg-chart" viewBox="0 0 1000 510" role="img" aria-label={currentData.name + " candlestick chart with moving averages, volume and RSI"} onPointerMove={pointerMove} onPointerLeave={() => setHoverIndex(null)}>
-        {drawing.horizontal.map((line) => <g key={line.y}><line x1={drawing.left} x2={drawing.right} y1={line.y} y2={line.y} className="chart-grid-line" /><text x="944" y={line.y + 4} className="chart-axis-label">{inr.format(line.value)}</text></g>)}
+        {drawing.horizontal.map((line) => <g key={line.y}><line x1={drawing.left} x2={drawing.right} y1={line.y} y2={line.y} className="chart-grid-line" /><text x="992" y={line.y + 4} textAnchor="end" className="chart-axis-label">{inr.format(line.value)}</text></g>)}
         {[drawing.volumeTop, drawing.rsiTop - 8, drawing.rsiBottom].map((y) => <line key={y} x1={drawing.left} x2={drawing.right} y1={y} y2={y} className="chart-grid-line" />)}
         <line x1={drawing.left} x2={drawing.right} y1={drawing.rsiY(70)} y2={drawing.rsiY(70)} className="chart-rsi-threshold" />
         <line x1={drawing.left} x2={drawing.right} y1={drawing.rsiY(30)} y2={drawing.rsiY(30)} className="chart-rsi-threshold" />
@@ -227,10 +227,10 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
         {drawing.sma200 && <polyline points={drawing.sma200} className="chart-line-sma200" />}
         {drawing.rsi && <polyline points={drawing.rsi} className="chart-line-rsi" />}
         {hovered && hoverIndex !== null && <g><line x1={drawing.x(hoverIndex)} x2={drawing.x(hoverIndex)} y1={drawing.priceTop} y2={drawing.rsiBottom} className="chart-crosshair" /><circle cx={drawing.x(hoverIndex)} cy={drawing.priceY(hovered.close)} r="3" className="chart-hover-dot" /></g>}
-        <text x="12" y="285" className="chart-pane-label">VOLUME</text>
+        <text x="12" y="285" className="chart-pane-label">Volume</text>
         <text x="12" y="378" className="chart-pane-label">RSI 14</text>
-        <text x="944" y={drawing.rsiY(70) - 5} className="chart-axis-label">70</text>
-        <text x="944" y={drawing.rsiY(30) - 5} className="chart-axis-label">30</text>
+        <text x="992" y={drawing.rsiY(70) - 5} textAnchor="end" className="chart-axis-label">70</text>
+        <text x="992" y={drawing.rsiY(30) - 5} textAnchor="end" className="chart-axis-label">30</text>
         {[0, Math.floor((candles.length - 1) / 3), Math.floor((candles.length - 1) * 2 / 3), candles.length - 1].filter((value, index, array) => array.indexOf(value) === index).map((index) => <text key={index} x={drawing.x(index)} y="495" textAnchor={index === 0 ? "start" : index === candles.length - 1 ? "end" : "middle"} className="chart-time-label">{formatAxisTime(candles[index]!.time, range)}</text>)}
       </svg>
       <div className="chart-hover-caption">{hovered ? formatTime(hovered.time, range) + " IST · " + currentData.interval + " bars · provider snapshot" : "Move across the chart to inspect a candle"}</div>
