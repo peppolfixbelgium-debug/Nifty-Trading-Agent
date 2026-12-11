@@ -615,7 +615,7 @@
 .v2-header-logo{display:none;width:34px;height:34px;border-radius:9px;flex:none}
 @media(max-width:900px){.v2-header-logo{display:block}}
 /* Eyebrows are chrome, not brand: neutral, so teal means action/positive. */
-.v2-shell .section-kicker{color:var(--v2-muted);letter-spacing:.14em;font-size:10px}
+.app-shell.v2-shell[data-page] .section-kicker{color:var(--v2-muted)!important;letter-spacing:.14em;font-size:10px}
 /* Tool views: data first — compact headings, primary content higher. */
 .app-shell.v2-shell[data-page] :is(.backtest-heading h2,.terminal-section-top h2,.results-heading h2,.lt-heading h2,.v2-catalogue-title h1,.v2-breadth-header h2){font-size:clamp(20px,2.2vw,27px);line-height:1.15;letter-spacing:-.03em}
 .v2-shell :is(.v2-catalogue-title p,.v2-breadth-header p){font-size:13px;color:var(--v2-muted)}
