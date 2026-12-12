@@ -1167,3 +1167,11 @@
 .v2-shell .ipo-gmp-why summary{cursor:pointer;font-weight:650}
 @media (max-width:760px){.v2-shell .custom-scan-body{grid-template-columns:1fr}.v2-shell .condition-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){.v2-shell .condition-grid{grid-template-columns:1fr}.v2-shell .alert-rules li,.v2-shell .alert-events li{flex-direction:column;align-items:flex-start}}
+.v2-shell .custom-scan,.v2-shell .alert-centre,.v2-shell .delivery-context{overflow:hidden;min-width:0}
+.v2-shell .condition-grid{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
+.v2-shell .condition-chip{min-width:0;overflow-wrap:anywhere}
+.v2-shell .custom-scan-bar label,.v2-shell .alert-form label{min-width:0;flex:1 1 160px}
+.v2-shell .custom-scan-bar input,.v2-shell .alert-form select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.v2-shell .custom-scan-body>*{min-width:0}
+@media (max-width:760px){.v2-shell .condition-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:480px){.v2-shell .condition-grid{grid-template-columns:minmax(0,1fr)}}
