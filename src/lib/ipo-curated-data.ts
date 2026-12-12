@@ -1,0 +1,103 @@
+import type { CuratedIpo } from "./ipo-curated";
+// Human-curated from each issue's abridged prospectus / RHP summary,
+// cross-checked against at least two independent summaries of the same
+// document on the verifiedOn date. ₹ crore unless stated. Null = not
+// verified, never guessed.
+const P = (label: string, kind: "year" | "stub", v: Partial<CuratedIpo["periods"][number]>) => ({
+  label, kind, revenueCr: null, ebitdaCr: null, patCr: null, epsBasic: null, epsDiluted: null,
+  netWorthCr: null, borrowingsCr: null, ronwPct: null, navPerShare: null, operatingCashFlowCr: null, ...v,
+});
+export const CURATED_IPOS: Record<string, CuratedIpo> = {
+  "lalbaba-engineering-limited": {
+    slug: "lalbaba-engineering-limited",
+    documentLabel: "Red herring prospectus dated 28 Nov 2026; abridged prospectus summary",
+    documentDate: "2026-11-28",
+    sourceUrl: "https://www.sebi.gov.in/filings/public-issues/sep-2026/lalbaba-engineering-limited-addendum-to-drhp_105062.html",
+    verifiedOn: "2026-12-12", faceValue: 5, lotSize: 35, priceLow: 400, priceHigh: 422,
+    registrar: "MUFG Intime India Private Limited",
+    businessOneLiner: "Makes cold-finished seamless tubes, precision forgings and railway systems such as bogie and brake assemblies; railways were about 62% of FY26 revenue.",
+    promoters: ["Kishan Dhanuka"], promoterHoldingPrePct: null, promoterHoldingPostPct: null,
+    strengths: ["Revenue and profit grew strongly for two years, with EBITDA margin widening each year.", "Large installed capacity in cold-finished seamless tubes, with a Haldia expansion funded by the fresh issue."],
+    risks: ["Borrowings of ₹369 crore against net worth of about ₹241 crore at March 2026; ₹250 crore of the fresh issue is earmarked to repay debt.", "Heavy dependence on railway-sector customers, so order timing there drives results."],
+    periods: [
+      P("FY24", "year", { revenueCr: 599.5, ebitdaCr: 71.84, patCr: 26.61, epsBasic: 2.9, netWorthCr: 140.85, borrowingsCr: 197.02 }),
+      P("FY25", "year", { revenueCr: 771.61, ebitdaCr: 97.48, patCr: 42.44, epsBasic: 4.4, netWorthCr: 181.63, borrowingsCr: 264.72 }),
+      P("FY26", "year", { revenueCr: 1093.73, ebitdaCr: 150.34, patCr: 71.36, epsBasic: 5.8, epsDiluted: 5.8, netWorthCr: 241.15, borrowingsCr: 369.22, ronwPct: 28.07, navPerShare: 23.7 }),
+      P("Q1 FY27", "stub", { revenueCr: 220.36, ebitdaCr: 36.49, patCr: 14.69, netWorthCr: 253.08, borrowingsCr: 342.03 }),
+    ],
+  },
+  "social-worth-technologies-limited": {
+    slug: "social-worth-technologies-limited",
+    documentLabel: "Abridged prospectus filed with SEBI; RHP dated 4 Dec 2026",
+    documentDate: "2026-12-04",
+    sourceUrl: "https://www.sebi.gov.in/filings/public-issues/dec-2026/social-worth-technologies-limited-rhp_106126.html",
+    verifiedOn: "2026-12-12", faceValue: 5, lotSize: 83, priceLow: 170, priceHigh: 179,
+    registrar: "MUFG Intime India Private Limited",
+    businessOneLiner: "Runs the Fibe digital lending platform: personal loans and purpose loans for education, healthcare, insurance and shopping, mostly unsecured, to salaried middle-income borrowers.",
+    promoters: [], promoterHoldingPrePct: null, promoterHoldingPostPct: null,
+    strengths: ["Revenue grew about 43% a year from FY24 to FY26 and profit more than doubled in FY26.", "Gross stage-3 loans fell to 1.20% in FY26 from 2.90% in FY25."],
+    risks: ["Almost the entire loan book is unsecured, so borrower defaults hit directly.", "Borrowings of ₹3,553 crore fund the loan book; operating cash flow is negative because lending growth consumes cash."],
+    periods: [
+      P("FY24", "year", { revenueCr: 771.86, ebitdaCr: 265.9, patCr: 101.25, epsBasic: 3.9 }),
+      P("FY25", "year", { revenueCr: 1208.94, ebitdaCr: 357.1, patCr: 113.73, epsBasic: 3.9, netWorthCr: 1705.96, borrowingsCr: 1872.75, operatingCashFlowCr: -872.47 }),
+      P("FY26", "year", { revenueCr: 1584.55, ebitdaCr: 647.8, patCr: 257.47, epsBasic: 8.6, netWorthCr: 2185.81, borrowingsCr: 3553.37, ronwPct: 14.95, operatingCashFlowCr: -1718.98 }),
+      P("H1 FY27", "stub", { patCr: 224.59, netWorthCr: 2523.99, borrowingsCr: 4258.12, operatingCashFlowCr: -723.53 }),
+    ],
+  },
+  "atomberg-technologies-limited": {
+    slug: "atomberg-technologies-limited",
+    documentLabel: "Abridged prospectus filed with SEBI; RHP dated 6 Dec 2026",
+    documentDate: "2026-12-06",
+    sourceUrl: "https://www.sebi.gov.in/filings/public-issues/dec-2026/atomberg-technologies-limited-rhp_91873.html",
+    verifiedOn: "2026-12-12", faceValue: 10, lotSize: 118, priceLow: 120, priceHigh: 127,
+    registrar: "MUFG Intime India Private Limited",
+    businessOneLiner: "Designs energy-efficient BLDC fans, smart locks and kitchen appliances, and sells motors and controllers to other appliance makers.",
+    promoters: ["Manoj Kumar Meena", "Sibabrata Das"], promoterHoldingPrePct: null, promoterHoldingPostPct: null,
+    strengths: ["Revenue grew 34.8% in FY26 and 47.8% year on year in H1 FY27, through 51,378 retail touchpoints.", "R&D-led products: 415 engineers and R&D spend of 6.71% of FY26 revenue."],
+    risks: ["Loss-making in FY24, FY25 and FY26; the H1 FY27 profit includes about ₹93 crore of exceptional income from a waived management bonus.", "A Tamil Nadu GST demand of about ₹377 crore is disclosed in the risk factors."],
+    periods: [
+      P("FY24", "year", { revenueCr: 796.98, ebitdaCr: -132.33, patCr: -199.08, epsDiluted: -5.07, netWorthCr: 201.44, borrowingsCr: 159.6, ronwPct: -98.83, navPerShare: 5.08 }),
+      P("FY25", "year", { revenueCr: 959.51, ebitdaCr: -20.79, patCr: -117.41, epsDiluted: -2.62, netWorthCr: 107.91, borrowingsCr: 176.31, ronwPct: -108.8, navPerShare: 2.72 }),
+      P("FY26", "year", { revenueCr: 1293.77, ebitdaCr: -33, patCr: -148.88, epsDiluted: -3.09, netWorthCr: 222.04, borrowingsCr: 257.53, ronwPct: -67.05, navPerShare: 5.21, operatingCashFlowCr: -248.36 }),
+      P("H1 FY27", "stub", { revenueCr: 963.61, ebitdaCr: 90.21, patCr: 15.9, epsDiluted: 0.49, netWorthCr: 271.48, borrowingsCr: 358.06, ronwPct: 5.86, navPerShare: 6.36 }),
+    ],
+  },
+  "oravel-stays-limited": {
+    slug: "oravel-stays-limited",
+    documentLabel: "Abridged prospectus filed with SEBI; RHP dated 5 Dec 2026",
+    documentDate: "2026-12-05",
+    sourceUrl: "https://www.sebi.gov.in/filings/public-issues/dec-2026/oravel-stays-limited-rhp_106105.html",
+    verifiedOn: "2026-12-12", faceValue: 1, lotSize: 1153, priceLow: 12, priceHigh: 13,
+    registrar: "MUFG Intime India Private Limited",
+    businessOneLiner: "Runs the PRISM hospitality platform (OYO, Townhouse, Motel 6 and other brands), connecting property owners with travellers across 35+ countries; most revenue now comes from outside India.",
+    promoters: ["Ritesh Agarwal", "RA Hospitality Holdings (Cayman)", "SVF India Holdings (Cayman) Limited"],
+    promoterHoldingPrePct: 66.61, promoterHoldingPostPct: null,
+    strengths: ["Revenue grew 49.7% in FY26 to ₹9,358 crore, with operating cash flow of ₹2,511 crore.", "Asset-light model: it sells accommodation and commissions rather than owning hotels."],
+    risks: ["Reported profit leans on deferred tax credits (₹678 crore in FY26); profit before exceptional items and tax was ₹363 crore.", "Borrowings of about ₹7,810 crore; three-quarters of the fresh issue repays subsidiary debt."],
+    periods: [
+      P("FY24", "year", { revenueCr: 5388.79, ebitdaCr: 1279.98, patCr: 229.58, operatingCashFlowCr: 598.23 }),
+      P("FY25", "year", { revenueCr: 6252.83, ebitdaCr: 953.43, patCr: 244.82, operatingCashFlowCr: 321.25 }),
+      P("FY26", "year", { revenueCr: 9357.98, ebitdaCr: 2885.07, patCr: 994.18, epsBasic: 0.68, borrowingsCr: 7810, ronwPct: 15.18, operatingCashFlowCr: 2511.21 }),
+      P("Q1 FY27", "stub", { revenueCr: 2813.89, ebitdaCr: 760.45, patCr: 353.02, navPerShare: 4.65, operatingCashFlowCr: 690.96 }),
+    ],
+  },
+  "govindah-nutrition-limited": {
+    slug: "govindah-nutrition-limited",
+    documentLabel: "SME red herring prospectus filed with BSE SME; abridged prospectus summary",
+    documentDate: "2026-12-08",
+    sourceUrl: "https://www.bseindia.com/",
+    verifiedOn: "2026-12-12", faceValue: 10, lotSize: 800, priceLow: 169, priceHigh: 178,
+    registrar: "Bigshare Services Private Limited",
+    businessOneLiner: "Indore-based dairy company selling packaged milk and milk products under the Govin brand, entirely within Madhya Pradesh.",
+    promoters: [], promoterHoldingPrePct: null, promoterHoldingPostPct: null,
+    strengths: ["Revenue grew from ₹139 crore in FY24 to ₹225 crore in FY26, with profit nearly quadrupling.", "PAT margin widened from 2.35% in FY24 to 5.44% in FY26."],
+    risks: ["Processed and loose milk is about 98% of revenue, and all revenue comes from one state.", "Receivables have grown faster than revenue, reaching about ₹72 crore by June 2026."],
+    periods: [
+      P("FY24", "year", { revenueCr: 139.15, ebitdaCr: 9.64, patCr: 3.27, epsBasic: 6.59, netWorthCr: 8.91, borrowingsCr: 43.7 }),
+      P("FY25", "year", { revenueCr: 176.61, ebitdaCr: 16.07, patCr: 8.01, epsBasic: 16.14, netWorthCr: 26.61, borrowingsCr: 47.01 }),
+      P("FY26", "year", { revenueCr: 224.62, ebitdaCr: 20.87, patCr: 12.22, epsBasic: 10.87, epsDiluted: 10.87, netWorthCr: 38.44, borrowingsCr: 52.68, ronwPct: 37.58, navPerShare: 34.2 }),
+      P("Q1 FY27", "stub", { revenueCr: 64.3, ebitdaCr: 6.96, patCr: 4.26, epsBasic: 3.79, netWorthCr: 42.65, borrowingsCr: 49.96 }),
+    ],
+  },
+};
+export const curatedIpo = (slug: string | null): CuratedIpo | null => (slug ? CURATED_IPOS[slug] ?? null : null);
