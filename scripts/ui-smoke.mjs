@@ -198,7 +198,7 @@ try {
    await page.goto("http://127.0.0.1:4173/?view=scanner");
    await page.getByRole("heading",{name:"Start from an intent, not a blank screen"}).waitFor();
    await page.getByRole("button",{name:/Trending today/}).waitFor();
-   await page.getByText(/Why .* matched/).waitFor();
+   await page.getByText("Exact rules",{exact:true}).waitFor();
    await page.getByText("3 of 4 instruments usable",{exact:true}).waitFor();
    const sessions = page.getByRole("status",{name:"Source sessions"});
    await page.unroute("**/api/scan?**");
