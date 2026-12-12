@@ -191,14 +191,21 @@ try {
    await page.unroute("**/api/market-catalogue?kind=heatmap&scope=**");
    // Last usable scan persists through reload and remains explicitly historical on failure.
    await page.route("**/api/scan?**",route=>route.fulfill({json:{...mixedSourceScanFixture,generatedAt:new Date().toISOString()}}));
+   await page.goto("http://127.0.0.1:4173/?view=overview");
+   await page.getByRole("heading",{name:"Your 10-minute daily routine"}).waitFor();
+   await page.getByRole("heading",{name:"Results and corporate actions"}).waitFor();
+   await page.getByText(/no free, licensed source we can republish/).waitFor();
    await page.goto("http://127.0.0.1:4173/?view=scanner");
+   await page.getByRole("heading",{name:"Start from an intent, not a blank screen"}).waitFor();
+   await page.getByRole("button",{name:/Trending today/}).waitFor();
+   await page.getByText(/Why .* matched/).waitFor();
    await page.getByText("3 of 4 instruments usable",{exact:true}).waitFor();
    const sessions = page.getByRole("status",{name:"Source sessions"});
    await page.unroute("**/api/scan?**");
    await page.route("**/api/scan?**",route=>route.fulfill({status:503,json:{error:"Synthetic refresh failure"}}));
    await page.reload();
    await page.getByText("Previous snapshot shown. Refresh failed; values are not current.",{exact:true}).waitFor();
-   assert.equal(await page.getByRole("button",{name:/Export CSV/}).isEnabled(),false);
+   assert.equal(await page.getByRole("button",{name:/Export scanner CSV/}).isEnabled(),false);
    await page.getByText(/Snapshot:.*saved browser snapshot/).waitFor();
    await sessions.getByText("Latest observed session (IST): 2026-12-07",{exact:true}).waitFor();
    await sessions.getByText("Exchange-calendar freshness not verified",{exact:true}).waitFor();

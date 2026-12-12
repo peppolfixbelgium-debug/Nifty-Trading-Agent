@@ -10,6 +10,11 @@ import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Acti
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
 import HowToUse from "./components/HowToUse";
+import DailyWorkflow from "./components/DailyWorkflow";
+import PresetScans from "./components/PresetScans";
+import FreshnessBadge from "./components/FreshnessBadge";
+import ResultsCalendar from "./components/ResultsCalendar";
+import { toCsv, downloadCsvFile, csvFilename } from "./lib/csv-export";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
@@ -96,23 +101,11 @@ const regimeLabel: Record<MarketRegime, string> = {
 };
 
 function downloadCsv(rows: ScanResult[]) {
-  const columns: Array<keyof ScanResult> = [
-    "symbol", "name", "action", "reason", "lastPrice", "changePct", "sma20", "sma50",
-    "sma200", "rsi14", "atr14", "relativeVolume", "trigger", "stop", "target",
-    "riskReward", "quantity", "positionValueInr", "riskBudgetInr"
-  ];
-  const escape = (value: unknown) => {
-    const text = value === null || value === undefined ? "" : String(value);
-    return `"${text.replaceAll('"', '""')}"`;
-  };
-  const csv = [columns.join(","), ...rows.map((row) => columns.map((column) => escape(row[column])).join(","))].join("\r\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const href = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = href;
-  anchor.download = `nifty-agent-scan-${new Date().toISOString().slice(0, 10)}.csv`;
-  anchor.click();
-  URL.revokeObjectURL(href);
+  const csv = toCsv(
+    ["symbol","name","status","reason","last_price","day_change_pct","sma20","sma50","sma200","rsi14","atr14","relative_volume","reference_level","invalidation_level","measured_move","risk_reward","theoretical_quantity","position_value_inr","risk_budget_inr","source_session_date"],
+    rows.map(r => [r.symbol, r.name, r.action, r.reason, r.lastPrice, r.changePct, r.sma20, r.sma50, r.sma200, r.rsi14, r.atr14, r.relativeVolume, r.trigger, r.stop, r.target, r.riskReward, r.quantity, r.positionValueInr, r.riskBudgetInr, r.sourceSessionDate ?? ""])
+  );
+  downloadCsvFile(csvFilename("scanner"), csv);
 }
 
 function downloadBacktestCsv(trades: BacktestTrade[]) {
@@ -500,7 +493,8 @@ function App() {
           {loading ? "Refreshing…" : "↻ Refresh market"}
         </button>
       </section>
-      <p className="guide-entry">New here? <button type="button" className="guide-link" onClick={() => navigate("guide")}>Read the five-step daily routine</button> before your first scan.</p>
+      <DailyWorkflow onNavigate={id => navigate(id as Page)} regimeLabel={regimeLabel[data?.market.regime ?? "UNAVAILABLE"]} triggered={triggeredCount} watch={watchCount} hasData={!!data} />
+      <FreshnessBadge source={data?.dataSource ?? "Yahoo Finance daily candles (unofficial)"} asOf={data?.generatedAt ?? null} sessionDate={sourceSessions?.latestObservedDate ?? null} cached={!!data?.cached} restored={restoredSnapshot} unavailable={!data && !!error} />
       <div className="dashboard-status" role="status">
         <span>{loading ? "Fetching market data…" : error ? (data ? "Refresh failed · previous snapshot" : "Market data unavailable") : restoredSnapshot ? "Saved browser snapshot · refresh pending" : data ? "Last scan: " + new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Awaiting market data"}</span>
         <span>Research only · no orders placed</span>
@@ -546,6 +540,7 @@ function App() {
         </section>
       </div>
       <SectorOverview onScope={scope=>navigate("heatmap",scope)} onExplore={()=>navigate("heatmap")}/>
+      <ResultsCalendar />
       <section className="dashboard-workspaces" aria-label="Research tools">
         <div className="dashboard-section-heading"><h2>Research workspace</h2><p>Choose a tool to investigate the market.</p></div>
         <div className="workspace-grid">
@@ -813,10 +808,13 @@ function App() {
           </div>
           <div className="results-actions">
             <div className="search-wrap"><span>⌕</span><input aria-label="Search ticker or company" placeholder="Find a stock…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-            <button className="export-button" disabled={!rows.length || loading || !!error || settingsChanged || restoredSnapshot} onClick={() => downloadCsv(rows)}><span>↓</span> Export CSV</button>
+            <button className="export-button" disabled={!rows.length || loading || !!error || settingsChanged || restoredSnapshot} onClick={() => downloadCsv(rows)}><span>↓</span> Export scanner CSV</button>
+            <button className="export-button" disabled={!notebook.length} onClick={() => downloadCsvFile(csvFilename("watchlist"), toCsv(["symbol","note","saved_at"], notebook.map(n=>[n.symbol,n.note,n.savedAt])))}><span>↓</span> Export watchlist CSV</button>
           </div>
         </div>
 
+        <FreshnessBadge source={data?.dataSource ?? "Yahoo Finance daily candles (unofficial)"} asOf={data?.generatedAt ?? null} sessionDate={sourceSessions?.latestObservedDate ?? null} cached={!!data?.cached} restored={restoredSnapshot} unavailable={!data && !!error} />
+        <PresetScans results={data?.results ?? []} regime={data?.market.regime ?? "UNAVAILABLE"} hasData={!!data} onChart={openChart} savedSymbols={notebook.map(n=>n.symbol)} onSave={pin} saveDisabled={notebookInitial.readError} />
         <div className="v2-scan-summary" role="status" aria-label="Scan coverage">
           <span>{loading ? "Refreshing market research" : data ? coverage.usable + " of " + coverage.counts.ALL + " instruments usable" : "Awaiting scan"}</span>
           {data && <span>{coverage.counts.ERROR + coverage.counts.INSUFFICIENT_DATA} with data gaps · {rows.length} displayed</span>}
@@ -858,9 +856,9 @@ function App() {
             <div className="watchlist-mobile-metrics">
               <span><small>RSI 14</small><b>{fixed(row.rsi14, 1)}</b></span>
               <span><small>REL. VOL</small><b>{row.relativeVolume === null ? "—" : `${fixed(row.relativeVolume, 2)}×`}</b></span>
-              <span><small>TRIGGER</small><b>{fixed(row.trigger)}</b></span>
-              <span><small>STOP</small><b>{fixed(row.stop)}</b></span>
-              <span><small>TARGET</small><b>{fixed(row.target)}</b></span>
+              <span><small>REFERENCE</small><b>{fixed(row.trigger)}</b></span>
+              <span><small>INVALIDATION</small><b>{fixed(row.stop)}</b></span>
+              <span><small>MEASURED MOVE</small><b>{fixed(row.target)}</b></span>
               <span><small>QTY*</small><b>{row.quantity ? integer.format(row.quantity) : "—"}</b></span>
             </div>
           </article>)}
@@ -871,7 +869,7 @@ function App() {
           <table>
             <caption className="v2-sr-only">Daily research snapshot, not live trading signals</caption>
             <thead><tr>
-              <th>STOCK</th><th>STATUS / REASON</th><th>LAST PRICE</th><th>DAY %</th><th>RSI (14)</th><th>REL. VOL</th><th>TRIGGER</th><th>STOP</th><th>TARGET</th><th>QTY*</th>
+              <th>STOCK</th><th>STATUS / REASON</th><th>LAST PRICE</th><th>DAY %</th><th>RSI (14)</th><th>REL. VOL</th><th>REFERENCE LEVEL</th><th>INVALIDATION</th><th>MEASURED MOVE</th><th>QTY*</th>
             </tr></thead>
             <tbody>
               {loading && Array.from({ length: 7 }, (_, index) => <tr key={index} className="skeleton-row"><td colSpan={10}><span></span></td></tr>)}
@@ -1018,11 +1016,11 @@ function App() {
         </>}
       </section>}
       {activePage === "scanner" && <section className="rules-grid">
-        <div className="rules-heading"><div className="section-kicker">BUILT-IN discipline</div><h2>How a trigger is earned</h2><p>No black box. The screening rules are visible and testable.</p></div>
+        <div className="rules-heading"><div className="section-kicker">BUILT-IN discipline</div><h2>How a setup is earned</h2><p>No black box. The screening rules are visible and testable.</p></div>
         <div className="rule-card"><span className="rule-number">01</span><div><strong>Trend alignment</strong><p>Close &gt; SMA 20 &gt; SMA 50 &gt; SMA 200.</p></div></div>
         <div className="rule-card"><span className="rule-number">02</span><div><strong>Breakout confirmation</strong><p>Daily close clears the prior 5-session high plus 0.1 × ATR(14), with relative volume at least 1.1×.</p></div></div>
         <div className="rule-card"><span className="rule-number">03</span><div><strong>Market + momentum filter</strong><p>Nifty must be bullish; RSI(14) must be between 50 and 70. A bearish regime blocks new long triggers.</p></div></div>
-        <div className="rule-card"><span className="rule-number">04</span><div><strong>Defined risk sizing</strong><p>Stop is 1.5 × ATR below the trigger, target is 2R, risk is capped at 1% and position value at 10% of capital.</p></div></div>
+        <div className="rule-card"><span className="rule-number">04</span><div><strong>Defined risk sizing</strong><p>Invalidation is 1.5 × ATR below the reference level, measured move is 2R, risk is capped at 1% and position value at 10% of capital.</p></div></div>
       </section>}
       </div>
 

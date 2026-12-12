@@ -13,6 +13,16 @@ This project is a research and screening tool. It is not an autonomous trading s
 | Business readiness | INTERNAL / NOT VALIDATED | No customer-facing commercial launch is approved or evidenced. Treat the application as a private research tool until reliability, data rights, user acceptance and commercial intent are separately established. |
 
 
+## Pass 7 — "Usable by its owner" — 12 December 2026
+
+- Daily-workflow home on the command centre: guided 10-minute routine (regime/breadth → scanner shortlist → chart check → sector context → notebook/paper journal) with per-day checklist progress stored in the browser, today's regime/setup counts, and a clear next step.
+- Intent-grouped preset scans (Trending today, Short-term setups, Long-term quality, Defensive) with exact visible rules and a per-stock "why this matched" panel showing each rule beside actual values; missing values read as unknown, never as passes.
+- Neutral research wording: trigger/stop/target relabelled reference level / invalidation / measured move in scanner UI, guide and CSV headers, with not-advice disclaimer. Internal field names unchanged.
+- Freshness/provenance badge component (source, as-of IST, session date, cached/stale/restored/unknown/unavailable states; never claims live) on command centre, scanner and calendar panel; existing per-panel provenance retained elsewhere.
+- CSV export everywhere it matters: scanner (existing, now shared escaping + formula-injection guard), watchlist, research notebook and paper journal, with portability copy ("your records, your file — no lock-in").
+- Results/corporate-actions calendar: honest unavailable state. Research verified no free licensed redistribution source exists (NSE/BSE website terms prohibit automated collection/redistribution; RSS is partial/stale; licensed feeds are paid). Panel links to official NSE/BSE calendars and explains how to check a shortlist; no dates are invented.
+- Tests: 116/116 (4 new: presets, why-matched, CSV escaping, freshness states). Research-only boundary unchanged; no buy/sell labels, top picks or return claims added.
+
 ## Premium pass 6 — 12 December 2026
 
 - Composition encodes information instead of identical KPI/summary slabs: Nifty 50 hero number with signal tick, regime/VIX as state, triggered setups as actionable count; workspace tools as a hairline ledger; IPO active pipeline leads the overview; intelligence triggered count emphasised.
