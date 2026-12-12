@@ -1,13 +1,1 @@
-{
-  "name": "Nifty Intelligence — NSE Research Workspace",
-  "short_name": "Nifty Intelligence",
-  "description": "Research-only NSE market workspace: scanner, charts, heatmaps, IPO and institutional research. No orders are placed.",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#0b1019",
-  "theme_color": "#0b1019",
-  "icons": [
-    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
-  ]
-}
+{"background_color":"#0b1019","categories":["finance","productivity"],"description":"Research-only NSE market workspace: scanner, charts, heatmaps, IPO and institutional research with explicit source and freshness labelling. No orders are placed.","dir":"ltr","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"/icons/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"/icons/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"192x192","src":"/icons/maskable-192.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"/icons/maskable-512.png","type":"image/png"},{"purpose":"any","sizes":"any","src":"/logo.svg","type":"image/svg+xml"}],"id":"/","lang":"en-IN","name":"Nifty Intelligence","orientation":"portrait-primary","scope":"/","short_name":"Nifty Intelligence","shortcuts":[{"icons":[{"sizes":"192x192","src":"/icons/icon-192.png","type":"image/png"}],"name":"Market scanner","short_name":"Scanner","url":"/?view=scanner&source=pwa-shortcut"},{"icons":[{"sizes":"192x192","src":"/icons/icon-192.png","type":"image/png"}],"name":"IPO intelligence","short_name":"IPO","url":"/?view=ipo&source=pwa-shortcut"},{"icons":[{"sizes":"192x192","src":"/icons/icon-192.png","type":"image/png"}],"name":"How to use","short_name":"Guide","url":"/?view=guide&source=pwa-shortcut"}],"start_url":"/?source=pwa","theme_color":"#0b1019"}
