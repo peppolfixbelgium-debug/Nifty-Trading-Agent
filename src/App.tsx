@@ -9,13 +9,14 @@ import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, pinDirectoryNote, type 
 import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Activity } from "./lib/research-activity";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
+import HowToUse from "./components/HowToUse";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
 import type { MarketRegime, ScanAction, ScanResponse, ScanResult } from "./lib/types";
 
 import { summarizeSourceSessions } from "./lib/scan-source-sessions";
 import { filterScanResults, scanCoverage, scanFilters, type ScanFilter as Filter } from "./lib/scan-view";
-type Page = "paper" | "heatmap" | "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
+type Page = "guide" | "paper" | "heatmap" | "directory" | "ipo" | "notebook" | "activity" | "overview" | "research" | "institutional" | "charts" | "options" | "scanner" | "strategy" | "backtest";
 // Secondary workspaces are code-split so the command centre paints without
 // downloading every desk. Loaders are shared with nav prefetching below.
 const loadLongTermDesk = () => import("./components/LongTermInvestorDesk");
@@ -33,7 +34,7 @@ const PaperJournal = lazy(loadPaperJournal);
 const ResearchNotebook = lazy(loadResearchNotebook);
 const ResearchActivity = lazy(loadResearchActivity);
 const PAGE_OPTIONS: Array<{ id: Page; label: string }> = [
-  { id: "overview", label: "Command centre" }, { id: "heatmap", label: "Market heatmaps" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "paper", label: "Paper trading journal" }, { id: "research", label: "Stock research" },
+  { id: "overview", label: "Command centre" }, { id: "guide", label: "How to use" }, { id: "heatmap", label: "Market heatmaps" }, { id: "directory", label: "Market directory" }, { id: "ipo", label: "IPO intelligence" }, { id: "activity", label: "Agent activity" }, { id: "notebook", label: "Research notebook" }, { id: "paper", label: "Paper trading journal" }, { id: "research", label: "Stock research" },
   { id: "institutional", label: "Institutional activity" }, { id: "charts", label: "Charts" },
   { id: "options", label: "Options" }, { id: "scanner", label: "Market scanner" },
   { id: "strategy", label: "Strategy lab" }, { id: "backtest", label: "Backtest" }
@@ -60,7 +61,8 @@ const NAV_ICON_PATHS: Record<Page, string> = {
   options: "M12 3l8 9-8 9-8-9zM12 8v8M8.5 12h7",
   paper: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   strategy: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
-  backtest: "M4 5a8 8 0 1 1-1 6M4 5v5h5M12 8v4l3 2"
+  backtest: "M4 5a8 8 0 1 1-1 6M4 5v5h5M12 8v4l3 2",
+  guide: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5 13 13l-4.5 2.5L11 11z"
 };
 function NavIcon({ page }: { page: Page }) {
   return <svg className="v2-nav-svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={NAV_ICON_PATHS[page]} /></svg>;
@@ -459,7 +461,7 @@ function App() {
         <button className="v2-brand" onClick={() => navigate("overview")}><img className="v2-logo" src="/logo.svg" alt="" width="42" height="42" /><span className="v2-brand-copy"><strong>Nifty</strong><small>Intelligence</small></span></button>
         <button ref={closeButtonRef} className="v2-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
         {[
-          { name: "Workspace", pages: ["overview", "activity", "notebook", "scanner", "research", "institutional"] },
+          { name: "Workspace", pages: ["overview", "guide", "activity", "notebook", "scanner", "research", "institutional"] },
           { name: "Market tools", pages: ["heatmap", "directory", "ipo", "charts", "options"] },
           { name: "Research lab", pages: ["paper", "strategy", "backtest"] }
         ].map(group => <div className="v2-nav-group" key={group.name}>
@@ -487,6 +489,7 @@ function App() {
       )}
 
       <div className="quant-lab-content page-content-shell">
+      {activePage === "guide" && <HowToUse onNavigate={id => navigate(id as Page)} />}
       {activePage === "overview" && <div className="page-view page-overview">
       <section className="dashboard-intro">
         <div><div className="section-kicker">NSE / research workspace</div>
@@ -497,6 +500,7 @@ function App() {
           {loading ? "Refreshing…" : "↻ Refresh market"}
         </button>
       </section>
+      <p className="guide-entry">New here? <button type="button" className="guide-link" onClick={() => navigate("guide")}>Read the five-step daily routine</button> before your first scan.</p>
       <div className="dashboard-status" role="status">
         <span>{loading ? "Fetching market data…" : error ? (data ? "Refresh failed · previous snapshot" : "Market data unavailable") : restoredSnapshot ? "Saved browser snapshot · refresh pending" : data ? "Last scan: " + new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Awaiting market data"}</span>
         <span>Research only · no orders placed</span>
@@ -1025,7 +1029,7 @@ function App() {
       <footer className="footer">
         <div className="footer-brand"><img className="footer-logo" src={theme === "light" ? "/logo-light.svg" : "/logo.svg"} alt="" width="34" height="34" /><span className="v2-brand-copy footer-brand-copy"><strong>Nifty</strong><small>Intelligence</small></span></div>
         <p>For research and educational screening only. Prices may be delayed, incomplete or wrong. Signals are not personalized financial advice or guaranteed outcomes. Confirm data, liquidity, slippage, corporate actions and your own risk limits before trading. No broker connection or automatic order execution is implemented.</p>
-        <span className="footer-version">V2 · RESEARCH EDITION</span>
+        <button type="button" className="guide-link footer-guide" onClick={() => navigate("guide")}>How to use</button><span className="footer-version">Research edition</span>
       </footer>
       </div>
     </main>

@@ -967,3 +967,85 @@
 .v2-shell .terminal-data-badge{font:650 11px var(--display);letter-spacing:.03em;text-transform:none}
 .v2-shell td.stock-cell>*{text-align:left!important}
 .v2-shell td.stock-cell{align-content:center}
+
+/* ============================================================
+   Pass 6 — composition encodes information; light identity;
+   volume-sized heatmap; terminal density.
+   ============================================================ */
+/* Market strip: index is the hero number, regime/VIX are state,
+   setups are the actionable count. Not four identical slabs. */
+.v2-shell .market-strip{grid-template-columns:1.55fr 1fr 1fr 1.15fr;gap:10px}
+.v2-shell .market-card{min-height:92px;border-radius:8px}
+.v2-shell .market-card:first-child{border-left:3px solid var(--v2-accent)!important;padding-left:16px!important}
+.v2-shell .market-card:first-child .metric-value{font-size:34px;line-height:1.05}
+.v2-shell .market-card:nth-child(2) .regime-line strong{font-size:19px}
+.v2-shell .market-card-last .metric-value{color:var(--v2-accent)}
+@media(max-width:900px){.v2-shell .market-strip{grid-template-columns:1fr 1fr}
+ .v2-shell .market-card:first-child{grid-column:1/-1}}
+/* Workspace tools: a ledger of destinations, not a card kit. */
+.v2-shell .workspace-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.v2-shell .workspace-tile{background:transparent!important;border:0!important;border-top:1px solid var(--v2-border)!important;
+ border-radius:0;padding:11px 4px;text-align:left;box-shadow:none!important}
+.v2-shell .workspace-tile:hover{transform:none;background:color-mix(in srgb,var(--v2-accent) 6%,transparent)!important}
+@media(max-width:700px){.v2-shell .workspace-grid{grid-template-columns:1fr}}
+/* Intelligence counts: triggered is the headline, rest supporting. */
+.v2-shell .v2-count{padding:9px 0}
+.v2-shell .v2-count:first-of-type strong{font-size:26px;color:var(--v2-accent)}
+/* IPO overview: active pipeline leads, others support. */
+.v2-shell .ipo-overview{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px}
+.v2-shell .ipo-overview button:first-child{border-left:3px solid var(--v2-accent)!important}
+.v2-shell .ipo-overview button:first-child strong{font-size:30px}
+@media(max-width:700px){.v2-shell .ipo-overview{grid-template-columns:1fr 1fr}}
+/* Scanner: identity + actions share the cell cleanly; denser rows. */
+.v2-shell tbody td{padding:5px 8px}
+.v2-shell .stock-cell{min-width:168px;row-gap:3px}
+.v2-shell .reason-cell small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.v2-nav-item{min-height:34px}
+/* Heatmap: tile area encodes traded volume (treemap intent,
+   grid-safe). Colour still encodes daily change. */
+.index-heatmap .v2-heatmap{grid-auto-flow:dense;grid-auto-rows:56px}
+.index-heatmap .v2-heatmap button{height:auto;min-height:0}
+.index-heatmap .v2-heatmap button.tile-wide{grid-column:span 2}
+.index-heatmap .v2-heatmap button.tile-lg{grid-column:span 2;grid-row:span 2}
+.index-heatmap .v2-heatmap button.tile-lg strong{font-size:15px}
+.index-heatmap .v2-heatmap button.tile-lg span{font-size:14px}
+@media(max-width:400px){.index-heatmap .v2-heatmap button.tile-lg{grid-row:span 1}}
+/* Light theme: mint-paper terminal, midnight rail, deep-teal
+   signal — a designed counterpart, not an inversion. */
+.v2-shell.theme-light{--v2-bg:#e7eeea;--v2-panel:#f6f9f7;--v2-border:#c4d4cc;
+ --v2-text:#0c1d24;--v2-muted:#43586a;--v2-accent:#0a6b5e;--v2-active:#d3e8df}
+.v2-shell.theme-light .v2-header{background:color-mix(in srgb,#e7eeea 88%,transparent)}
+.v2-shell.theme-light :is(.market-card,.v2-breadth,.v2-intelligence,.v2-catalogue-grid article,.ipo-overview button){
+ border-color:#c4d4cc!important}
+.v2-shell.theme-light .market-card:first-child{background:linear-gradient(90deg,#dcefe6,#f6f9f7 55%)}
+.v2-shell.theme-light .section-kicker{color:#37505f!important}
+
+/* How to use: plain-language guide, ledger composition. */
+.v2-shell .guide{max-width:880px}
+.v2-shell .guide-head h1{font-size:30px;margin:6px 0 10px;letter-spacing:-.02em}
+.v2-shell .guide-head p,.v2-shell .guide-steps p,.v2-shell .guide-boundary p{color:var(--v2-muted);line-height:1.65;font-size:14px}
+.v2-shell .guide h2{margin:30px 0 12px}
+.v2-shell .guide-steps{list-style:none;margin:0;padding:0}
+.v2-shell .guide-steps li{display:flex;gap:16px;padding:16px 0;border-top:1px solid var(--v2-border)}
+.v2-shell .guide-step-n{flex:none;width:30px;height:30px;border:1px solid var(--v2-accent);color:var(--v2-accent);
+ border-radius:50%;display:grid;place-items:center;font:700 14px var(--display)}
+.v2-shell .guide-steps h3{margin:4px 0 6px}
+.v2-shell .guide-steps p{margin:0 0 8px}
+.v2-shell .guide-link{background:none;border:0;padding:0;color:var(--v2-accent);font:650 13px var(--display);
+ cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:0}
+.v2-shell .guide-views{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.v2-shell .guide-views button{background:transparent;border:0;border-top:1px solid var(--v2-border);
+ padding:11px 4px;text-align:left;display:grid;gap:3px;cursor:pointer;color:var(--v2-text)}
+.v2-shell .guide-views button:hover{background:color-mix(in srgb,var(--v2-accent) 6%,transparent)}
+.v2-shell .guide-views span{color:var(--v2-muted);font-size:13px;line-height:1.55}
+@media(max-width:700px){.v2-shell .guide-views{grid-template-columns:1fr}.v2-shell .guide-head h1{font-size:24px}}
+.v2-shell .guide-numbers{display:grid;gap:0;margin:0}
+.v2-shell .guide-numbers>div{display:grid;grid-template-columns:200px 1fr;gap:16px;padding:10px 0;border-top:1px solid var(--v2-border)}
+.v2-shell .guide-numbers dt{font-weight:700;font-size:13px}
+.v2-shell .guide-numbers dd{margin:0;color:var(--v2-muted);font-size:13px;line-height:1.6}
+@media(max-width:700px){.v2-shell .guide-numbers>div{grid-template-columns:1fr;gap:3px}}
+.v2-shell .guide-boundary{margin-top:30px;padding:16px 18px;border:1px solid var(--v2-border);
+ border-left:3px solid var(--v2-accent);border-radius:8px;background:var(--v2-panel)}
+.v2-shell .guide-boundary h2{margin-top:0}
+.v2-shell .guide-entry{color:var(--v2-muted);font-size:13px;margin:0 0 10px}
+.v2-shell .footer-guide{margin-right:14px}

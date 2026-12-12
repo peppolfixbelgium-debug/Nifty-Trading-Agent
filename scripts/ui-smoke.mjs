@@ -12,7 +12,7 @@ try {
   await page.route("**/*",route=>new URL(route.request().url()).origin === "http://127.0.0.1:4173" ? route.continue() : route.abort());
   await page.route("**/api/**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Fixture: provider unavailable"})}));
    await page.addInitScript(theme=>localStorage.setItem("nifty-v2-theme",theme),theme);
-   for (const view of ["overview","scanner","institutional","research","charts","options","strategy","backtest","activity","notebook","paper","heatmap","directory","ipo"]) {
+   for (const view of ["overview","guide","scanner","institutional","research","charts","options","strategy","backtest","activity","notebook","paper","heatmap","directory","ipo"]) {
     await page.goto("http://127.0.0.1:4173/?view="+view);
     await page.locator(".v2-header").waitFor();
     await page.locator(".v2-main").waitFor();

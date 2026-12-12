@@ -12,6 +12,16 @@ This project is a research and screening tool. It is not an autonomous trading s
 | Acceptance | AMBER | EOD screening is the baseline. Yahoo Finance is unofficial and can be delayed, incomplete or rate-limited. Options data requires valid provider authorization and applicable entitlement. Backtesting needs careful out-of-sample and data-quality review. Protected-preview browser/device verification by the owner is still required. |
 | Business readiness | INTERNAL / NOT VALIDATED | No customer-facing commercial launch is approved or evidenced. Treat the application as a private research tool until reliability, data rights, user acceptance and commercial intent are separately established. |
 
+
+## Premium pass 6 — 12 December 2026
+
+- Composition encodes information instead of identical KPI/summary slabs: Nifty 50 hero number with signal tick, regime/VIX as state, triggered setups as actionable count; workspace tools as a hairline ledger; IPO active pipeline leads the overview; intelligence triggered count emphasised.
+- Heatmap tile area encodes traded volume (top decile 2x2, next quartile 2x1, dense grid flow); colour still encodes daily change continuously. Labelled in the UI; not market-cap weights.
+- Light theme is a designed mint-paper terminal counterpart (midnight rail retained), not a generic inversion.
+- Terminal density: tighter scanner rows, two-line reason clamp, 34px nav rows.
+- In-app "How to use" guide (sidebar, command centre and footer entry): five-step daily routine, view purposes, reading key numbers, honest IPO/options/data boundaries.
+- Pass 5 shipped as PR #40 (head de4f943, merge 118c9d9). Research-only boundary unchanged.
+
 ## Next actions
 
 1. Owner acceptance on the exact production SHA (browser/device, both themes), then exact-provider (options/Upstox) validation with entitled data.
