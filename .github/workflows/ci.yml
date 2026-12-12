@@ -2,7 +2,7 @@ name: Verify Nifty Trading Agent
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/nifty-v2-premium]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -47,3 +47,4 @@ jobs:
         with:
           name: responsive-ui-evidence
           path: ui-evidence/
+
