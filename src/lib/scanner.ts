@@ -34,6 +34,11 @@ function indiaDate(timestamp: number): string {
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return String(values.year) + "-" + String(values.month) + "-" + String(values.day);
 }
+function sourceSessionDate(candles: Candle[]): string | null {
+  const candle = candles.at(-1);
+  return candle ? indiaDate(candle.time) : null;
+}
+
 const CACHE_TTL_MS = 3 * 60 * 1000;
 const MAX_POSITION_PCT = 10;
 const MAX_RISK_PCT = 1;
@@ -132,6 +137,8 @@ function safeMarket(candles: Candle[], vixCandles: Candle[]): MarketSummary {
     : vix >= 25 ? "HIGH" : vix >= 18 ? "ELEVATED" : "NORMAL";
   return {
     ticker: "^NSEI",
+    sourceSessionDate: sourceSessionDate(candles),
+    vixSourceSessionDate: sourceSessionDate(vixCandles),
     lastPrice: current ?? null,
     changePct: current !== undefined && previous !== undefined && previous !== 0
       ? Math.round((((current / previous) - 1) * 100) * 100) / 100
@@ -146,7 +153,7 @@ function safeMarket(candles: Candle[], vixCandles: Candle[]): MarketSummary {
 
 function errorResult(symbol: string, name: string, reason: string): ScanResult {
   return {
-    symbol, name, action: "ERROR", reason,
+    symbol, name, action: "ERROR", reason, sourceSessionDate: null,
     lastPrice: null, changePct: null, sma20: null, sma50: null, sma200: null,
     rsi14: null, atr14: null, relativeVolume: null,
     trigger: null, stop: null, target: null, riskReward: null,
@@ -197,13 +204,13 @@ export async function runScan(input: {
     try {
       if (Date.now() >= deadline) return errorResult(stock.symbol, stock.name, "Scan time budget exhausted; refresh later.");
       const candles = await fetchCandles(stock.symbol, deadline);
-      return analyzeStock({
+      return { ...analyzeStock({
         symbol: stock.symbol,
         name: stock.name,
         candles,
         marketRegime: market.regime,
         params: { capitalInr, requestedRiskInr: effectiveRiskInr }
-      });
+      }), sourceSessionDate: sourceSessionDate(candles) };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown market data error";
       return errorResult(stock.symbol, stock.name, `${message}. Try refreshing later if the provider is rate-limiting requests.`);

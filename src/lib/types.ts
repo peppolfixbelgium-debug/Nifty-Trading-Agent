@@ -12,6 +12,9 @@ export type Candle = {
 
 export type MarketSummary = {
   ticker: string;
+  /** IST dates of the daily candles actually used, not retrieval timestamps. */
+  sourceSessionDate?: string | null;
+  vixSourceSessionDate?: string | null;
   lastPrice: number | null;
   changePct: number | null;
   sma50: number | null;
@@ -23,6 +26,8 @@ export type MarketSummary = {
 
 export type ScanResult = {
   symbol: string;
+  /** IST date of the final daily candle used by this result. */
+  sourceSessionDate?: string | null;
   name: string;
   action: ScanAction;
   reason: string;
