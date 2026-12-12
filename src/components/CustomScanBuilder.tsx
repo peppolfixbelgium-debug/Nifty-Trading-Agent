@@ -57,7 +57,7 @@ export default function CustomScanBuilder({ results, hasData, onChart, savedSymb
     </div></div>
     <div className="preset-chips" role="group" aria-label="Start from a preset">
       <span>Modify a preset:</span>
-      {scanPresets.map(p => <button key={p.id} type="button" onClick={() => { setConditions(presetSeed[p.id]); setName(`${p.intent} (mine)`); setSelected(null); }}>{p.intent}</button>)}
+      {scanPresets.map(p => <button key={p.id} type="button" onClick={() => { setConditions(presetSeed[p.id]); setName(`${p.intent} (mine)`); setSelected(null); }}>{p.title}</button>)}
       <button type="button" onClick={() => { setConditions([]); setName("My scan"); }}>Start blank</button>
     </div>
     <div className="condition-grid" role="group" aria-label="Scan conditions">
