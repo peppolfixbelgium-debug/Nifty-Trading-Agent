@@ -6,3 +6,5 @@ dist
 !.env.example
 coverage
 .DS_Store
+# PWA PNG icons are generated at build time by scripts/generate-pwa-icons.mjs
+public/icons/
