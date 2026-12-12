@@ -1175,3 +1175,18 @@
 .v2-shell .custom-scan-body>*{min-width:0}
 @media (max-width:760px){.v2-shell .condition-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media (max-width:480px){.v2-shell .condition-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Pass 9 — installable PWA: safe areas, install/offline/update bar, touch targets. */
+.v2-header{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-left:calc(28px + env(safe-area-inset-left,0px));padding-right:calc(28px + env(safe-area-inset-right,0px))}
+.v2-sidebar{padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.app-shell.v2-shell .v2-main>.footer{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.v2-menu,.v2-theme,.v2-close{min-width:44px;min-height:44px}
+.pwa-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:center;gap:12px;width:min(560px,calc(100vw - 24px));padding:12px 14px;background:var(--v2-panel);color:var(--v2-text);border:1px solid var(--v2-border);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.38)}
+.pwa-bar img{border-radius:9px;flex:none}
+.pwa-bar p{margin:0;flex:1;min-width:0;font-size:13px;line-height:1.5;color:var(--v2-muted)}
+.pwa-bar p strong{color:var(--v2-text)}
+.pwa-bar-primary{flex:none;min-height:44px;padding:10px 16px;border:0;border-radius:9px;background:var(--v2-accent);color:var(--v2-bg);font:700 13px var(--display);cursor:pointer}
+.pwa-bar-quiet{flex:none;min-height:44px;padding:10px 12px;border:1px solid var(--v2-border);border-radius:9px;background:transparent;color:var(--v2-muted);font:600 13px var(--display);cursor:pointer}
+.pwa-bar-offline{border-color:#b45309}
+@media(max-width:540px){.pwa-bar{flex-wrap:wrap}.pwa-bar p{flex-basis:calc(100% - 52px)}.v2-header{padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}}
+@media(display-mode:standalone){.v2-header{padding-top:calc(10px + env(safe-area-inset-top,0px))}}

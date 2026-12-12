@@ -48,6 +48,14 @@ export default function HowToUse({ onNavigate }: { onNavigate: (page: GuidePage)
       </li>)}
     </ol>
 
+
+    <h2>Install it on your phone</h2>
+    <div className="guide-boundary" role="note">
+      <p><strong>Android (Chrome):</strong> open this site in Chrome, tap the <strong>Install app</strong> prompt if it appears — or tap the ⋮ menu, then <strong>Install app</strong> (older Chrome: <strong>Add to Home screen</strong>) — then tap <strong>Install</strong>. Nifty Intelligence appears on your home screen with its candlestick-N icon and opens full-screen, without browser bars. Long-press the icon for shortcuts to the scanner, IPO intelligence and this guide.</p>
+      <p><strong>iPhone (Safari):</strong> tap <strong>Share</strong>, scroll down, tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</p>
+      <p>The installed app is the same research workspace and updates itself automatically — when a new version is ready you will see an “Update ready” bar; tap <strong>Refresh to update</strong>. Offline, the app shell still opens and your saved notebook, journal and snapshots remain readable, but market data is never cached or faked: anything shown offline is your last saved snapshot with its own timestamp, and an offline banner says so. Alerts are still checked only while the app is open; installing does not add background monitoring.</p>
+    </div>
+
     <h2>What each view is for</h2>
     <div className="guide-views">
       {views.map(view => <button type="button" key={view.name} onClick={() => onNavigate(view.page)}>

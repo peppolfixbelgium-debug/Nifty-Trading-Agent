@@ -17,6 +17,7 @@ import CustomScanBuilder from "./components/CustomScanBuilder";
 import DeliveryContext from "./components/DeliveryContext";
 import FreshnessBadge from "./components/FreshnessBadge";
 import ResultsCalendar from "./components/ResultsCalendar";
+import InstallPrompt from "./components/InstallPrompt";
 import { toCsv, downloadCsvFile, csvFilename } from "./lib/csv-export";
 import type { BacktestResponse, BacktestTrade } from "./lib/backtest-engine.js";
 import type { OpportunityScanResponse } from "./lib/opportunity-types.js";
@@ -1035,6 +1036,7 @@ function App() {
         <p>For research and educational screening only. Prices may be delayed, incomplete or wrong. Signals are not personalized financial advice or guaranteed outcomes. Confirm data, liquidity, slippage, corporate actions and your own risk limits before trading. No broker connection or automatic order execution is implemented.</p>
         <button type="button" className="guide-link footer-guide" onClick={() => navigate("guide")}>How to use</button><span className="footer-version">Research edition</span>
       </footer>
+      <InstallPrompt />
       </div>
     </main>
   );

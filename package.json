@@ -9,11 +9,12 @@
   "scripts": {
     "dev": "npx --yes vercel@latest dev",
     "dev:ui": "vite --host 0.0.0.0",
-    "build": "npm run typecheck && npm test && vite build",
+    "build": "npm run icons && npm run typecheck && npm test && vite build",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "verify": "npm run build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "icons": "node scripts/generate-pwa-icons.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

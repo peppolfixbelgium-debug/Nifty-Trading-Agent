@@ -13,6 +13,13 @@ This project is a research and screening tool. It is not an autonomous trading s
 | Business readiness | INTERNAL / NOT VALIDATED | No customer-facing commercial launch is approved or evidenced. Treat the application as a private research tool until reliability, data rights, user acceptance and commercial intent are separately established. |
 
 
+## Pass 9 — Installable Android PWA — 12 December 2026
+
+- Installable PWA (free route, no Play Store account): full manifest (standalone, en-IN, finance/productivity, shortcuts to scanner/IPO/guide), candlestick-N PNG icons 192/512 any-purpose + maskable + 180 apple-touch. Icons are generated at build time by `scripts/generate-pwa-icons.mjs` (dependency-free PNG encoder drawing the logo mark) because the repository push path is UTF-8 text only; generated PNGs land in `public/icons/` (gitignored) before Vite copies them to dist, so CI and Vercel builds both produce real icons.
+- Service worker (`public/sw.js`): app-shell precache, hashed static assets cache-first, navigations network-first with cached-shell offline fallback, versioned caches purged on activate, explicit update flow (waiting worker + in-app "Refresh to update", never a stuck old shell). Market data is never cached: `/api/` is network-only, so stale prices can never be presented as fresh; offline shows an honesty banner and last-saved snapshot timestamps.
+- Install UX: `beforeinstallprompt` capture with dismissible (30-day) install bar, iOS Safari Add-to-Home-Screen instructions, standalone detection hides prompts, guide section with exact Android Chrome install steps. Safe-area insets, 44px touch targets, theme-color both schemes, splash colours from brand midnight.
+- Tests: 128/128 (5 new: manifest installability shape, generated PNG signatures/sizes, service-worker never-caches-data rule, index install metadata, install-offer logic). Real-device install remains owner acceptance; Play Store TWA route (US$25 developer account) is a later owner decision.
+
 ## Pass 8 — Alerts, custom scan builder, delivery % — 12 December 2026
 
 - Alert centre: owner-defined rules (price crosses reference level, preset entry/exit, setup rules pass, unusual volume 2x+) stored in the browser, evaluated on each fresh scan with false-to-true transition detection (first observation is a baseline, never fires), triggered history with timestamps and scan as-of, freshness badge, opt-in browser notifications while the app tab is open. Honest limits stated in UI: no background monitoring while closed and no email delivery — email needs a mail provider account (owner decision: choose/sign up for a provider, e.g. a transactional email service, and supply its API key via Vercel env; no sign-up or spending was done).
