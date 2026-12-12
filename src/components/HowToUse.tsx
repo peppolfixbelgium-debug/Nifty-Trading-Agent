@@ -10,7 +10,7 @@ const steps: Array<{ title: string; body: string; page: GuidePage; action: strin
 
 const views: Array<{ name: string; use: string; page: GuidePage }> = [
   { name: "Command centre", use: "Your daily starting point: index, regime, VIX, breadth, sectors and scan status at a glance.", page: "overview" },
-  { name: "Market scanner", use: "Daily shortlist of setups with trigger, stop, target and theoretical quantity.", page: "scanner" },
+  { name: "Market scanner", use: "Daily shortlist: intent presets with why-matched rules, your own plain-language custom scan builder, alert centre, and reference level / invalidation / measured move with theoretical quantity. Alerts are checked when a fresh scan loads — nothing is monitored while the app is closed, and there is no email delivery yet.", page: "scanner" },
   { name: "Charts", use: "Price history with moving averages, volume and RSI for one stock at a time.", page: "charts" },
   { name: "Market heatmaps", use: "Whole-market and sector context: who moved, how much, and on what volume.", page: "heatmap" },
   { name: "Stock research", use: "Fundamentals, valuation and disclosures when you want to understand a company, not just its price.", page: "research" },
@@ -23,7 +23,8 @@ const views: Array<{ name: string; use: string; page: GuidePage }> = [
 const numbers: Array<{ term: string; meaning: string }> = [
   { term: "Breadth / advance-decline", meaning: "How many stocks rose versus fell. Rising index with weak breadth means a few large stocks are carrying the market." },
   { term: "India VIX", meaning: "Expected volatility priced into index options. Higher means more fear and wider daily swings; size positions accordingly." },
-  { term: "Trigger, stop, target", meaning: "The price level that would activate the setup, the level that says the idea is wrong, and the level the rule aims for. They are research reference levels, not orders." },
+  { term: "Reference level, invalidation, measured move", meaning: "Research arithmetic from the scan rules: the level that would activate the setup, the level that says the idea is wrong, and the measured objective. Not entry, stop-loss or target advice, and not orders." },
+  { term: "Delivery percentage", meaning: "Share of traded quantity delivered to demat accounts, published end-of-day by the exchange. Not shown in-app yet: no free source may legally be republished, so the scanner links to the official NSE page instead of scraping it." },
   { term: "Quantity (Qty*)", meaning: "Theoretical position size from your capital and risk settings, capped at 1% risk per trade. It is arithmetic to help you think, not an instruction to buy that many shares." },
   { term: "Coverage", meaning: "How many instruments had usable data in the scan. Low coverage means the shortlist is built on partial information." },
   { term: "Stale, cached, saved snapshot", meaning: "The data shown is older than the latest session or came from your browser's saved copy. Refresh before relying on it, and check the session date shown." },

@@ -36,6 +36,8 @@ export type ScanResult = {
   sma20: number | null;
   sma50: number | null;
   sma200: number | null;
+  ema20?: number | null;
+  ema50?: number | null;
   rsi14: number | null;
   atr14: number | null;
   relativeVolume: number | null;

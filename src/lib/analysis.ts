@@ -1,4 +1,4 @@
-import { averageTrueRange, averageVolume, movingAverage, relativeStrengthIndex } from "./indicators.js";
+import { averageTrueRange, averageVolume, exponentialMovingAverage, movingAverage, relativeStrengthIndex } from "./indicators.js";
 import type { Candle, MarketRegime, ScanAction, ScanResult } from "./types.js";
 
 export type AnalysisParams = {
@@ -36,7 +36,7 @@ function emptyResult(
     symbol, name, action, reason,
     lastPrice: round(current?.close ?? null),
     changePct: round(changePct),
-    sma20: null, sma50: null, sma200: null, rsi14: null, atr14: null, relativeVolume: null,
+    sma20: null, sma50: null, sma200: null, ema20: null, ema50: null, rsi14: null, atr14: null, relativeVolume: null,
     trigger: null, stop: null, target: null, riskReward: null,
     quantity: 0, positionValueInr: 0, riskBudgetInr
   };
@@ -72,6 +72,8 @@ export function analyzeStock(input: {
   const sma20 = movingAverage(closes, 20);
   const sma50 = movingAverage(closes, 50);
   const sma200 = movingAverage(closes, 200);
+  const ema20 = exponentialMovingAverage(closes, 20);
+  const ema50 = exponentialMovingAverage(closes, 50);
   const atr14 = averageTrueRange(candles, 14);
   const rsi14 = relativeStrengthIndex(closes, 14);
   const averageVolume20 = averageVolume(candles.slice(0, -1).map((candle) => candle.volume), 20);
@@ -86,7 +88,7 @@ export function analyzeStock(input: {
   if ([sma20, sma50, sma200, atr14, rsi14, priorFiveDayHigh].some((value) => value === null)) {
     return {
       ...emptyResult(symbol, name, "INSUFFICIENT_DATA", "Required technical indicators could not be calculated.", candles, effectiveRisk),
-      sma20: round(sma20), sma50: round(sma50), sma200: round(sma200),
+      sma20: round(sma20), sma50: round(sma50), sma200: round(sma200), ema20: round(ema20), ema50: round(ema50),
       rsi14: round(rsi14), atr14: round(atr14), relativeVolume: round(relativeVolume, 3)
     };
   }
@@ -159,7 +161,7 @@ export function analyzeStock(input: {
   return {
     symbol, name, action, reason,
     lastPrice: round(current.close), changePct: round(changePct),
-    sma20: round(sma20), sma50: round(sma50), sma200: round(sma200),
+    sma20: round(sma20), sma50: round(sma50), sma200: round(sma200), ema20: round(ema20), ema50: round(ema50),
     rsi14: round(rsi14), atr14: round(atr14), relativeVolume: round(relativeVolume, 3),
     trigger: round(trigger), stop: round(stop), target: round(target), riskReward: round((target - trigger) / (trigger - stop), 2),
     quantity, positionValueInr: round(positionValueInr) ?? 0,
