@@ -1,4 +1,5 @@
 import type { ApiRequest, ApiResponse } from "../src/lib/api-types.js";
+import { summarizeNseCashCalendar } from "../src/lib/nse-cash-calendar.js";
 import { summarizeScheduledScan } from "../src/lib/cron-health.js";
 import { runScan } from "../src/lib/scanner.js";
 
@@ -20,9 +21,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   try {
+    const cronStartedAt = Date.now();
     const result = await runScan({ forceRefresh: true });
     const summary = summarizeScheduledScan(result);
-    return res.status(summary.ok ? 200 : 502).json(summary);
+    return res.status(summary.ok ? 200 : 502).json({ ...summary, cashCalendarFreshness: summarizeNseCashCalendar(result, cronStartedAt) });
   } catch {
     return res.status(502).json({ ok: false, error: "Scheduled scan failed." });
   }

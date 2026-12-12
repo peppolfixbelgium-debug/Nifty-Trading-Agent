@@ -544,3 +544,20 @@ html:has(.v2-shell){scroll-padding-top:92px}
 .app-shell.v2-shell[data-page] .ipo-compare-matrix :is(thead th,tbody th){background:var(--v2-panel)!important;color:var(--v2-muted)!important;font-family:var(--display)}
 .app-shell.v2-shell[data-page] .ipo-compare-matrix thead{background:var(--v2-panel)!important}
 .app-shell.v2-shell[data-page] .ipo-compare-matrix .ipo-matrix-group th{color:var(--v2-accent)!important}
+
+/* Completed candle evidence: independent of request and cache timestamps. */
+.scan-source-panel{display:grid;gap:12px;min-width:0;margin:14px 0;padding:14px;background:var(--v2-bg);border:1px solid var(--v2-border);border-radius:10px;color:var(--v2-text)}
+.scan-source-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.scan-source-heading>div{min-width:0}.scan-source-heading h3{margin:0 0 4px;font-size:15px;line-height:1.4;color:var(--v2-text)}
+.scan-source-panel p{margin:0;color:var(--v2-muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.scan-source-badge{display:inline-flex;max-width:100%;padding:5px 9px;border-radius:6px;border:1px solid var(--v2-border);background:var(--v2-warning-bg);color:var(--v2-warning);font-size:12px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.scan-source-badge[data-alignment=ALIGNED]{background:var(--v2-active);color:var(--v2-accent)}
+.scan-source-panel dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.scan-source-panel dl>div{display:grid;align-content:space-between;gap:6px;min-width:0;border:1px solid var(--v2-border);border-radius:8px;padding:10px;background:var(--v2-panel)}
+.scan-source-panel dt{font-size:12px;line-height:1.4;color:var(--v2-muted);overflow-wrap:anywhere}
+.scan-source-panel dd{margin:0;color:var(--v2-text);font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.scan-row-date{font:500 12px/1.5 var(--display);color:var(--v2-muted);overflow-wrap:anywhere;margin-top:6px;white-space:normal}
+.scan-row-date[data-state=earlier],.scan-row-date[data-state=missing]{color:var(--v2-warning)}
+.v2-intelligence .scan-source-context{padding:10px;background:var(--v2-bg);border:1px solid var(--v2-border);border-radius:8px;margin:6px 0;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:540px){.scan-source-panel dl{grid-template-columns:repeat(2,minmax(0,1fr))}.scan-source-panel dl>div:last-child{grid-column:1/-1}.scan-source-panel{padding:10px}}
+.v2-activity-event .activity-source-date{overflow-wrap:anywhere;line-height:1.45}

@@ -2,13 +2,13 @@
 const base = {lastPrice:1234.56,changePct:1.24,sma20:1200,sma50:1100,sma200:1000,rsi14:55,atr14:20,relativeVolume:1.6,trigger:1250,stop:1190,target:1370,riskReward:2,quantity:8,positionValueInr:9876,riskBudgetInr:1000};
 export const scanFixture = {
  generatedAt:"2026-12-08T10:00:00Z",cached:false,dataSource:"UI test fixture — synthetic data",
- market:{ticker:"^NSEI",lastPrice:25000,changePct:0.42,sma50:24000,sma200:23000,regime:"BULLISH",vix:14,vixLabel:"NORMAL"},
+ market:{ticker:"^NSEI",sourceSessionDate:"2026-12-07",vixSourceSessionDate:"2026-12-07",lastPrice:25000,changePct:0.42,sma50:24000,sma200:23000,regime:"BULLISH",vix:14,vixLabel:"NORMAL"},
  params:{capitalInr:100000,requestedRiskInr:1000,effectiveRiskInr:1000,maxPositionPct:10,maxRiskPct:1},
  results:[
-  {...base,symbol:"RELIANCE.NS",name:"Reliance Industries",action:"WATCH",reason:"Synthetic watch fixture with a deliberately long explanation to verify responsive wrapping."},
-  {...base,symbol:"INFY.NS",name:"Infosys",action:"TRIGGERED",reason:"Synthetic trigger fixture."},
-  {...base,symbol:"TCS.NS",name:"Tata Consultancy Services",action:"AVOID",changePct:-1.23,reason:"Synthetic avoid fixture."},
-  {...base,symbol:"WIPRO.NS",name:"Wipro",action:"ERROR",lastPrice:null,changePct:null,relativeVolume:null,reason:"Synthetic provider failure."}
+  {...base,sourceSessionDate:"2026-12-06",symbol:"RELIANCE.NS",name:"Reliance Industries",action:"WATCH",reason:"Synthetic watch fixture with a deliberately long explanation to verify responsive wrapping."},
+  {...base,sourceSessionDate:"2026-12-07",symbol:"INFY.NS",name:"Infosys",action:"TRIGGERED",reason:"Synthetic trigger fixture."},
+  {...base,sourceSessionDate:null,symbol:"TCS.NS",name:"Tata Consultancy Services",action:"AVOID",changePct:-1.23,reason:"Synthetic avoid fixture."},
+  {...base,sourceSessionDate:null,symbol:"WIPRO.NS",name:"Wipro",action:"ERROR",lastPrice:null,changePct:null,relativeVolume:null,reason:"Synthetic provider failure."}
  ],warnings:["UI test fixture: one instrument unavailable."]
 };
 export function chartFixture(url){

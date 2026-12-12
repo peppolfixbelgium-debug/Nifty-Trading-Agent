@@ -27,3 +27,11 @@ test("failed or context-free responses cannot replace a usable saved snapshot",(
   assert.equal(canPreserveScan(snapshot),false);assert.equal(decodeScanSnapshot(JSON.stringify(snapshot),now),null);
  }
 });
+
+test("legacy snapshots stay readable while source dates are validated and retained",()=>{
+ const withDates={...fixture,market:{...fixture.market,sourceSessionDate:"2026-12-08",vixSourceSessionDate:null},results:[{...fixture.results[0]!,sourceSessionDate:"2026-12-07"}]};
+ assert.deepEqual(decodeScanSnapshot(JSON.stringify(withDates),now),withDates);
+ for(const sourceSessionDate of ["2026-11-31","2026-12-8",42,{bad:true}]){
+  assert.equal(validScanResponse({...withDates,results:[{...withDates.results[0],sourceSessionDate}]}),false);
+ }
+});

@@ -87,6 +87,17 @@ try {
      await page.goto("http://127.0.0.1:4173/?view="+view);
      if(view==="scanner") {
        await page.getByRole("button",{name:/watch 1/i,exact:true}).waitFor();
+       const source=page.getByRole("region",{name:"Source sessions"});
+       await source.getByText("Mixed source dates",{exact:true}).waitFor();
+       assert.equal(await source.locator("dl > div").filter({hasText:"Usable stocks with earlier dates"}).locator("dd").innerText(),"1");
+       assert.equal(await source.locator("dl > div").filter({hasText:"Usable stocks without dates"}).locator("dd").innerText(),"1");
+       await source.getByText(/Exchange-calendar freshness is unverified/).waitFor();
+       const visibleRows=page.locator(".scan-row-date:visible");
+       assert.equal(await visibleRows.filter({hasText:"Daily candle: 6 Dec 2026 · earlier than latest"}).count(),1);
+       assert.equal(await visibleRows.filter({hasText:"Daily candle: Unknown"}).count(),2);
+       const sourceDimensions=await source.evaluate(el=>({width:el.getBoundingClientRect().width, scroll:el.scrollWidth, client:el.clientWidth}));
+       assert.ok(sourceDimensions.scroll<=sourceDimensions.client+1,"Candle evidence panel must not overflow");
+
        await page.getByRole("button",{name:/watch 1/i,exact:true}).click();
        await page.getByRole("button",{name:"Clear filters"}).click();
        await page.getByRole("textbox",{name:"Search ticker or company"}).fill("INFY");
@@ -198,9 +209,13 @@ try {
    await page.getByText("Previous snapshot shown. Refresh failed; values are not current.",{exact:true}).waitFor();
    assert.equal(await page.getByRole("button",{name:/Export CSV/}).isEnabled(),false);
    await page.getByText(/Snapshot:.*saved browser snapshot/).waitFor();
+   await page.getByRole("region",{name:"Source sessions"}).getByText("Mixed source dates",{exact:true}).waitFor();
    await page.screenshot({path:`ui-evidence/${width}-${theme}-scanner-retained.png`,fullPage:true});
    await page.unroute("**/api/scan?**");
    await page.route("**/api/scan?**",route=>route.fulfill({json:scanFixture}));
+   await page.goto("http://127.0.0.1:4173/?view=activity");
+   await page.locator(".activity-source-date").filter({hasText:"Candle: 7 Dec 2026 · mixed source dates"}).first().waitFor();
+   await page.screenshot({path:`ui-evidence/${width}-${theme}-activity-source.png`,fullPage:true});
    // Directory-to-chart workflow and direct exact-ticker chart lookup.
    await page.route("**/api/market-catalogue?q=**",route=>route.fulfill({json:{rows:[{symbol:"NEWCO",name:"New Company Fixture",exchange:"NSE",series:"EQ"}],total:1,universeSize:2500,asOf:"2026-12-08T10:00:00Z",source:"Fixture NSE listing",stale:false}}));
    await page.goto("http://127.0.0.1:4173/?view=directory");

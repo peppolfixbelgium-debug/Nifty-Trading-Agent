@@ -15,3 +15,13 @@ test("local history is bounded and rejects corrupt or inconsistent records", () 
   assert.deepEqual(decodeActivity(JSON.stringify([event,{...event,usable:1},null])),[event]);
   assert.deepEqual(decodeActivity("bad json"),[]);
 });
+
+
+test("records actual source dates and degrades incomplete or mixed-date results",()=>{
+ const response={market:{regime:"BULLISH",sourceSessionDate:"2026-12-07",vixSourceSessionDate:"2026-12-07"},results:[{action:"WATCH",sourceSessionDate:"2026-12-06"}],warnings:[],cached:false} as unknown as ScanResponse;
+ const event=recordActivity(response,"manual");
+ assert.equal(event.status,"degraded");assert.equal(event.sourceDate,"2026-12-07");assert.equal(event.sourceAlignment,"MIXED");
+ assert.deepEqual(decodeActivity(JSON.stringify([event])),[event]);
+ response.results[0]!.sourceSessionDate="2026-12-07";assert.equal(recordActivity(response,"manual").status,"complete");
+ response.results[0]!.sourceSessionDate=null;assert.equal(recordActivity(response,"manual").sourceAlignment,"INCOMPLETE");
+});

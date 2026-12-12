@@ -10,6 +10,7 @@ import MarketPulse from "./components/MarketPulse";
 import ResearchNotebook from "./components/ResearchNotebook";
 import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, pinDirectoryNote, type ResearchNote } from "./lib/research-notebook";
 import ResearchActivity from "./components/ResearchActivity";
+import { summarizeSourceSessions, sourceDateLabel, verifiedDate } from "./lib/scan-source-sessions";
 import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Activity } from "./lib/research-activity";
 import PremiumSelect from "./components/PremiumSelect";
 import MarketChart from "./components/MarketChart";
@@ -51,7 +52,7 @@ const regimeLabel: Record<MarketRegime, string> = {
 
 function downloadCsv(rows: ScanResult[]) {
   const columns: Array<keyof ScanResult> = [
-    "symbol", "name", "action", "reason", "lastPrice", "changePct", "sma20", "sma50",
+    "symbol", "name", "sourceSessionDate", "action", "reason", "lastPrice", "changePct", "sma20", "sma50",
     "sma200", "rsi14", "atr14", "relativeVolume", "trigger", "stop", "target",
     "riskReward", "quantity", "positionValueInr", "riskBudgetInr"
   ];
@@ -397,6 +398,7 @@ function App() {
   }
 
   const rows = useMemo(() => filterScanResults(data?.results ?? [], filter, search), [data, filter, search]);
+  const sourceSessions = useMemo(() => data ? summarizeSourceSessions(data) : null, [data]);
   const coverage = useMemo(() => scanCoverage(data?.results ?? []), [data]);
   const settingsChanged = !!data && (data.params.capitalInr !== Number(capital) || data.params.requestedRiskInr !== Number(risk));
   const watchlistEmpty = loading ? "Refreshing scanner…"
@@ -461,7 +463,7 @@ function App() {
         <div className="market-card">
           <div className="metric-label">NIFTY 50 <span className="tiny-tag">INDEX</span></div>
           <div className="metric-value">{data?.market.lastPrice === null || data?.market.lastPrice === undefined ? "—" : fixed(data.market.lastPrice)}</div>
-          <div className={`metric-change ${data?.market.changePct == null ? "" : data.market.changePct >= 0 ? "positive" : "negative"}`}>{pct(data?.market.changePct ?? null)} <span>last daily candle</span></div>
+          <div className={`metric-change ${data?.market.changePct == null ? "" : data.market.changePct >= 0 ? "positive" : "negative"}`}>{pct(data?.market.changePct ?? null)} <span>{data ? sourceDateLabel(data.market.sourceSessionDate) + " · IST" : "last daily candle"}</span></div>
         </div>
         <div className="market-card">
           <div className="metric-label">MARKET REGIME</div>
@@ -471,7 +473,7 @@ function App() {
         <div className="market-card">
           <div className="metric-label">INDIA VIX <span className="tiny-tag">VOLATILITY</span></div>
           <div className="metric-value">{fixed(data?.market.vix ?? null)}</div>
-          <div className="metric-foot"><span className={`vix-label vix-${(data?.market.vixLabel ?? "UNAVAILABLE").toLowerCase()}`}>{(data?.market.vixLabel ?? "UNAVAILABLE").replace("_", " ")}</span><span> · indicative context</span></div>
+          <div className="metric-foot"><span className={`vix-label vix-${(data?.market.vixLabel ?? "UNAVAILABLE").toLowerCase()}`}>{(data?.market.vixLabel ?? "UNAVAILABLE").replace("_", " ")}</span><span>{data ? " · " + sourceDateLabel(data.market.vixSourceSessionDate) + " IST" : " · indicative context"}</span></div>
         </div>
         <div className="market-card market-card-last">
           <div className="metric-label">LONG SETUPS TRIGGERED</div>
@@ -485,7 +487,7 @@ function App() {
         <section className="v2-intelligence" aria-label="Research scan status">
           <div className="section-kicker">RESEARCH ENGINE</div><h2>Agent intelligence</h2>
           <div className="v2-agent-state"><i/><strong>{loading ? "Scanning market" : error ? "Data provider unavailable" : data ? "Scan received" : "Awaiting scan"}</strong></div>
-          <p>Rule-based research status and coverage. No automated orders.</p>
+          <p>Rule-based research status and coverage. No automated orders.</p>{sourceSessions && <p className="scan-source-context">Latest observed candle: <strong>{sourceDateLabel(sourceSessions.latestObservedDate)}</strong> · {sourceSessions.alignment === "ALIGNED" ? "dates agree" : sourceSessions.alignment === "MIXED" ? "mixed source dates" : "dates incomplete"}. Exchange freshness unverified.</p>}
           {([{label:"Triggered setups",value:triggeredCount},{label:"Watch candidates",value:watchCount},{label:"Provider errors",value:errorCount}]).map(item => <div className="v2-count" key={item.label}><span>{item.label}</span><strong>{data ? item.value : "—"}</strong></div>)}
           <button className="v2-outline" onClick={() => navigate("activity")}>View research activity ↗</button>
           <button className="v2-outline" onClick={() => navigate("scanner")}>Open market scanner ↗</button>
@@ -769,6 +771,11 @@ function App() {
           {data && <span>{coverage.counts.ERROR + coverage.counts.INSUFFICIENT_DATA} with data gaps · {rows.length} displayed</span>}
           {data && <span>Snapshot: {new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST{restoredSnapshot ? " · saved browser snapshot" : data.cached ? " · cached" : ""}</span>}
         </div>
+        {sourceSessions && <section className="scan-source-panel" aria-label="Source sessions">
+          <div className="scan-source-heading"><div><h3>Daily candle evidence</h3><p>Source dates in IST, not the snapshot retrieval time.</p></div><span className="scan-source-badge" data-alignment={sourceSessions.alignment}>{sourceSessions.alignment === "MIXED" ? "Mixed source dates" : sourceSessions.alignment === "INCOMPLETE" ? "Source dates incomplete" : "Source dates agree"}</span></div>
+          <dl><div><dt>Latest observed</dt><dd>{sourceDateLabel(sourceSessions.latestObservedDate)}</dd></div><div><dt>Nifty 50</dt><dd>{sourceDateLabel(sourceSessions.indexDate)}</dd></div><div><dt>India VIX</dt><dd>{sourceDateLabel(sourceSessions.vixDate)}</dd></div><div><dt>Usable stocks with earlier dates</dt><dd>{sourceSessions.olderStockDates}</dd></div><div><dt>Usable stocks without dates</dt><dd>{sourceSessions.missingStockDates}</dd></div></dl>
+          <p>Exchange-calendar freshness is unverified. Even matching dates can be old; use the actual date when interpreting a setup.</p>
+        </section>}
         {data && (error || settingsChanged || restoredSnapshot) && <p className="inline-warning" role="status">Previous snapshot shown. {error ? "Refresh failed; values are not current." : restoredSnapshot ? "Saved browser snapshot; refresh before exporting." : "Risk settings changed; scan again to update theoretical quantities."}</p>}
         {!snapshotStorage && <p className="inline-warning" role="status">Browser storage unavailable. The scan will not be retained after reload.</p>}
         <div className="filter-row" role="group" aria-label="Filter scanner results">
@@ -788,6 +795,7 @@ function App() {
               <ActionPill action={row.action} /><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Chart ↗</button>
             </div>
             <button type="button" className="v2-pin" disabled={notebookInitial.readError||notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved to notebook":notebookInitial.readError?"Notebook unavailable":"＋ Save to notebook"}</button>
+            <div className="scan-row-date" data-state={!verifiedDate(row.sourceSessionDate) ? "missing" : sourceSessions?.latestObservedDate !== row.sourceSessionDate ? "earlier" : "observed"}>Daily candle: {sourceDateLabel(row.sourceSessionDate)}{verifiedDate(row.sourceSessionDate) && sourceSessions?.latestObservedDate !== row.sourceSessionDate ? " · earlier than latest" : ""}</div>
             <p className="watchlist-mobile-reason">{row.reason}</p>
             <div className="watchlist-mobile-price">
               <span><small>LAST PRICE</small><strong>{fixed(row.lastPrice)}</strong></span>
@@ -816,7 +824,7 @@ function App() {
               {!loading && rows.map((row) => (
                 <tr key={row.symbol}>
                   <td><div className="stock-cell"><strong>{row.symbol.replace(".NS", "")}</strong><small>{row.name}</small><button type="button" className="watch-chart-open" onClick={() => openChart(row.symbol)}>Open chart ↗</button><button type="button" className="v2-pin" disabled={notebookInitial.readError||notebook.some(n=>n.symbol===row.symbol)} onClick={()=>pin(row.symbol)}>{notebook.some(n=>n.symbol===row.symbol)?"Saved":notebookInitial.readError?"Notebook unavailable":"＋ Save"}</button></div></td>
-                  <td className="reason-cell"><ActionPill action={row.action} /><small title={row.reason}>{row.reason}</small></td>
+                  <td className="reason-cell"><ActionPill action={row.action} /><small title={row.reason}>{row.reason}</small><div className="scan-row-date" data-state={!verifiedDate(row.sourceSessionDate) ? "missing" : sourceSessions?.latestObservedDate !== row.sourceSessionDate ? "earlier" : "observed"}>Daily candle: {sourceDateLabel(row.sourceSessionDate)}{verifiedDate(row.sourceSessionDate) && sourceSessions?.latestObservedDate !== row.sourceSessionDate ? " · earlier than latest" : ""}</div></td>
                   <td className="number-cell">{fixed(row.lastPrice)}</td>
                   <td className={`number-cell ${row.changePct == null ? "" : row.changePct >= 0 ? "positive" : "negative"}`}>{pct(row.changePct)}</td>
                   <td className="number-cell">{fixed(row.rsi14, 1)}</td>
