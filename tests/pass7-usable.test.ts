@@ -50,3 +50,19 @@ test("freshness never claims live and labels stale/cached/unknown", () => {
   assert.equal(describeFreshness({ source: "Yahoo", now }).state, "unknown");
   assert.equal(describeFreshness({ source: "Options feed", unavailable: true, now }).state, "unavailable");
 });
+
+import { watchlistAlerts } from "../src/lib/alerts.js";
+import { applyRefinement } from "../src/lib/scan-presets.js";
+test("watchlist alerts only flag saved stocks, rules-passed first", () => {
+  const rows = [row({ symbol: "AAA", action: "TRIGGERED" }), row({ symbol: "BBB", action: "WATCH", relativeVolume: 2.4 }), row({ symbol: "CCC", action: "TRIGGERED" })];
+  const alerts = watchlistAlerts(rows, ["AAA", "BBB"]);
+  assert.deepEqual(alerts.map(a => a.symbol), ["AAA", "BBB"]);
+  assert.equal(alerts[0].kind, "rules-passed");
+  assert.equal(watchlistAlerts(rows, []).length, 0);
+});
+test("refinement chips filter matches in plain language", () => {
+  const rows = [row({ action: "TRIGGERED", relativeVolume: 1.1 }), row({ action: "WATCH", relativeVolume: 1.8 }), row({ action: "WATCH", relativeVolume: null })];
+  assert.equal(applyRefinement(rows, "rules-passed").length, 1);
+  assert.equal(applyRefinement(rows, "strong-volume").length, 1);
+  assert.equal(applyRefinement(rows, "all").length, 3);
+});

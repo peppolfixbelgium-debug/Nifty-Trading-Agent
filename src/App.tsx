@@ -12,6 +12,7 @@ import MarketChart from "./components/MarketChart";
 import HowToUse from "./components/HowToUse";
 import DailyWorkflow from "./components/DailyWorkflow";
 import PresetScans from "./components/PresetScans";
+import WatchAlerts from "./components/WatchAlerts";
 import FreshnessBadge from "./components/FreshnessBadge";
 import ResultsCalendar from "./components/ResultsCalendar";
 import { toCsv, downloadCsvFile, csvFilename } from "./lib/csv-export";
@@ -815,6 +816,7 @@ function App() {
 
         <FreshnessBadge source={data?.dataSource ?? "Yahoo Finance daily candles (unofficial)"} asOf={data?.generatedAt ?? null} sessionDate={sourceSessions?.latestObservedDate ?? null} cached={!!data?.cached} restored={restoredSnapshot} unavailable={!data && !!error} />
         <PresetScans results={data?.results ?? []} regime={data?.market.regime ?? "UNAVAILABLE"} hasData={!!data} onChart={openChart} savedSymbols={notebook.map(n=>n.symbol)} onSave={pin} saveDisabled={notebookInitial.readError} />
+        <WatchAlerts results={data?.results ?? []} savedSymbols={notebook.map(n=>n.symbol)} onChart={openChart} />
         <div className="v2-scan-summary" role="status" aria-label="Scan coverage">
           <span>{loading ? "Refreshing market research" : data ? coverage.usable + " of " + coverage.counts.ALL + " instruments usable" : "Awaiting scan"}</span>
           {data && <span>{coverage.counts.ERROR + coverage.counts.INSUFFICIENT_DATA} with data gaps · {rows.length} displayed</span>}

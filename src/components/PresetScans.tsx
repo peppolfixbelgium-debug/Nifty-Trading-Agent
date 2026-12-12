@@ -11,6 +11,7 @@ export default function PresetScans({ results, regime, hasData, onChart, savedSy
 }) {
   const [presetId, setPresetId] = useState<PresetId>("trending");
   const [selected, setSelected] = useState<string | null>(null);
+  const [refinement, setRefinement] = useState<"all" | "rules-passed" | "strong-volume">("all");
   const preset = presetById(presetId);
   const matches = useMemo(() => hasData ? presetMatches(presetId, results, regime) : [], [presetId, results, regime, hasData]);
   const selectedRow = matches.find(r => r.symbol === selected) ?? matches[0] ?? null;
@@ -31,7 +32,11 @@ export default function PresetScans({ results, regime, hasData, onChart, savedSy
         </button>;
       })}
     </div>
-    <div className="preset-body">
+    <div className="preset-chips" role="group" aria-label="Refine this preset">
+        <span>Make it stricter:</span>
+        {([["all", "All matches"], ["rules-passed", "Setup rules passed only"], ["strong-volume", "Volume 1.5×+ only"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={refinement === value} className={refinement === value ? "selected" : ""} onClick={() => setRefinement(value)}>{label}</button>)}
+      </div>
+      <div className="preset-body">
       <div className="preset-rules">
         <h4>{preset.title}</h4>
         <p>{preset.description}</p>

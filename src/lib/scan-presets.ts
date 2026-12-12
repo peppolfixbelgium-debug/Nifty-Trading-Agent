@@ -71,3 +71,11 @@ export function presetMatches(id: PresetId, results: readonly ScanResult[], regi
 export function whyMatched(id: PresetId, row: ScanResult, regime: MarketRegime) {
   return presetById(id).checks(row, regime);
 }
+
+/** Plain-language modify-a-preset chips. */
+export type PresetRefinement = "all" | "rules-passed" | "strong-volume";
+export function applyRefinement(results: ScanResult[], refinement: PresetRefinement): ScanResult[] {
+  if (refinement === "rules-passed") return results.filter(r => r.action === "TRIGGERED");
+  if (refinement === "strong-volume") return results.filter(r => r.relativeVolume !== null && r.relativeVolume >= 1.5);
+  return results;
+}

@@ -1122,3 +1122,21 @@
 .v2-shell .preset-tabs button{max-width:100%}
 .v2-shell .workflow-copy{min-width:0}
 .v2-shell .results-actions{flex-wrap:wrap;justify-content:flex-end}
+.v2-shell .preset-chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px;font-size:12.5px;color:var(--v2-muted)}
+.v2-shell .preset-chips button{min-height:34px;padding:0 12px;border:1px solid var(--v2-border);border-radius:999px;background:transparent;color:var(--v2-text);cursor:pointer;font:600 12.5px var(--display)}
+.v2-shell .preset-chips button.selected{border-color:var(--v2-accent);background:color-mix(in srgb,var(--v2-accent) 10%,transparent)}
+.v2-shell .watch-alerts{margin:16px 0;padding:16px 18px;border:1px solid var(--v2-border);border-left:3px solid var(--v2-accent);border-radius:10px;background:var(--v2-panel)}
+.v2-shell .watch-alerts-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline}
+.v2-shell .watch-alerts-head h3{margin:0;font-size:16px}
+.v2-shell .watch-alerts-head span,.v2-shell .watch-alerts p{color:var(--v2-muted);font-size:12.5px;line-height:1.6}
+.v2-shell .watch-alerts ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.v2-shell .watch-alerts li{display:flex;justify-content:space-between;gap:14px;align-items:center;border-top:1px solid var(--v2-border);padding-top:8px;font-size:13px;line-height:1.55}
+.v2-shell .watch-alerts li button{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--v2-accent);border-radius:8px;background:transparent;color:var(--v2-accent);cursor:pointer;font:650 12.5px var(--display)}
+.v2-shell .journal-learning{margin:18px 0;padding:18px;border:1px solid var(--v2-border);border-radius:10px;background:var(--v2-panel)}
+.v2-shell .journal-learning h2{margin:0 0 8px;font-size:18px}
+.v2-shell .journal-learning p{color:var(--v2-muted);font-size:13px;line-height:1.65;max-width:76ch}
+.v2-shell .ipo-bridge{margin:16px 0;padding:16px 18px;border:1px solid var(--v2-border);border-radius:10px;background:var(--v2-panel)}
+.v2-shell .ipo-bridge h2{margin:0 0 6px;font-size:17px}
+.v2-shell .ipo-bridge p{margin:0;color:var(--v2-muted);font-size:13px;line-height:1.65;max-width:80ch}
+.v2-shell .ipo-bridge a{color:var(--v2-accent)}
+.v2-shell .ipo-not-yet{color:var(--v2-muted);font-size:12.5px;line-height:1.6;border-left:2px solid var(--v2-border);padding-left:12px;margin:12px 0}
