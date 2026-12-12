@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toCsv, downloadCsvFile, csvFilename } from "../lib/csv-export";
 import { PAPER_LIMIT, closePaper, parsePaise, parseQuantity, paperPositionValid, paperSummary, realizedPaise, type PaperPosition } from "../lib/paper-journal";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(paise / 100);
@@ -72,6 +73,8 @@ export default function PaperJournal({ positions, onChange, storageAvailable, st
         </article>;})}
       </section>
     </div>
+    {summary.closed > 0 && (() => { const closed = positions.filter(x => x.closedAt); const nets = closed.map(x => realizedPaise(x) ?? 0); const positive = nets.filter(n => n > 0).length; const negative = nets.filter(n => n < 0).length; const average = Math.round(nets.reduce((a, b) => a + b, 0) / nets.length); return <section className="journal-learning" aria-labelledby="journal-learning-title"><h2 id="journal-learning-title">What your journal is teaching you</h2><p>{summary.closed} closed {summary.closed === 1 ? "simulation" : "simulations"}: {positive} finished positive, {negative} negative, average net result {money(average)} after fees. These are your own recorded practice outcomes — a mirror for learning, not a forecast.</p><p>Before the next simulation, re-read the thesis on your largest loss and your largest gain. What did you know, what did you assume, and what rule would have changed the decision?</p></section>; })()}
+    <div className="export-row"><button type="button" className="export-button" disabled={!positions.length} onClick={() => downloadCsvFile(csvFilename("paper-journal"), toCsv(["symbol","quantity","entry_price_inr","entry_fees_inr","opened_at","thesis","exit_price_inr","exit_fees_inr","closed_at","net_result_inr"], positions.map(x=>[x.symbol,x.quantity,x.entryPaise/100,x.entryFeePaise/100,x.openedAt,x.thesis,x.exitPaise===undefined?"":x.exitPaise/100,x.exitFeePaise===undefined?"":x.exitFeePaise/100,x.closedAt??"",realizedPaise(x)===null?"":realizedPaise(x)!/100])))}>↓ Export journal CSV</button><span>Your records, your file. Export any time — no lock-in.</span></div>
     <p className="paper-foot">All prices and fees are entered by you. No live marks, cash balance, leverage, tax estimates or performance forecasts. Research only; records remain on this browser.</p>
   </section>;
 }

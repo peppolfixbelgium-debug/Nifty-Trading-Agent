@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toCsv, downloadCsvFile, csvFilename } from "../lib/csv-export";
 import { directoryNote, filterNotebook, notebookName, type ResearchNote } from "../lib/research-notebook";
 import { workspaceSearch } from "../lib/workspace-search";
 import type { Listing } from "../lib/market-catalogue";
@@ -46,6 +47,7 @@ export default function ResearchNotebook({notes,onSave,onRemove,onResearch,onCha
     {editing===n.symbol?<form onSubmit={e=>{e.preventDefault();onSave(n.symbol,draft);setEditing(null);}}><label htmlFor="note-edit">Research thesis</label><textarea id="note-edit" maxLength={2000} rows={5} value={draft} onChange={e=>setDraft(e.target.value)}/><small>{draft.length} / 2000</small><div className="v2-note-actions"><button className="scan-button" type="submit">Save note</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div></form>:<><p className="v2-note-body">{n.note||"No thesis recorded yet. Add your research hypothesis."}</p><small className="v2-note-date">Updated {new Date(n.savedAt).toLocaleDateString("en-IN")}</small><div className="v2-note-actions"><button disabled={storageError} onClick={()=>{setEditing(n.symbol);setDraft(n.note);}}>Edit note</button><button onClick={()=>onChart(n.symbol)}>Chart ↗</button><button onClick={()=>onResearch(n.symbol.replace(".NS",""))}>Research ↗</button>{removing===n.symbol?<><button className="v2-note-remove" onClick={()=>{onRemove(n.symbol);setRemoving(null);}}>Confirm remove</button><button onClick={()=>setRemoving(null)}>Cancel</button></>:<button className="v2-note-remove" disabled={storageError} onClick={()=>setRemoving(n.symbol)}>Remove</button>}</div></>}
    </article>)}
    {!visible.length&&<div className="v2-notebook-empty"><strong>{notes.length?"No matching research":"Start your research collection"}</strong><p>{notes.length?"Try a different search or select Saved instruments.":"Add an instrument above or save one from the market directory or scanner."}</p></div>}
-   </div><p className="v2-notebook-foot">Private to this browser. No orders, live positions, or cloud synchronization.</p>
+   </div><div className="export-row"><button type="button" className="export-button" disabled={!notes.length} onClick={() => downloadCsvFile(csvFilename("notebook"), toCsv(["symbol","name","note","saved_at"], notes.map(n=>[n.symbol,notebookName(n),n.note,n.savedAt])))}>↓ Export notebook CSV</button><span>Your notes, your file. Export any time — no lock-in.</span></div>
+   <p className="v2-notebook-foot">Private to this browser. No orders, live positions, or cloud synchronization.</p>
  </section>;
 }
