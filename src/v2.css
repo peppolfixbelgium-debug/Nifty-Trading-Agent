@@ -1019,3 +1019,33 @@
  border-color:#c4d4cc!important}
 .v2-shell.theme-light .market-card:first-child{background:linear-gradient(90deg,#dcefe6,#f6f9f7 55%)}
 .v2-shell.theme-light .section-kicker{color:#37505f!important}
+
+/* How to use: plain-language guide, ledger composition. */
+.v2-shell .guide{max-width:880px}
+.v2-shell .guide-head h1{font-size:30px;margin:6px 0 10px;letter-spacing:-.02em}
+.v2-shell .guide-head p,.v2-shell .guide-steps p,.v2-shell .guide-boundary p{color:var(--v2-muted);line-height:1.65;font-size:14px}
+.v2-shell .guide h2{margin:30px 0 12px}
+.v2-shell .guide-steps{list-style:none;margin:0;padding:0}
+.v2-shell .guide-steps li{display:flex;gap:16px;padding:16px 0;border-top:1px solid var(--v2-border)}
+.v2-shell .guide-step-n{flex:none;width:30px;height:30px;border:1px solid var(--v2-accent);color:var(--v2-accent);
+ border-radius:50%;display:grid;place-items:center;font:700 14px var(--display)}
+.v2-shell .guide-steps h3{margin:4px 0 6px}
+.v2-shell .guide-steps p{margin:0 0 8px}
+.v2-shell .guide-link{background:none;border:0;padding:0;color:var(--v2-accent);font:650 13px var(--display);
+ cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:0}
+.v2-shell .guide-views{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.v2-shell .guide-views button{background:transparent;border:0;border-top:1px solid var(--v2-border);
+ padding:11px 4px;text-align:left;display:grid;gap:3px;cursor:pointer;color:var(--v2-text)}
+.v2-shell .guide-views button:hover{background:color-mix(in srgb,var(--v2-accent) 6%,transparent)}
+.v2-shell .guide-views span{color:var(--v2-muted);font-size:13px;line-height:1.55}
+@media(max-width:700px){.v2-shell .guide-views{grid-template-columns:1fr}.v2-shell .guide-head h1{font-size:24px}}
+.v2-shell .guide-numbers{display:grid;gap:0;margin:0}
+.v2-shell .guide-numbers>div{display:grid;grid-template-columns:200px 1fr;gap:16px;padding:10px 0;border-top:1px solid var(--v2-border)}
+.v2-shell .guide-numbers dt{font-weight:700;font-size:13px}
+.v2-shell .guide-numbers dd{margin:0;color:var(--v2-muted);font-size:13px;line-height:1.6}
+@media(max-width:700px){.v2-shell .guide-numbers>div{grid-template-columns:1fr;gap:3px}}
+.v2-shell .guide-boundary{margin-top:30px;padding:16px 18px;border:1px solid var(--v2-border);
+ border-left:3px solid var(--v2-accent);border-radius:8px;background:var(--v2-panel)}
+.v2-shell .guide-boundary h2{margin-top:0}
+.v2-shell .guide-entry{color:var(--v2-muted);font-size:13px;margin:0 0 10px}
+.v2-shell .footer-guide{margin-right:14px}

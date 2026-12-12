@@ -19,6 +19,7 @@ This project is a research and screening tool. It is not an autonomous trading s
 - Heatmap tile area encodes traded volume (top decile 2x2, next quartile 2x1, dense grid flow); colour still encodes daily change continuously. Labelled in the UI; not market-cap weights.
 - Light theme is a designed mint-paper terminal counterpart (midnight rail retained), not a generic inversion.
 - Terminal density: tighter scanner rows, two-line reason clamp, 34px nav rows.
+- In-app "How to use" guide (sidebar, command centre and footer entry): five-step daily routine, view purposes, reading key numbers, honest IPO/options/data boundaries.
 - Pass 5 shipped as PR #40 (head de4f943, merge 118c9d9). Research-only boundary unchanged.
 
 ## Next actions
