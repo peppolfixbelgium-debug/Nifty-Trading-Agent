@@ -359,7 +359,7 @@ try {
    await page.locator(".ipo-issue-grid").getByText("₹10 – ₹15",{exact:true}).waitFor();
    await page.getByRole("region",{name:"Unofficial GMP sample"}).getByText("Not matched to calendar",{exact:true}).waitFor();
    await page.getByRole("group",{name:"IPO board"}).getByRole("button",{name:"SME",exact:true}).click();
-   await page.getByText("1 matching issues · 2 in calendar").waitFor();
+   await page.getByText("1 matching issue · 2 in calendar").waitFor();
    await page.getByLabel("Find an IPO").fill("no match");
    await page.getByText("No IPO records match these filters.").waitFor();
    await page.getByLabel("Find an IPO").fill("");

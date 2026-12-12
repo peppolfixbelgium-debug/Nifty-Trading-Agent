@@ -219,7 +219,7 @@ export default function OptionsDesk() {
         <h2 id="options-desk-title">Options premium terminal</h2>
         <p>Live option-chain snapshot, bid/ask, open interest, IV/Greeks and contract-specific premium history. Nothing is invented if the provider is disconnected.</p>
       </div>
-      <span className={"terminal-data-badge " + (chain && !chainError ? "" : "terminal-data-badge-amber")}><i /> {mode === "archive" ? "HISTORICAL RESEARCH" : chain && !chainError && !chainBusy ? "UPSTOX SNAPSHOT" : "NO CURRENT SNAPSHOT"}</span>
+      <span className={"terminal-data-badge " + (chain && !chainError ? "" : "terminal-data-badge-amber")}><i /> {mode === "archive" ? "Historical research" : chain && !chainError && !chainBusy ? "Upstox snapshot" : "No current snapshot"}</span>
     </div>
     <div className="options-mode-tabs" role="group" aria-label="Options data mode">
       <button aria-pressed={mode === "live"} className={mode === "live" ? "active" : ""} onClick={() => { if (mode === "live") return; setChain(null); setSelectedContract(""); setMode("live"); }}>Current option chain</button>

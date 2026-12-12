@@ -525,7 +525,7 @@ function App() {
         <div className="market-card market-card-last">
           <div className="metric-label">Long setups triggered</div>
           <div className="metric-value">{data ? triggeredCount : "—"}<span className="metric-suffix"> of {data?.results.length ?? "—"}</span></div>
-          <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data errors` : "Awaiting scan"}</div>
+          <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data ${errorCount===1?"error":"errors"}` : "Awaiting scan"}</div>
         </div>
       </section>
       <MarketPulse onExplore={()=>navigate("heatmap")} onChart={openChart}/>

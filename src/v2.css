@@ -934,3 +934,36 @@
 .index-heatmap .v2-heatmap button[data-strong] :is(strong,span){color:#fff!important}
 /* Sentence-case labels: no forced uppercase micro-labels. */
 .v2-shell :is(.metric-foot,.metric-label,.tiny-tag,.section-kicker,.v2-nav-group-label,.status-badge){text-transform:none!important}
+
+/* ============================================================
+   Pass 5 — audit defects: brand collapse, mobile chart, lockup.
+   ============================================================ */
+/* Brand button must reserve its height (was collapsing to 4px,
+   letting the first nav group label slide under the logo). */
+.v2-shell .v2-brand{height:auto;min-height:54px;padding:6px 4px 16px;flex:none}
+.v2-shell .v2-logo{flex:none}
+/* Nav group labels: real class is .v2-nav-label (pass 4 targeted a
+   non-existent class). Display face, sentence case, quiet. */
+.v2-shell .v2-nav-label{font:650 11px var(--display);letter-spacing:.04em;text-transform:none;padding:10px 10px 6px;color:var(--v2-muted)}
+.v2-shell.theme-light .v2-sidebar .v2-nav-label{color:#93a7ba}
+/* Footer lockup in the same voice as the sidebar lockup. */
+.footer-brand-copy{display:flex;align-items:baseline;gap:6px}
+.footer-brand-copy strong{font:800 14px var(--display);letter-spacing:-.02em}
+.footer-brand-copy small{font:500 14px var(--display);letter-spacing:-.02em;margin-top:0;color:var(--v2-muted)}
+/* Chart must fit small screens: no fixed min-width clipping the axis. */
+.v2-shell .terminal-svg-chart{min-width:min(660px,100%)}
+@media(max-width:700px){.v2-shell .terminal-svg-chart{min-width:0;width:100%}}
+/* Scanner stock cell: left-aligned identity, actions in one row. */
+.v2-shell tbody td:first-child{text-align:left}
+.v2-shell .stock-cell{justify-content:flex-start}
+.v2-shell .stock-cell :is(strong,small){text-align:left}
+/* Heatmap tiles: enforce the compact height (min-height rules won). */
+.index-heatmap .v2-heatmap button{height:56px;min-height:56px}
+/* Summary cards: less empty slab, tighter rhythm. */
+.v2-shell .ipo-overview button{padding:12px 14px;gap:4px}
+.app-shell.v2-shell[data-page] .notebook-metrics button{min-height:72px;padding:12px 14px}
+.v2-shell .notebook-metrics button strong{font-family:var(--display);letter-spacing:-.02em}
+/* Data-state badge: sentence case, display face. */
+.v2-shell .terminal-data-badge{font:650 11px var(--display);letter-spacing:.03em;text-transform:none}
+.v2-shell td.stock-cell>*{text-align:left!important}
+.v2-shell td.stock-cell{align-content:center}
