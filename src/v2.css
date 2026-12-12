@@ -1116,3 +1116,8 @@
 .v2-shell .calendar-links a{color:var(--v2-accent);font:650 13px var(--display);text-underline-offset:3px}
 .v2-shell .export-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0}
 .v2-shell .export-row span{color:var(--v2-muted);font-size:12.5px}
+.v2-shell .workflow-steps li,.v2-shell .preset-body>*{min-width:0}
+.v2-shell .preset-match{flex-wrap:wrap}
+.v2-shell .preset-match-nums{flex-wrap:wrap;white-space:normal}
+.v2-shell .preset-tabs button{max-width:100%}
+.v2-shell .workflow-copy{min-width:0}
