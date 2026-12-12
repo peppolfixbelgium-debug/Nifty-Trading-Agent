@@ -1084,14 +1084,14 @@
 .v2-shell .preset-tabs button{display:flex;gap:10px;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--v2-border);border-radius:999px;background:transparent;color:var(--v2-text);cursor:pointer;font:600 13px var(--display)}
 .v2-shell .preset-tabs button strong{color:var(--v2-accent)}
 .v2-shell .preset-tabs button.selected{border-color:var(--v2-accent);background:color-mix(in srgb,var(--v2-accent) 10%,transparent)}
-.v2-shell .preset-body{display:grid;grid-template-columns:280px 1fr 300px;gap:22px;align-items:start}
+.v2-shell .preset-body{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr) minmax(0,300px);gap:22px;align-items:start}
 .v2-shell .preset-rules h4,.v2-shell .preset-why h4{margin:0 0 6px;font-size:14px}
 .v2-shell .preset-rules p,.v2-shell .preset-why p{color:var(--v2-muted);font-size:12.5px;line-height:1.6;margin:0 0 8px}
 .v2-shell .preset-rules-label{font-weight:700;color:var(--v2-text)!important;margin-bottom:4px!important}
 .v2-shell .preset-rules ul{margin:0 0 10px;padding-left:18px;color:var(--v2-muted);font-size:12.5px;line-height:1.7}
 .v2-shell .preset-disclaimer{border-top:1px solid var(--v2-border);padding-top:8px}
 .v2-shell .preset-match{display:flex;gap:8px;align-items:stretch;border-top:1px solid var(--v2-border);padding:8px 0}
-.v2-shell .preset-match-main{flex:1;min-width:0;display:flex;justify-content:space-between;gap:12px;align-items:center;background:transparent;border:0;color:var(--v2-text);cursor:pointer;text-align:left;padding:4px 6px;border-radius:6px}
+.v2-shell .preset-match-main{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;justify-content:space-between;gap:12px;align-items:center;background:transparent;border:0;color:var(--v2-text);cursor:pointer;text-align:left;padding:4px 6px;border-radius:6px}
 .v2-shell .preset-match.is-selected .preset-match-main{background:color-mix(in srgb,var(--v2-accent) 9%,transparent)}
 .v2-shell .preset-match-id{display:grid;gap:1px;min-width:0}
 .v2-shell .preset-match-id small{color:var(--v2-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
@@ -1121,3 +1121,4 @@
 .v2-shell .preset-match-nums{flex-wrap:wrap;white-space:normal}
 .v2-shell .preset-tabs button{max-width:100%}
 .v2-shell .workflow-copy{min-width:0}
+.v2-shell .results-actions{flex-wrap:wrap;justify-content:flex-end}
