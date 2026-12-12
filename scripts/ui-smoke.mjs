@@ -366,6 +366,8 @@ try {
    await comparison.getByRole("button",{name:/Compare issue 3:/}).click();
    const picker=page.getByRole("listbox",{name:"Compare issue 3"});
    await picker.waitFor();
+   const pickerBox=await picker.boundingBox();
+   assert.ok(pickerBox&&pickerBox.x>=0&&pickerBox.x+pickerBox.width<=width+1&&pickerBox.y>=0&&pickerBox.y+pickerBox.height<=901,"Comparison dropdown stays in viewport");
    assert.equal(await picker.getByRole("option",{name:/Fixture Mainboard/}).isDisabled(),true);
    await picker.getByRole("option",{name:/Fixture Third Long Company Name/}).click();
    await matrix.getByRole("columnheader",{name:/Fixture Third Long Company Name/}).waitFor();
