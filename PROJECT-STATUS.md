@@ -13,6 +13,15 @@ This project is a research and screening tool. It is not an autonomous trading s
 | Business readiness | INTERNAL / NOT VALIDATED | No customer-facing commercial launch is approved or evidenced. Treat the application as a private research tool until reliability, data rights, user acceptance and commercial intent are separately established. |
 
 
+## Pass 10 — IPO company performance — 12 December 2026
+
+- Company performance panel per IPO, replacing the single-period unverified snapshot where curated data exists: 3-year + stub restated financials (revenue, EBITDA, PAT, EPS basic/diluted, net worth, borrowings, RoNW, NAV/share, operating cash flow), derived growth/margins charted as trend bars, derived P/E at upper band (labelled; "not meaningful" on losses), borrowings/net worth, strengths/risks in own words, business one-liner, promoters and promoter holding where verified.
+- Curated model (`src/lib/ipo-curated.ts` schema + derived metrics + validation; `src/lib/ipo-curated-data.ts` records): facts hand-extracted from each abridged prospectus/RHP summary, cross-checked against two independent summaries, with document label/date, official filing link and verified-on date per record. Never verbatim prose, never hosted PDFs, never scraped. Populated for the five IPOs open on 12 Dec 2026 (Lalbaba Engineering, Social Worth Technologies/Fibe, Atomberg Technologies, Oravel Stays, Govindah Nutrition SME); upcoming/unverified issues show an honest not-curated-yet state.
+- Offer completeness: face value, lot size/value, application table by category (SEBI amount bands applied to lot value; SME retail minimum two lots), registrar, allotment registrar link-out (MUFG Intime/KFin/Bigshare official portals; PAN never collected here), listing outcome honest slot, per-IPO plain-language FAQ (original).
+- GMP: owner deferred the free beta key. Licensed GMP Today sample + SEBI advisory unchanged; added manual GMP observation notes (value + source + timestamp, browser-local, visually distinct from feed data, stale fading) so any issue can carry an owner-recorded quote.
+- Licence hygiene drafts prepared for owner approval, NOT sent: GMP Today full-board request, SEBI reproduction permission, ipos.markets licence clarification (current calendar/subscription source states no licence we could find — highest-priority open item).
+- Tests: 133/133 (5 new: curated validation/provenance, derived metrics, application bands, registrar matching, manual GMP parsing).
+
 ## Pass 9 — Installable Android PWA — 12 December 2026
 
 - Installable PWA (free route, no Play Store account): full manifest (standalone, en-IN, finance/productivity, shortcuts to scanner/IPO/guide), candlestick-N PNG icons 192/512 any-purpose + maskable + 180 apple-touch. Icons are generated at build time by `scripts/generate-pwa-icons.mjs` (dependency-free PNG encoder drawing the logo mark) because the repository push path is UTF-8 text only; generated PNGs land in `public/icons/` (gitignored) before Vite copies them to dist, so CI and Vercel builds both produce real icons.
