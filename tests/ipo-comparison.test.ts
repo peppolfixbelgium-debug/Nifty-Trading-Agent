@@ -25,3 +25,10 @@ test("stale, unattributed and future GMP is withheld including attribution note"
   const m=compareOffer(r,null,now).find(m=>m.label==="Unofficial GMP");assert.equal(m?.value,"Unavailable");assert.equal(m?.note,undefined);
  }
 });
+test("comparison uses compact calendar dates and IST attribution with no raw timestamp",()=>{
+ const metrics=compareOffer(issue,null,now);
+ assert.equal(metrics.find(m=>m.label==="Offer window")?.value,"10 Dec 2026 – 13 Dec 2026");
+ const gmp=metrics.find(m=>m.label==="Unofficial GMP");
+ assert.ok(gmp?.note?.includes("IST"));
+ assert.ok(!gmp?.note?.includes("T00:00:00"));
+});

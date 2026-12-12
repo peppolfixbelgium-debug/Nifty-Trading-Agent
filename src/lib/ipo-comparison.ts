@@ -10,6 +10,7 @@ export function activeComparableIpos(rows:readonly (Ipo|PublicIpo)[],today:strin
 }
 export type CompareMetric={label:string;value:string;note?:string};
 const num=(n:number|null|undefined,unit="")=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString("en-IN",{maximumFractionDigits:2})+unit:"Unavailable";
+const displayDay=(v:string)=>new Date(v+"T00:00:00Z").toLocaleDateString("en-IN",{timeZone:"UTC",day:"numeric",month:"short",year:"numeric"});
 const money=(n:number|null|undefined,unit="")=>typeof n==="number"&&Number.isFinite(n)?"₹"+num(n,unit):"Unavailable";
 export function compareOffer(issue:ComparableIpo,profile:IssueProfile|null,now=Date.now()):CompareMetric[]{
  profile=profile&&matchesIssueProfile(profile,issue)?profile:null;
@@ -17,7 +18,7 @@ export function compareOffer(issue:ComparableIpo,profile:IssueProfile|null,now=D
  const validGmp=typeof gmp.gmp==="number"&&Number.isFinite(gmp.gmp)&&!!gmp.gmpSource&&!!gmp.gmpAsOf&&isCurrentGmpSample({asOf:gmp.gmpAsOf},now);
  const band=profile?.priceHigh!=null?(profile.priceLow!=null&&profile.priceLow!==profile.priceHigh?money(profile.priceLow)+" – "+money(profile.priceHigh):money(profile.priceHigh)):issue.priceBand||"Unavailable";
  return [
-  {label:"Offer window",value:issue.opens+" – "+issue.closes},
+  {label:"Offer window",value:displayDay(issue.opens)+" – "+displayDay(issue.closes)},
   {label:"Price band",value:band,note:profile?.priceHigh!=null?"Offer record":"Calendar report"},
   {label:"Shares per lot",value:num(profile?.lotSize)},
   {label:"One lot at upper band",value:money(profile?.lotValue),note:"Arithmetic, not minimum application"},
@@ -25,7 +26,7 @@ export function compareOffer(issue:ComparableIpo,profile:IssueProfile|null,now=D
   {label:"Fresh issue",value:money(profile?.freshCr," Cr")},
   {label:"Offer for sale",value:money(profile?.ofsCr," Cr")},
   {label:"Reported subscription",value:num(issue.subscription,"×"),note:"Calendar report; not a consolidated live book"},
-  {label:"Unofficial GMP",value:validGmp?money(gmp.gmp):"Unavailable",note:validGmp?gmp.gmpSource+" · "+gmp.gmpAsOf:undefined},
+  {label:"Unofficial GMP",value:validGmp?money(gmp.gmp):"Unavailable",note:validGmp?gmp.gmpSource+" · "+new Date(gmp.gmpAsOf!).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"})+" IST":undefined},
   {label:"Reported revenue",value:money(f?.revenueCr," Cr")},
   {label:"Reported profit after tax",value:money(f?.profitCr," Cr")},
   {label:"Reported borrowings",value:money(f?.borrowingsCr," Cr")},
