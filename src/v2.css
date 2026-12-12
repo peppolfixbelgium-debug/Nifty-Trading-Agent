@@ -536,3 +536,11 @@ html:has(.v2-shell){scroll-padding-top:92px}
  .ipo-compare-matrix[data-count="3"] th,.ipo-compare-matrix[data-count="3"] td{padding:6px}
  .ipo-compare-matrix[data-count="3"] .ipo-matrix-company>strong{font-size:12px}
 }
+
+/* The legacy desktop table contract has a 1100px minimum and nowrap headers.
+   This matrix deliberately reflows; isolate its geometry and theme surfaces. */
+.app-shell.v2-shell[data-page] .ipo-compare-matrix{min-width:0;max-width:100%;width:100%;background:var(--v2-bg)!important;color:var(--v2-text)!important}
+.app-shell.v2-shell[data-page] .ipo-compare-matrix :is(th,td){min-width:0;height:auto;white-space:normal;overflow-wrap:anywhere;letter-spacing:normal;border-color:var(--v2-border)!important;background:var(--v2-bg)!important;color:var(--v2-text)!important}
+.app-shell.v2-shell[data-page] .ipo-compare-matrix :is(thead th,tbody th){background:var(--v2-panel)!important;color:var(--v2-muted)!important;font-family:var(--display)}
+.app-shell.v2-shell[data-page] .ipo-compare-matrix thead{background:var(--v2-panel)!important}
+.app-shell.v2-shell[data-page] .ipo-compare-matrix .ipo-matrix-group th{color:var(--v2-accent)!important}

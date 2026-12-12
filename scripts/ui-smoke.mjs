@@ -372,8 +372,18 @@ try {
    await picker.getByRole("option",{name:/Fixture Third Long Company Name/}).click();
    await matrix.getByRole("columnheader",{name:/Fixture Third Long Company Name/}).waitFor();
    assert.equal(await metricRow.getByRole("cell").count(),3);
-   const compareSize=await page.evaluate(()=>document.documentElement.scrollWidth);
-   if(compareSize>width+1)failures.push({width,theme,view:"ipo comparison 3 issues",compareSize});
+   const compareSize=await matrix.evaluate(el=>{
+     const relative=el.getBoundingClientRect();
+     const rgb=s=>s.match(/[\d.]+/g)?.slice(0,3).map(Number);
+     const lum=c=>c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+     const contrastFailures=[...el.querySelectorAll("th, .ipo-matrix-value")].filter(n=>n.getBoundingClientRect().width>1).flatMap(n=>{
+       const a=lum(rgb(getComputedStyle(n).color)),b=lum(rgb(getComputedStyle(n.closest("th,td")).backgroundColor));
+       const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+       return ratio<4.5?[{label:n.textContent.slice(0,80),ratio}]:[];
+     });
+     return {document:document.documentElement.scrollWidth,matrixWidth:relative.width,sectionWidth:el.parentElement.clientWidth,contrastFailures};
+   });
+   if(compareSize.document>width+1||compareSize.matrixWidth>compareSize.sectionWidth+1||compareSize.contrastFailures.length)failures.push({width,theme,view:"ipo comparison 3 issues",compareSize});
    await comparison.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
    const sectionTop=await comparison.evaluate(el=>el.getBoundingClientRect().top);
    const headerBottom=await page.locator(".v2-header").evaluate(el=>el.getBoundingClientRect().bottom);
