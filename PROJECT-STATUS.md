@@ -102,3 +102,10 @@ This project is a research and screening tool. It is not an autonomous trading s
 - Heatmap: continuous colour scale (deepens with magnitude to ±20%) with gradient legend; dark text on weak tiles, white only on strong tiles.
 - Identity: sentence-case provenance labels (no ALL-CAPS eyebrow system, no numbered kickers), one-line "Nifty Intelligence" wordmark lockup in sidebar and footer, midnight sidebar in both themes so light mode is designed, not inverted.
 - Screenshot-verified at 1310×782 and 390px, dark and light, zero horizontal overflow on overview/scanner/charts/heatmap/IPO.
+
+## Fifth premium pass — 12 December 2026 (audit defects)
+- Fixed sidebar brand button collapsing to 4px (first nav group label slid under the logo); nav group labels now use the real `.v2-nav-label` class, display face, sentence case.
+- Mobile chart no longer clips price-axis labels (removed fixed 620/660px min-width on small screens).
+- Footer wordmark now matches sidebar lockup voice (display face, baseline-aligned); options data-state badge sentence case; heatmap tiles enforced at 56px; summary cards tightened.
+- Copy: correct singular/plural ("1 matching issue", "1 data error").
+- Verified: typecheck, 112/112 tests, production build; screenshot audit of all 14 views dark/light at 1310px and 390px with zero horizontal overflow and no clipped table headers or chart axis labels.
