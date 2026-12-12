@@ -13,6 +13,14 @@ This project is a research and screening tool. It is not an autonomous trading s
 | Business readiness | INTERNAL / NOT VALIDATED | No customer-facing commercial launch is approved or evidenced. Treat the application as a private research tool until reliability, data rights, user acceptance and commercial intent are separately established. |
 
 
+## Pass 8 — Alerts, custom scan builder, delivery % — 12 December 2026
+
+- Alert centre: owner-defined rules (price crosses reference level, preset entry/exit, setup rules pass, unusual volume 2x+) stored in the browser, evaluated on each fresh scan with false-to-true transition detection (first observation is a baseline, never fires), triggered history with timestamps and scan as-of, freshness badge, opt-in browser notifications while the app tab is open. Honest limits stated in UI: no background monitoring while closed and no email delivery — email needs a mail provider account (owner decision: choose/sign up for a provider, e.g. a transactional email service, and supply its API key via Vercel env; no sign-up or spending was done).
+- Plain-language custom scan builder: modify-a-preset seeds plus build-your-own condition chips (price vs EMA 20/50 — EMA now computed in the scanner — EMA alignment, SMA 200, RSI bands, volume multiples, day-change bands, setup rules), each with a one-line explanation, AND logic, live match count, exact-rules sentence, per-stock why-matched, named scans saved locally, export/import scan JSON.
+- Delivery %: source investigation found no free licensed redistribution source. Delivery data originates in NSE's security-wise delivery position file; NSE website terms prohibit redistribution without prior written permission, and free aggregators republishing it state they hold no exchange licence and restrict use to personal/research. The app is publicly hosted, so the scanner shows an honest delivery panel linking to the official NSE page and explaining how to read delivery %; the builder's delivery condition is shown disabled with the reason. No scraping, no fabricated values. Unblocks only with a licensed feed (owner spending decision) or exchange permission.
+- IPO GMP: SEBI 23 Nov 2026 advisory line beside every GMP figure plus a "why sources disagree" explainer; GMP Today CC-BY median/range/trackers retained, IPOWatch data never used (its terms prohibit reuse).
+- Tests: 123/123 (5 new: EMA, alert transitions/baseline, preset/volume alerts, custom-scan AND/unknown, saved-scan round-trip). Research-only boundary unchanged.
+
 ## Pass 7 — "Usable by its owner" — 12 December 2026
 
 - Daily-workflow home on the command centre: guided 10-minute routine (regime/breadth → scanner shortlist → chart check → sector context → notebook/paper journal) with per-day checklist progress stored in the browser, today's regime/setup counts, and a clear next step.

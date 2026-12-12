@@ -12,7 +12,9 @@ import MarketChart from "./components/MarketChart";
 import HowToUse from "./components/HowToUse";
 import DailyWorkflow from "./components/DailyWorkflow";
 import PresetScans from "./components/PresetScans";
-import WatchAlerts from "./components/WatchAlerts";
+import AlertCentre from "./components/AlertCentre";
+import CustomScanBuilder from "./components/CustomScanBuilder";
+import DeliveryContext from "./components/DeliveryContext";
 import FreshnessBadge from "./components/FreshnessBadge";
 import ResultsCalendar from "./components/ResultsCalendar";
 import { toCsv, downloadCsvFile, csvFilename } from "./lib/csv-export";
@@ -816,7 +818,9 @@ function App() {
 
         <FreshnessBadge source={data?.dataSource ?? "Yahoo Finance daily candles (unofficial)"} asOf={data?.generatedAt ?? null} sessionDate={sourceSessions?.latestObservedDate ?? null} cached={!!data?.cached} restored={restoredSnapshot} unavailable={!data && !!error} />
         <PresetScans results={data?.results ?? []} regime={data?.market.regime ?? "UNAVAILABLE"} hasData={!!data} onChart={openChart} savedSymbols={notebook.map(n=>n.symbol)} onSave={pin} saveDisabled={notebookInitial.readError} />
-        <WatchAlerts results={data?.results ?? []} savedSymbols={notebook.map(n=>n.symbol)} onChart={openChart} />
+        <CustomScanBuilder results={data?.results ?? []} hasData={!!data} onChart={openChart} savedSymbols={notebook.map(n=>n.symbol)} onSave={pin} saveDisabled={notebookInitial.readError} />
+        <AlertCentre results={data?.results ?? []} regime={data?.market.regime ?? "UNAVAILABLE"} hasData={!!data} savedSymbols={notebook.map(n=>n.symbol)} scanAsOf={data?.generatedAt ?? null} source={data?.dataSource ?? "Yahoo Finance daily candles (unofficial)"} onChart={openChart} />
+        <DeliveryContext />
         <div className="v2-scan-summary" role="status" aria-label="Scan coverage">
           <span>{loading ? "Refreshing market research" : data ? coverage.usable + " of " + coverage.counts.ALL + " instruments usable" : "Awaiting scan"}</span>
           {data && <span>{coverage.counts.ERROR + coverage.counts.INSUFFICIENT_DATA} with data gaps · {rows.length} displayed</span>}

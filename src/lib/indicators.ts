@@ -49,3 +49,12 @@ export function relativeStrengthIndex(closes: number[], period = 14): number | n
   const relativeStrength = averageGain / averageLoss;
   return 100 - 100 / (1 + relativeStrength);
 }
+
+export function exponentialMovingAverage(values: number[], period: number): number | null {
+  if (!Number.isInteger(period) || period < 1 || values.length < period) return null;
+  if (values.some(v => !Number.isFinite(v))) return null;
+  const k = 2 / (period + 1);
+  let ema = values.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < values.length; i++) ema = values[i] * k + ema * (1 - k);
+  return ema;
+}
