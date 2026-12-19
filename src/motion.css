@@ -1,0 +1,124 @@
+/* NIFTY MOTION — premium card physics, own trading identity.
+   Motion language inspired by ARTHA (spring entrances, stagger, tickers);
+   colours/look stay Nifty teal-on-ink. Transform/opacity only. */
+:root{
+  --m-spring:cubic-bezier(.22,1.36,.36,1);
+  --m-out:cubic-bezier(.16,1,.3,1);
+  --m-press:cubic-bezier(.34,1.56,.64,1);
+}
+
+/* Page arrival: rise + settle, not a flat fade */
+.page-view{animation:m-page-in .55s var(--m-out) backwards}
+@keyframes m-page-in{from{opacity:0;transform:translateY(14px) scale(.997)}to{opacity:1;transform:none}}
+
+/* Card entrances with stagger inside known grids/strips */
+@keyframes m-card-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.market-strip>.market-card,
+.workspace-grid>.workspace-tile,
+.rule-grid>.rule-card,
+.v2-dashboard-grid>*,
+.lt-tabs>button{
+  animation:m-card-in .65s var(--m-spring) backwards;
+}
+.market-strip>.market-card:nth-child(2),.workspace-grid>.workspace-tile:nth-child(2),.rule-grid>.rule-card:nth-child(2){animation-delay:.06s}
+.market-strip>.market-card:nth-child(3),.workspace-grid>.workspace-tile:nth-child(3),.rule-grid>.rule-card:nth-child(3){animation-delay:.12s}
+.market-strip>.market-card:nth-child(4),.workspace-grid>.workspace-tile:nth-child(4),.rule-grid>.rule-card:nth-child(4){animation-delay:.18s}
+.workspace-grid>.workspace-tile:nth-child(5){animation-delay:.24s}
+.workspace-grid>.workspace-tile:nth-child(6){animation-delay:.3s}
+.workspace-grid>.workspace-tile:nth-child(n+7){animation-delay:.36s}
+.v2-dashboard-grid>*:nth-child(2){animation-delay:.1s}
+.lt-tabs>button:nth-child(2){animation-delay:.07s}
+.lt-tabs>button:nth-child(3){animation-delay:.14s}
+.lt-tabs>button:nth-child(n+4){animation-delay:.21s}
+
+/* Panels rise gently on mount */
+.v2-intelligence,.control-panel,.lt-panel,.ipo-research-panel,.paper-panel,
+.out-of-sample-panel,.recommendation-card,.v2-note-card,.daily-workflow{
+  animation:m-card-in .6s var(--m-out) backwards;
+}
+
+/* Hover physics: lift, teal edge-light, soft shadow. Press: squash. */
+.market-card,.workspace-tile,.rule-card,.recommendation-card,.lt-flow-card{
+  transition:transform .35s var(--m-spring),box-shadow .35s var(--m-out),border-color .25s var(--m-out);
+}
+@media(hover:hover){
+  .v2-shell .market-card:hover,.v2-shell .rule-card:hover,.v2-shell .recommendation-card:hover{
+    transform:translateY(-3px);
+    border-color:color-mix(in srgb,var(--v2-accent) 45%,var(--v2-border));
+    box-shadow:0 14px 34px rgba(0,0,0,.32),0 0 0 1px color-mix(in srgb,var(--v2-accent) 18%,transparent);
+  }
+  .v2-shell .workspace-tile:hover{
+    transform:translateY(-4px) scale(1.008);
+    box-shadow:0 16px 38px rgba(0,0,0,.34),0 0 0 1px color-mix(in srgb,var(--v2-accent) 22%,transparent)!important;
+  }
+}
+.v2-shell .workspace-tile:active,.v2-shell .market-card:active{transform:translateY(0) scale(.99);transition-duration:.12s}
+
+/* Buttons: spring press everywhere */
+.v2-shell button{transition:transform .28s var(--m-press),background-color .18s var(--m-out),border-color .18s var(--m-out),color .18s var(--m-out),box-shadow .25s var(--m-out)}
+@media(hover:hover){.v2-shell .scan-button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 24px color-mix(in srgb,var(--v2-accent) 35%,transparent)}}
+.v2-shell button:active:not(:disabled){transform:scale(.965);transition-duration:.1s}
+
+/* Nav: items glide, active marker slides in */
+.v2-nav-item{position:relative;transition:transform .3s var(--m-spring),background-color .2s var(--m-out),color .2s var(--m-out)}
+@media(hover:hover){.v2-nav-item:hover{transform:translateX(3px)}}
+.v2-nav-item.is-active::before{
+  content:"";position:absolute;left:-14px;top:20%;height:60%;width:3px;border-radius:3px;
+  background:var(--v2-accent);animation:m-marker .45s var(--m-spring) backwards;
+}
+@keyframes m-marker{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+.v2-nav-icon{transition:transform .3s var(--m-spring)}
+@media(hover:hover){.v2-nav-item:hover .v2-nav-icon{transform:scale(1.18) rotate(-4deg)}}
+
+/* Tables: rows cascade in, hover nudges */
+@keyframes m-row-in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.v2-shell tbody tr{animation:m-row-in .45s var(--m-out) backwards;transition:background-color .16s var(--m-out)}
+.v2-shell tbody tr:nth-child(2){animation-delay:.03s}.v2-shell tbody tr:nth-child(3){animation-delay:.06s}
+.v2-shell tbody tr:nth-child(4){animation-delay:.09s}.v2-shell tbody tr:nth-child(5){animation-delay:.12s}
+.v2-shell tbody tr:nth-child(6){animation-delay:.15s}.v2-shell tbody tr:nth-child(7){animation-delay:.18s}
+.v2-shell tbody tr:nth-child(8){animation-delay:.21s}.v2-shell tbody tr:nth-child(n+9){animation-delay:.24s}
+
+/* Heatmap cells pop with stagger feel */
+@keyframes m-cell-pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+.v2-heatmap>button{animation:m-cell-pop .5s var(--m-spring) backwards;transition:transform .25s var(--m-spring),box-shadow .25s var(--m-out)}
+@media(hover:hover){.v2-heatmap>button:hover{transform:scale(1.06);z-index:2;box-shadow:0 10px 26px rgba(0,0,0,.4)}}
+.v2-heatmap>button:nth-child(4n+2){animation-delay:.04s}
+.v2-heatmap>button:nth-child(4n+3){animation-delay:.08s}
+.v2-heatmap>button:nth-child(4n){animation-delay:.12s}
+.v2-heatmap>button:nth-child(n+25){animation-delay:.16s}
+
+/* Metric values: tabular, ticker-friendly */
+.metric-value,.v2-count strong,.backtest-number{font-variant-numeric:tabular-nums}
+.regime-dot{animation:m-pulse 2.4s var(--m-out) infinite}
+@keyframes m-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--v2-accent) 45%,transparent)}50%{box-shadow:0 0 0 6px transparent}}
+
+/* Banners/warnings slide in instead of popping */
+.error-banner,.inline-warning{animation:m-banner-in .45s var(--m-spring) backwards}
+@keyframes m-banner-in{from{opacity:0;transform:translateY(-8px) scale(.99)}to{opacity:1;transform:none}}
+
+/* Drawer + scrim */
+@media(max-width:900px){
+  .v2-sidebar{transition:transform .38s var(--m-spring),visibility .38s}
+  .v2-scrim{animation:m-fade .3s var(--m-out) backwards}
+}
+@keyframes m-fade{from{opacity:0}to{opacity:1}}
+
+/* Premium select menu drop */
+.premium-select-menu{animation:m-menu-in .32s var(--m-spring) backwards;transform-origin:top center}
+@keyframes m-menu-in{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+
+/* Skeleton shimmer already exists; soften its sweep */
+.skeleton-row span,.v2-skeleton-bar,.v2-skeleton-grid span{animation-duration:1.6s}
+
+/* Reduced motion: everything still, instantly */
+@media(prefers-reduced-motion:reduce){
+  .page-view,.market-strip>.market-card,.workspace-grid>.workspace-tile,.rule-grid>.rule-card,
+  .v2-dashboard-grid>*,.lt-tabs>button,.v2-intelligence,.control-panel,.lt-panel,
+  .ipo-research-panel,.paper-panel,.out-of-sample-panel,.recommendation-card,.v2-note-card,
+  .daily-workflow,.v2-shell tbody tr,.v2-heatmap>button,.error-banner,.inline-warning,
+  .premium-select-menu,.v2-nav-item.is-active::before,.regime-dot{animation:none!important}
+  .market-card,.workspace-tile,.rule-card,.recommendation-card,.lt-flow-card,
+  .v2-shell button,.v2-nav-item,.v2-nav-icon,.v2-sidebar{transition:none!important}
+  .v2-shell .market-card:hover,.v2-shell .workspace-tile:hover,.v2-nav-item:hover,
+  .v2-shell button:active:not(:disabled){transform:none!important}
+}

@@ -5,6 +5,7 @@ import { lazy, useEffect, useMemo, useRef, useState } from "react";
 import LazyView from "./components/LazyView";
 import GlobalSearch from "./components/GlobalSearch";
 import MarketPulse from "./components/MarketPulse";
+import AnimatedNumber from "./components/AnimatedNumber";
 import { NOTEBOOK_KEY, decodeNotebook, saveResearchNote, pinDirectoryNote, type ResearchNote } from "./lib/research-notebook";
 import { ACTIVITY_KEY, appendActivity, decodeActivity, recordActivity, type Activity } from "./lib/research-activity";
 import PremiumSelect from "./components/PremiumSelect";
@@ -511,7 +512,7 @@ function App() {
       <section className="market-strip" aria-label="Market overview">
         <div className="market-card">
           <div className="metric-label">NIFTY 50 <span className="tiny-tag">Index</span></div>
-          <div className="metric-value">{data?.market.lastPrice === null || data?.market.lastPrice === undefined ? "—" : fixed(data.market.lastPrice)}</div>
+          <div className="metric-value"><AnimatedNumber value={data?.market.lastPrice ?? null} /></div>
           <div className={`metric-change ${data?.market.changePct == null ? "" : data.market.changePct >= 0 ? "positive" : "negative"}`}>{pct(data?.market.changePct ?? null)} <span>last daily candle</span></div>
         </div>
         <div className="market-card">
@@ -521,12 +522,12 @@ function App() {
         </div>
         <div className="market-card">
           <div className="metric-label">INDIA VIX <span className="tiny-tag">Volatility</span></div>
-          <div className="metric-value">{fixed(data?.market.vix ?? null)}</div>
+          <div className="metric-value"><AnimatedNumber value={data?.market.vix ?? null} /></div>
           <div className="metric-foot"><span className={`vix-label vix-${(data?.market.vixLabel ?? "UNAVAILABLE").toLowerCase()}`}>{(data?.market.vixLabel ?? "UNAVAILABLE").replace("_", " ")}</span><span> · indicative context</span></div>
         </div>
         <div className="market-card market-card-last">
           <div className="metric-label">Long setups triggered</div>
-          <div className="metric-value">{data ? triggeredCount : "—"}<span className="metric-suffix"> of {data?.results.length ?? "—"}</span></div>
+          <div className="metric-value"><AnimatedNumber value={data ? triggeredCount : null} digits={0} /><span className="metric-suffix"> of {data?.results.length ?? "—"}</span></div>
           <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data ${errorCount===1?"error":"errors"}` : "Awaiting scan"}</div>
         </div>
       </section>
