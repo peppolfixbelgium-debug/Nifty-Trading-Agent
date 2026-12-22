@@ -1220,3 +1220,23 @@
 .ipo-manual-gmp-form input{min-height:44px;background:var(--v2-panel);color:var(--v2-text);border:1px solid var(--v2-border);border-radius:8px;padding:9px 11px;width:100%;box-sizing:border-box}
 .ipo-manual-gmp-form button{min-height:44px}
 .ipo-performance>*{min-width:0}.ipo-manual-gmp-form label{grid-template-columns:minmax(0,1fr)}.ipo-manual-gmp-form input{min-width:0}.ipo-trend-row{grid-template-columns:64px minmax(0,1fr) auto}
+
+/* UI 1-7 terminal */
+.verdict-strip{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:16px 18px;margin:0 0 14px;background:var(--v2-panel);border:1px solid var(--v2-border);border-left:4px solid var(--v2-accent);border-radius:12px}
+.verdict-strip strong{display:block;font-size:24px;margin:4px 0}.verdict-strip small,.verdict-meta{color:var(--v2-muted);font-size:12px}
+.verdict-meta{display:grid;gap:4px;text-align:right;font-variant-numeric:tabular-nums}.verdict-meta b{color:#f59e0b}
+.ui-skeleton{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.ui-skeleton span{height:86px;border-radius:12px;background:linear-gradient(100deg,var(--v2-panel) 40%,var(--v2-border) 50%,var(--v2-panel) 60%);background-size:200% 100%;animation:ui-shimmer 1.4s infinite}
+@keyframes ui-shimmer{to{background-position:-200% 0}}
+.mobile-bottom-nav{display:none}
+.scan-button{min-width:168px;font-variant-numeric:tabular-nums}
+button:active{transform:scale(.98)}
+.metric-value,.v2-count strong,table{font-variant-numeric:tabular-nums}
+.workflow-steps li:not(.is-next) .workflow-copy p{display:none}
+@media(max-width:900px){
+ .mobile-bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:90;background:var(--v2-panel);border-top:1px solid var(--v2-border);padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+ .mobile-bottom-nav button{min-height:48px;border:0;background:transparent;color:var(--v2-muted);font-weight:700;border-radius:10px}
+ .mobile-bottom-nav button.is-active{color:var(--v2-accent);background:color-mix(in srgb,var(--v2-accent) 14%,transparent)}
+ .v2-main{padding-bottom:72px}.verdict-strip{align-items:flex-start;flex-direction:column}.verdict-meta{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){.ui-skeleton span{animation:none}button:active{transform:none}}
+@media(max-width:900px){.pwa-bar{bottom:84px!important}}

@@ -498,7 +498,11 @@ function App() {
           {loading ? "Refreshing…" : "↻ Refresh market"}
         </button>
       </section>
-      <DailyWorkflow onNavigate={id => navigate(id as Page)} regimeLabel={regimeLabel[data?.market.regime ?? "UNAVAILABLE"]} triggered={triggeredCount} watch={watchCount} hasData={!!data} />
+      <section className="verdict-strip" aria-label="Market verdict" aria-busy={loading}>
+        <div><span className="section-kicker">Market verdict</span><strong>{data ? regimeLabel[data.market.regime] + " regime" : loading ? "Loading market…" : "Verdict unavailable"}</strong><small>{data ? `${triggeredCount} triggered · ${watchCount} watch · VIX ${data.market.vix ?? "—"}` : "Refresh to load source-labelled data"}</small></div>
+        <div className="verdict-meta"><span>{data?.dataSource ?? "Source pending"}</span><span>{data ? "As of " + new Date(data.generatedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}) + " IST" : "As of —"}</span>{data&&(restoredSnapshot||error)&&<b>Stale / previous snapshot</b>}</div>
+      </section>
+      {loading && !data && <div className="ui-skeleton" role="status" aria-label="Loading market data"><span/><span/><span/></div>}
       <FreshnessBadge source={data?.dataSource ?? "Yahoo Finance daily candles (unofficial)"} asOf={data?.generatedAt ?? null} sessionDate={sourceSessions?.latestObservedDate ?? null} cached={!!data?.cached} restored={restoredSnapshot} unavailable={!data && !!error} />
       <div className="dashboard-status" role="status">
         <span>{loading ? "Fetching market data…" : error ? (data ? "Refresh failed · previous snapshot" : "Market data unavailable") : restoredSnapshot ? "Saved browser snapshot · refresh pending" : data ? "Last scan: " + new Date(data.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Awaiting market data"}</span>
@@ -531,19 +535,20 @@ function App() {
           <div className="metric-foot">{data ? `${watchCount} to watch · ${errorCount} data ${errorCount===1?"error":"errors"}` : "Awaiting scan"}</div>
         </div>
       </section>
-      <MarketPulse onExplore={()=>navigate("heatmap")} onChart={openChart}/>
       <div className="v2-dashboard-grid">
         <div className="v2-chart-panel"><MarketChart symbol={chartSymbol} onSelectSymbol={setChartSymbol}/></div>
         <section className="v2-intelligence" aria-label="Research scan status">
-          <div className="section-kicker">Research engine</div><h2>Agent intelligence</h2>
+          <div className="section-kicker">Why / risk</div><h2>Decision check</h2>
           <div className="v2-agent-state"><i/><strong>{loading ? "Scanning market" : error ? "Data provider unavailable" : data ? "Scan received" : "Awaiting scan"}</strong></div>
-          <p>Rule-based research status and coverage. No automated orders.</p>
+          <p>Why: regime + triggered/watch rules. Risk: stale/unofficial data, invalidation below reference levels, drawdown before return. Log thesis before paper entry.</p>
           {([{label:"Triggered setups",value:triggeredCount},{label:"Watch candidates",value:watchCount},{label:"Provider errors",value:errorCount}]).map(item => <div className="v2-count" key={item.label}><span>{item.label}</span><strong>{data ? item.value : "—"}</strong></div>)}
-          <button className="v2-outline" onClick={() => navigate("activity")}>View research activity ↗</button>
+          <button className="v2-outline" onClick={() => navigate("activity")}>Decision log / activity ↗</button>
           <button className="v2-outline" onClick={() => navigate("scanner")}>Open market scanner ↗</button>
           <button className="v2-outline" onClick={() => navigate("strategy")}>Open strategy lab ↗</button>
         </section>
       </div>
+      <MarketPulse onExplore={()=>navigate("heatmap")} onChart={openChart}/>
+      <DailyWorkflow onNavigate={id => navigate(id as Page)} regimeLabel={regimeLabel[data?.market.regime ?? "UNAVAILABLE"]} triggered={triggeredCount} watch={watchCount} hasData={!!data} />
       <SectorOverview onScope={scope=>navigate("heatmap",scope)} onExplore={()=>navigate("heatmap")}/>
       <ResultsCalendar />
       <section className="dashboard-workspaces" aria-label="Research tools">
@@ -1039,6 +1044,10 @@ function App() {
       </footer>
       <InstallPrompt />
       </div>
+      <nav className="mobile-bottom-nav" aria-label="Primary">
+        {([["overview","Home"],["scanner","Scanner"],["charts","Chart"],["notebook","Notebook"]] as Array<[Page,string]>).map(([id,label])=><button key={id} aria-current={activePage===id?"page":undefined} className={activePage===id?"is-active":""} onClick={()=>navigate(id)}>{label}</button>)}
+        <button onClick={()=>setMobileMenuOpen(true)}>More</button>
+      </nav>
     </main>
   );
 }
