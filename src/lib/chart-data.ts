@@ -3,6 +3,7 @@ import { UNIVERSE } from "./universe.js";
 import { listingChartSymbol, normalizeChartTicker } from "./chart-symbol.js";
 import { getNseCatalogue, type CatalogueSnapshot } from "./nse-catalogue-source.js";
 import type { Candle } from "./types.js";
+import { delayLabel, istSessionDate, softErrorMessage, type SourceProvenance } from "./source-governance.js";
 
 export type ChartRange = "1D" | "5D" | "1M" | "6M" | "1Y" | "5Y";
 export type ChartSymbol = { symbol: string; name: string };
@@ -16,6 +17,7 @@ export type MarketChartResponse = {
   freshness: "intraday-provider-snapshot" | "completed-candles";
   generatedAt: string;
   instrumentSource?: "curated" | "NSE listing file";
+  provenance: SourceProvenance;
   candles: Candle[];
 };
 
@@ -92,7 +94,9 @@ export async function getMarketChart(symbolValue: string, rangeValue: string, fo
     ? rangeValue as ChartRange : "1Y";
   const preset = PRESETS[range];
   const key = stock.symbol + ":" + range;
-  if (!forceRefresh && cache && cache.key === key && cache.expires > Date.now()) return cache.value;
+  if (!forceRefresh && cache && cache.key === key && cache.expires > Date.now()) {
+    return { ...cache.value, provenance: { ...cache.value.provenance, cached: true } };
+  }
 
   const url = new URL("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(stock.symbol));
   url.searchParams.set("range", preset.range);
@@ -108,6 +112,8 @@ export async function getMarketChart(symbolValue: string, rangeValue: string, fo
   });
   if (!response.ok) throw new Error("Chart data provider returned HTTP " + response.status + ".");
   const payload = await response.json() as YahooPayload;
+  const soft = softErrorMessage(payload);
+  if (soft && !payload.chart?.result?.length) throw new Error(soft);
   if (payload.chart?.error) {
     throw new Error(payload.chart.error.description || "Chart data unavailable for " + stock.symbol + ".");
   }
@@ -161,6 +167,19 @@ export async function getMarketChart(symbolValue: string, rangeValue: string, fo
     freshness: ["1D", "5D", "1M"].includes(range) ? "intraday-provider-snapshot" : "completed-candles",
     generatedAt: new Date().toISOString(),
     instrumentSource: stock.instrumentSource,
+    provenance: {
+      provider: "Yahoo Finance chart endpoint (unofficial)",
+      delayClass: ["1D", "5D", "1M"].includes(range) ? "provider-snapshot" : "end-of-day",
+      timezone: "Asia/Kolkata",
+      delayLabel: delayLabel(["1D", "5D", "1M"].includes(range) ? "provider-snapshot" : "end-of-day"),
+      priceAdjustment: "unknown",
+      corporateActionsChecked: false,
+      volumeUnit: stock.symbol.startsWith("^") ? "index volume units (provider-reported)" : "shares (provider-reported)",
+      sessionStart: istSessionDate(candles[0]!.time),
+      sessionEnd: istSessionDate(candles[candles.length - 1]!.time),
+      cached: false,
+      retrievedAt: new Date().toISOString()
+    },
     candles
   };
   cache = { key, expires: Date.now() + CACHE_MS, value: output };
