@@ -45,8 +45,7 @@ export default function DailyWorkflow({ onNavigate, regimeLabel, triggered, watc
           <button type="button" className="workflow-check" aria-pressed={isDone} aria-label={`Mark step ${i + 1}, ${step.title}, as ${isDone ? "not done" : "done"}`} onClick={() => toggle(step.id)}>{isDone ? "✓" : i + 1}</button>
           <div className="workflow-copy">
             <div className="workflow-step-head"><h3>{step.title}</h3><span>{step.minutes}</span></div>
-            <p className="workflow-question">{step.question}</p>
-            <p>{step.body}</p>
+            {isNext&&<><p className="workflow-question">{step.question}</p><p>{step.body}</p></>}
             <button type="button" className="guide-link" onClick={() => onNavigate(step.page)}>{step.action}</button>
           </div>
         </li>;
