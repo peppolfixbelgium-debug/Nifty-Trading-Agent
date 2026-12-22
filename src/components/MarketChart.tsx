@@ -9,7 +9,9 @@ import PremiumSelect from "./PremiumSelect.js";
 type ChartRange = "1D" | "5D" | "1M" | "6M" | "1Y" | "5Y";
 type ChartResponse = {
   symbol: string; name: string; range: ChartRange; interval: string;
-  dataSource: string; freshness: string; generatedAt: string; instrumentSource?: "curated" | "NSE listing file"; candles: Candle[];
+  dataSource: string; freshness: string; generatedAt: string; instrumentSource?: "curated" | "NSE listing file";
+  provenance?: { delayLabel: string; priceAdjustment: string; corporateActionsChecked: boolean; volumeUnit: string; sessionStart: string | null; sessionEnd: string | null; cached: boolean };
+  candles: Candle[];
 };
 type Props = { symbol?: string; onSelectSymbol?: (symbol: string) => void };
 
@@ -236,8 +238,8 @@ export default function MarketChart({ symbol: initialSymbol, onSelectSymbol }: P
       <div className="chart-hover-caption">{hovered ? formatTime(hovered.time, range) + " IST · " + currentData.interval + " bars · provider snapshot" : "Move across the chart to inspect a candle"}</div>
     </div>}
     {!loading && !error && currentData && !candles.length && <div className="empty-state">The provider returned no candles for this timeframe.</div>}
-    {currentData && latest && <div className="v2-chart-provenance"><span>Instrument: <strong>{currentData.instrumentSource === "NSE listing file" ? "NSE directory verified" : currentData.instrumentSource === "curated" ? "Curated universe" : "Source not specified"}</strong></span><span>Latest candle: <strong>{formatTime(latest.time,range)} IST</strong></span><span>Retrieved: <strong>{new Date(currentData.generatedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></span></div>}
-    <div className="chart-source-note">Source: {currentData?.dataSource ?? "Yahoo Finance chart endpoint (unofficial)"}. Intraday values may be delayed or incomplete; they are not an exchange-certified real-time feed. Historical views use completed candles wherever available.</div>
+    {currentData && latest && <div className="v2-chart-provenance"><span>Instrument: <strong>{currentData.instrumentSource === "NSE listing file" ? "NSE directory verified" : currentData.instrumentSource === "curated" ? "Curated universe" : "Source not specified"}</strong></span><span>Latest candle: <strong>{formatTime(latest.time,range)} IST</strong></span><span>Retrieved: <strong>{new Date(currentData.generatedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></span>{currentData.provenance && <><span>Delay: <strong>{currentData.provenance.delayLabel}</strong></span><span>Sessions: <strong>{currentData.provenance.sessionStart} → {currentData.provenance.sessionEnd} IST</strong></span><span>Volume: <strong>{currentData.provenance.volumeUnit}</strong></span>{currentData.provenance.cached && <span><strong>Cached</strong> (60s)</span>}</>}</div>}
+    <div className="chart-source-note">Source: {currentData?.dataSource ?? "Yahoo Finance chart endpoint (unofficial)"}. Intraday values may be delayed or incomplete; they are not an exchange-certified real-time feed. Historical views use completed candles wherever available. Price adjustment for splits/bonuses/dividends is not verified here — check official NSE corporate actions before comparing long ranges. Research only: no orders, no broker connection, not investment advice.</div>
   </section>;
 }
 
